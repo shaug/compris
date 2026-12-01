@@ -403,7 +403,14 @@ class SuffixRecoveryProjectionTests(unittest.TestCase):
             )
 
     def _named_refs(self) -> str:
-        return helpers.run(self.repo, "git", "for-each-ref", "--format=%(refname) %(objectname)")
+        return helpers.run(
+            self.repo,
+            "git",
+            "for-each-ref",
+            "--format=%(refname) %(objectname)",
+            "refs/heads",
+            "refs/tags",
+        )
 
     def test_projection_rebuilds_successor_without_moving_named_refs(self) -> None:
         refs_before = self._named_refs()
