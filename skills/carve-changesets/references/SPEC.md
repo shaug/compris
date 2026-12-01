@@ -185,14 +185,16 @@ the merged prefix is empty. When the open suffix is empty, the invariant reduces
 to current trunk equaling the active source. The proof runs in a disposable
 local ref that starts at exact current remote trunk and is deleted on exit.
 
-Validation derives every invariant from the rehydrated chain, native topology,
-and current git objects. It must prove that the first open changeset descends
-from current trunk or its immediate open predecessor, every merged prefix
-position is represented on current trunk, and the reconstructed trunk-plus-
-suffix tree equals the active source commit. Every position must carry either
-the one-entry root lineage or a continuous prefix of the same ordered lineage.
-The first recovered suffix position and every later recovered position carry the
-complete active lineage.
+Validation derives every invariant from the rehydrated chain and current git
+objects. Local chain validation orders layers by their `<root-source>-N` names,
+which materialization has already proved match native stack order; transition
+previews additionally reconcile native topology. It must prove that the first
+open changeset descends from current trunk or its immediate open predecessor,
+every merged prefix position is represented on current trunk, and the
+reconstructed trunk-plus- suffix tree equals the active source commit. Every
+position must carry either the one-entry root lineage or a continuous prefix of
+the same ordered lineage. The first recovered suffix position and every later
+recovered position carry the complete active lineage.
 
 Any head, base, trunk, membership, or lineage change invalidates this proof.
 Re-establish it after every repair, recovery, native merge, and synchronization,
@@ -310,7 +312,7 @@ requires an explicit new git commit and renewed validation.
 
 **Before authoring or updating a changeset PR body, read
 [the cognitive prose contract](cognitive-prose.md).** It governs the ordinary
-body content required below; read it before `push-chain` opens or updates any
+body content required below; read it before `pr-create` opens or updates any
 changeset PR. Native chain metadata does not belong in the body.
 
 A changeset becomes published only when its branch is pushed, an open PR
@@ -530,14 +532,17 @@ Permits:
 - creating local changeset branches and commits;
 - adding the required commit trailers;
 - the bounded local stack-state effects of native materialization or adoption:
-  rerere configuration, `gh stack init`, and checkout; and
+  rerere configuration, `gh stack init`, the `gh stack view --json` readback,
+  and checkout; and
 - running only validation commands separately approved for execution.
 
 Forbids all remote writes, including branch pushes, PR creation or edits,
 reviews, merges, issue changes, and stack synchronization.
 
 Reading native topology through `gh stack view --json` refreshes saved local
-stack state, so it needs its own bounded refresh grant at every level.
+stack state. Materialization and adoption include that readback in their own
+local stack-state grant; every other command needs its own bounded refresh grant
+(`--allow-stack-state-refresh`) at every level.
 
 #### Publish
 
@@ -635,7 +640,7 @@ defined in [suite-handoffs.md](suite-handoffs.md#stack-fix-handback).
 successor source and suffix recovery, live equivalence, and fresh review before
 re-delegation. No command consumes a handback yet and `repair` accepts only a
 merged target, so a handback for an open layer currently ends in `blocked`.
-`babysit-pr`'s own contract does not yet define the handback; until it does, a
+`babysit-pr`'s own contract does not define the handback yet; until it does, a
 head-changing fix reaches `carve-changesets` as a `babysit-pr` `blocked` result.
 
 Neither delegated skill owns decomposition decisions, plan mutation, live

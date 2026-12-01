@@ -35,9 +35,11 @@ checks, disposition review threads, or mutate the delegated candidate.
 
 The reverse boundary is equally strict: `babysit-pr` does not change a layer's
 head, rebase, renumber, retarget, push, or successor-restamp any stacked
-changeset, and does not synchronize the stack. A fix that would change a head
-returns through the `stack_fix_handback` below. After a verified merge result or
-a handback returns, stack mechanics belong to `carve-changesets` again.
+changeset, and does not synchronize the stack. A fix that would change a head is
+meant to return through the `stack_fix_handback` below; until `babysit-pr`'s own
+contract defines it, that fix arrives as `blocked`. After a verified merge
+result or a handback returns, stack mechanics belong to `carve-changesets`
+again.
 
 ## Per-changeset review packet
 
@@ -133,15 +135,16 @@ independently verified delivery state or any existing gate.
 Ordinary pending CI or review time is not a reason for `carve-changesets` to
 reclaim ownership. A head-changing fix is: changing any layer's head invalidates
 every open layer above it and moves the stack away from its active source, so
-`babysit-pr` returns a `stack_fix_handback` instead of pushing, whether or not a
-prefix has merged.
+`babysit-pr` must return a `stack_fix_handback` instead of pushing, whether or
+not a prefix has merged. Until its own contract defines the handback, it returns
+`blocked` instead, and `carve-changesets` treats that as `blocked`.
 
 ## Stack-fix handback
 
-`babysit-pr` returns exactly this payload when an accepted fix would change a
-layer's head. It is a handback, not a terminal success, and it grants no
-authority of its own. `babysit-pr`'s own contract does not define the handback
-yet; until it does, a head-changing fix reaches `carve-changesets` as a
+This is the exact payload `babysit-pr` must return when an accepted fix would
+change a layer's head. It is a handback, not a terminal success, and it grants
+no authority of its own. `babysit-pr`'s own contract does not define the
+handback yet; until it does, a head-changing fix reaches `carve-changesets` as a
 `babysit-pr` `blocked` result, mapped below.
 
 ```json

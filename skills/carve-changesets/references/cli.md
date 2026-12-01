@@ -69,8 +69,8 @@ are intentional, make that boundary explicit with an argv such as
   transition manifest. The flag authorizes only the bounded
   `gh stack view --json` refresh used to reconcile the full native identity,
   trunk, order, heads, pull requests, and queue membership. Missing authority, a
-  topology disagreement, a non-bottom merge target, or an automatic rewrite
-  whose exact proposed head is not yet materialized blocks the preview.
+  topology disagreement, a non-bottom queued-merge target, or an automatic
+  rewrite whose exact proposed head is not yet materialized blocks the preview.
 - The compatibility `--no-dry-run` spelling cannot bypass a transition manifest.
   Remote execution requires `--execute`, the exact approved manifest, and the
   operation-specific acknowledgement; unsupported reviewed-profile capabilities
@@ -336,18 +336,26 @@ the plan or a cache to resume.
 
 ## Reading a blocked result
 
-A remote command that cannot proceed prints one JSON result and exits non-zero.
-Its fields are `state` (`blocked`, or `partial` or `diverged` after readback),
-`operation`, the exact `identities` and `evidence` from the manifest, the
-`blocker`, one runnable `next_action`, `fresh_manifest_required`, and per-target
-readback in `targets`. Under the reviewed profile the blocker names the missing
-capabilities, for example `fenced_push` or `fenced_submit`, and states that no
-state was refreshed. Report that result as this skill's `blocked` terminal
-state; do not retry through `git push` or `gh pr`.
+A preview that cannot build a manifest prints one `[ERROR] <reason>` line and
+exits 1. That covers a missing `--allow-stack-state-refresh`, an open `repair`
+target, a topology disagreement, and a non-bottom queued-merge target.
 
-A native rebase conflict, a held stack lock, local and remote divergence, or an
-interrupted `gh stack modify` also returns `blocked`, with the dependency's own
-documented continuation or abort command as the next action.
+An `--execute` run that cannot proceed prints one JSON transition result and
+exits non-zero. Its fields are `state` (`blocked`, or `partial` or `diverged`
+after readback), `operation`, the exact `identities` and `evidence` from the
+manifest, the `blocker`, one `next_action`, `fresh_manifest_required`, and
+per-target readback in `targets`. Under the reviewed profile the blocker names
+the missing capabilities, for example `fenced_push` or `fenced_submit`, and
+states that no state was refreshed, and the next action is to install a
+repository-tested compatible profile. Report that result as this skill's
+`blocked` terminal state; do not retry through `git push` or `gh pr`.
+
+The CLI does not detect a native rebase conflict, a held stack lock, local and
+remote divergence, or an interrupted `gh stack modify` for you. When one occurs,
+report `blocked` yourself with the dependency's documented continuation or abort
+command, and never parse `.git/gh-stack`. A failed `gh stack init` during
+`create-chain` instead preserves the semantic branches and names the exact
+command to resume materialization.
 
 ## After every operation
 

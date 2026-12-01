@@ -231,18 +231,20 @@ publication, verify that every entry in the source lineage exists at its stamped
 SHA on the selected remote; a source branch is never pushed implicitly, and a
 missing remote source blocks with the prerequisite named.
 
-`push-chain` and `pr-create` print an operation manifest by default: the exact
-remote, trunk, ordered branches, expected-old and proposed heads, PR identities
-or expected absence, draft or ready state, lineage refs, and the human-readable
-title and body for every layer. Executing a manifest needs `--execute`, the
-exact approved manifest, and the operation's acknowledgement, and it re-derives
-the manifest from fresh state before invoking `gh stack push` or
-`gh stack submit`. Under a profile without fenced push or submit, execution
-returns `blocked` before any effect. Use `status --allow-stack-state-refresh` to
-reconstruct published truth from native topology, live git, and GitHub rather
-than a local cache; plain `status` is side-effect-free passive evidence with
-native topology unavailable, and `--local-only` cannot be combined with the
-refresh flag.
+`push-chain` and `pr-create` print an operation manifest by default. A
+`push-chain` manifest names the exact remote, trunk, ordered branches,
+expected-old and proposed heads, and lineage refs. A `pr-create` manifest adds
+each layer's PR identity or expected absence, draft or ready state, and
+human-readable title and body; read
+[the cognitive prose contract](references/cognitive-prose.md) before approving
+one. Executing a manifest needs `--execute`, the exact approved manifest, and
+the operation's acknowledgement, and it re-derives the manifest from fresh state
+before invoking `gh stack push` or `gh stack submit`. Under a profile without
+fenced push or submit, execution returns `blocked` before any effect. Use
+`status --allow-stack-state-refresh` to reconstruct published truth from native
+topology, live git, and GitHub rather than a local cache; plain `status` is
+side-effect-free passive evidence with native topology unavailable, and
+`--local-only` cannot be combined with the refresh flag.
 
 Delegate each exact PR to `babysit-pr` using the policy and evidence in the
 suite handoff reference, with stack mutation and merge authority withheld from
@@ -257,11 +259,15 @@ boundary passes and merge is withheld.
 
 ### 4. Repair a stack after a head-changing fix
 
-When a PR fix would change a layer's head, `babysit-pr` does not rebase the
-stack itself. It returns a `stack_fix_handback` naming the reviewed PR and exact
-head, the invalidated open suffix, the evidence that suffix invalidates, the
-authority still required, and the resume command; the payload is defined in
+When a PR fix would change a layer's head, `babysit-pr` must not rebase the
+stack itself. The contract calls for it to return a `stack_fix_handback` naming
+the reviewed PR and exact head, the invalidated open suffix, the evidence that
+suffix invalidates, the authority still required, and the resume command; the
+payload is defined in
 [the suite handoffs](references/suite-handoffs.md#stack-fix-handback).
+`babysit-pr`'s own contract does not define the handback yet, so today a
+head-changing fix arrives as a `babysit-pr` `blocked` result; treat it as
+`blocked` and preserve the published stack.
 
 Accept a handback only after a fresh native and GitHub readback agrees with it,
 then reclaim exclusive stack ownership. No command consumes a handback yet, and
@@ -279,15 +285,15 @@ Require merge-and-propagate authority. When `babysit-pr` returns `merged`,
 independently verify the exact merged candidate on the live base, then preview
 `repair` on that merged PR. It rebases the open suffix above it with
 `gh stack rebase --no-trunk --upstack`, then runs a fenced push and
-synchronization, so it never fetches or moves trunk. Under a profile without
-those fences it returns `blocked` before the local rebase, because a rebased
-suffix that cannot be published safely is worse than none. After a completed
-repair, verify the open suffix's new heads and bases and re-prove live
-equivalence before handing the next exact PR back to `babysit-pr`. Record one
-ledger entry per changeset (`action: merge`, `terminal_result: merged`, the
-merge SHA as `head_sha`) immediately after this independent verification — never
-before it, since the ledger must never claim a merge the live base does not yet
-show.
+synchronization. The rebase never refreshes trunk, though the preview fetches
+the remote to project heads. Under a profile without those fences it returns
+`blocked` before the local rebase, because a rebased suffix that cannot be
+published safely is worse than none. After a completed repair, verify the open
+suffix's new heads and bases and re-prove live equivalence before handing the
+next exact PR back to `babysit-pr`. Record one ledger entry per changeset
+(`action: merge`, `terminal_result: merged`, the merge SHA as `head_sha`)
+immediately after this independent verification — never before it, since the
+ledger must never claim a merge the live base does not yet show.
 
 Use `merge-propagate` only when the resolved workflow explicitly assigns the
 merge to this CLI and no delegated owner controls that PR. A direct merge

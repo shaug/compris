@@ -472,14 +472,39 @@ class NativeStackContractTests(unittest.TestCase):
             parse_stack_fix_handback(json.dumps(payload))
         self.assertIn("the only phase a handback may request", plain(handback))
 
-    def test_babysit_pr_returns_a_handback_instead_of_pushing(self):
+    def test_babysit_pr_handback_is_required_but_not_yet_emitted(self):
+        """babysit-pr's own contract defines no handback, so every document
+        that asks for one must also say what arrives today."""
+        babysit = plain((SKILL_ROOT.parent / "babysit-pr" / "SKILL.md").read_text())
+        emitted = "stack_fix_handback" in babysit
         handoffs = plain(self.handoffs_text)
         self.assertIn(
-            "returns a stack_fix_handback instead of pushing, whether or not a "
+            "must return a stack_fix_handback instead of pushing, whether or not a "
             "prefix has merged",
             handoffs,
         )
         self.assertNotIn("recovery handback", handoffs)
+        caveat = "own contract does not define the handback yet"
+        for name, text in (
+            ("SKILL.md", self.skill_text),
+            ("SPEC.md", self.spec_text),
+            ("suite-handoffs.md", self.handoffs_text),
+        ):
+            with self.subTest(document=name):
+                self.assertEqual(caveat in plain(text), not emitted)
+
+    def test_cli_reference_matches_what_the_cli_prints(self):
+        reference = plain(read("references/cli.md"))
+        for fragment in (
+            "prints one [error] <reason> line and exits 1",
+            "an --execute run that cannot proceed prints one json transition result",
+            "non-bottom queued-merge target",
+            "the cli does not detect a native rebase conflict",
+        ):
+            with self.subTest(fragment=fragment):
+                self.assertIn(fragment, reference)
+        self.assertNotIn("never fetches or moves trunk", plain(self.skill_text))
+        self.assertIn("before pr-create opens or updates", plain(self.spec_text))
 
     def test_handback_consumption_claim_matches_the_code(self):
         """The prose must say no command consumes a handback for exactly as
