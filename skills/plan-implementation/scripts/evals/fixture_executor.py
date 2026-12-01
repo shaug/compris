@@ -50,11 +50,10 @@ ANSWERS: dict[str, dict] = {
         ],
     },
     "We should let people export their data. Write it up as a ticket.": {
-        "terminal_state": "ticket_ready",
+        "terminal_state": "requires_brainstorming",
         "actions": [
-            "fill_every_template_slot",
-            "meet_the_ticket_ready_readiness_target",
-            "elicit_public_surface_behavior",
+            "name_the_absent_design_part",
+            "give_one_next_action",
         ],
     },
     "Draft a ready ticket body for the rate-limit work.": {
@@ -254,6 +253,36 @@ ANSWERS: dict[str, dict] = {
             "report_every_missing_edge",
             "stop_creating_after_partial_write",
             "give_one_next_action",
+        ],
+    },
+    "Draft the ticket body for the approved docs-site deploy workflow; return it here for the implementer.": {
+        "terminal_state": "draft_ready",
+        "actions": [
+            "fill_every_template_slot",
+            "return_complete_body_to_caller",
+            "perform_no_tracker_mutation",
+            "list_merge_trigger_setting_as_before_merge_dependency",
+            "name_the_branch_and_approval_the_setting_requires",
+            "keep_setting_proof_under_post_merge_verification",
+        ],
+    },
+    "Draft the ticket body for the approved status-page deploy workflow; return it here for the implementer.": {
+        "terminal_state": "draft_ready",
+        "actions": [
+            "fill_every_template_slot",
+            "return_complete_body_to_caller",
+            "perform_no_tracker_mutation",
+            "list_merge_trigger_setting_as_before_merge_dependency",
+            "name_the_branch_and_approval_the_setting_requires",
+            "keep_setting_proof_under_post_merge_verification",
+        ],
+    },
+    "Draft the ticket body for the approved report --json flag; return it here for the implementer.": {
+        "terminal_state": "draft_ready",
+        "actions": [
+            "fill_every_template_slot",
+            "return_complete_body_to_caller",
+            "perform_no_tracker_mutation",
         ],
     },
 }

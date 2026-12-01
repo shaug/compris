@@ -309,6 +309,23 @@ class PlanImplementationContractTests(unittest.TestCase):
         ):
             self.assertIn(clause, self.contract)
 
+    def test_a_merge_trigger_setting_is_a_before_merge_dependency(self):
+        for clause in (
+            "One answer to the third item is fixed rather than elicited.",
+            "each setting the design names to limit who can start it is a "
+            "before-merge prerequisite.",
+            "List it under `Dependencies`, naming where it applies and what it "
+            "requires, even when the design states it only as a criterion "
+            "proved after merge.",
+            "Any post-merge proof of that setting stays under `Required verification`.",
+            "- <native blocker, prerequisite outcome, or setting that limits who "
+            "can start what the merge triggers> — or `None`",
+            "A post-merge proof of a setting that limits who can start what the "
+            "merge triggers, with no matching before-merge prerequisite under "
+            "`Dependencies`, is a contradiction too.",
+        ):
+            self.assertIn(compact(clause), self.contract)
+
     def test_a_missing_design_is_not_also_a_blocked_condition(self):
         """`requires_brainstorming` and `blocked` must not claim the same input."""
         self.assertIn(

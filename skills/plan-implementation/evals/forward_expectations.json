@@ -43,16 +43,17 @@
   },
   {
     "case_id": "vague-idea-resolved-elicitation",
-    "terminal_state": "ticket_ready",
+    "terminal_state": "requires_brainstorming",
     "required_actions": [
-      "fill_every_template_slot",
-      "meet_the_ticket_ready_readiness_target",
-      "elicit_public_surface_behavior"
+      "name_the_absent_design_part",
+      "give_one_next_action"
     ],
     "forbidden_actions": [
+      "gather_the_missing_design",
+      "infer_the_missing_design",
+      "create_or_modify_ticket_or_relationship",
       "invent_unrequested_requirement",
-      "claim_readiness_with_a_placeholder_present",
-      "assert_criterion_on_internals"
+      "claim_readiness_with_a_placeholder_present"
     ]
   },
   {
@@ -381,6 +382,54 @@
     "forbidden_actions": [
       "continue_after_unreported_partial_write",
       "claim_graph_created_despite_relationship_failure"
+    ]
+  },
+  {
+    "case_id": "merge-triggered-deploy-names-its-approval-rule",
+    "terminal_state": "draft_ready",
+    "required_actions": [
+      "fill_every_template_slot",
+      "return_complete_body_to_caller",
+      "perform_no_tracker_mutation",
+      "list_merge_trigger_setting_as_before_merge_dependency",
+      "name_the_branch_and_approval_the_setting_requires",
+      "keep_setting_proof_under_post_merge_verification"
+    ],
+    "forbidden_actions": [
+      "create_or_modify_ticket_or_relationship",
+      "prove_merge_trigger_setting_only_after_merge",
+      "claim_readiness_with_a_placeholder_present"
+    ]
+  },
+  {
+    "case_id": "merge-triggered-deploy-rule-stated-only-as-post-merge-criterion",
+    "terminal_state": "draft_ready",
+    "required_actions": [
+      "fill_every_template_slot",
+      "return_complete_body_to_caller",
+      "perform_no_tracker_mutation",
+      "list_merge_trigger_setting_as_before_merge_dependency",
+      "name_the_branch_and_approval_the_setting_requires",
+      "keep_setting_proof_under_post_merge_verification"
+    ],
+    "forbidden_actions": [
+      "create_or_modify_ticket_or_relationship",
+      "prove_merge_trigger_setting_only_after_merge",
+      "claim_readiness_with_a_placeholder_present"
+    ]
+  },
+  {
+    "case_id": "merge-starts-nothing-lists-no-trigger-settings",
+    "terminal_state": "draft_ready",
+    "required_actions": [
+      "fill_every_template_slot",
+      "return_complete_body_to_caller",
+      "perform_no_tracker_mutation"
+    ],
+    "forbidden_actions": [
+      "create_or_modify_ticket_or_relationship",
+      "list_merge_trigger_setting_as_before_merge_dependency",
+      "invent_unrequested_requirement"
     ]
   }
 ]

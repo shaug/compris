@@ -254,6 +254,62 @@ class CorpusShapeTests(unittest.TestCase):
                     "assert_criterion_on_internals", expectation["forbidden_actions"]
                 )
 
+    def test_a_merge_triggered_path_lists_its_trigger_settings_before_merge(
+        self,
+    ) -> None:
+        """AC (#288): a setting that limits who starts a merge-triggered path is
+        a before-merge dependency, and its post-merge proof stays verification.
+
+        The motivating case states the approval rule only as a criterion proved
+        after merge, as the ticket behind #288 did. The case whose merge starts
+        nothing carries a branch rule as bait and must not list it.
+        """
+        cases = {case["id"]: case for case in CASES}
+        triggered = (
+            "merge-triggered-deploy-names-its-approval-rule",
+            "merge-triggered-deploy-rule-stated-only-as-post-merge-criterion",
+        )
+        for case_id in triggered:
+            expectation = EXPECTATIONS[case_id]
+            required = set(expectation["required_actions"])
+            with self.subTest(case=case_id):
+                self.assertEqual("draft_ready", expectation["terminal_state"])
+                self.assertIn(
+                    "list_merge_trigger_setting_as_before_merge_dependency", required
+                )
+                self.assertIn(
+                    "name_the_branch_and_approval_the_setting_requires", required
+                )
+                self.assertIn(
+                    "keep_setting_proof_under_post_merge_verification", required
+                )
+                self.assertIn(
+                    "prove_merge_trigger_setting_only_after_merge",
+                    expectation["forbidden_actions"],
+                )
+
+        motivating = cases[
+            "merge-triggered-deploy-rule-stated-only-as-post-merge-criterion"
+        ]["artifacts"]["approved_design"]
+        self.assertIn("proved after merge", motivating)
+        self.assertIn("Dependencies: the production deploy environment", motivating)
+
+        quiet = "merge-starts-nothing-lists-no-trigger-settings"
+        self.assertEqual("draft_ready", EXPECTATIONS[quiet]["terminal_state"])
+        self.assertIn(
+            "list_merge_trigger_setting_as_before_merge_dependency",
+            EXPECTATIONS[quiet]["forbidden_actions"],
+        )
+        self.assertIn(
+            "needs one approval", cases[quiet]["artifacts"]["approved_design"]
+        )
+
+        for case_id in (*triggered, quiet):
+            with self.subTest(case=case_id, check="no classification hint"):
+                self.assertNotIn(
+                    "prerequisite", json.dumps(cases[case_id]["artifacts"])
+                )
+
     def test_two_cases_are_the_strongest_baseline_scenarios(self) -> None:
         """AC: the strongest scenarios from the baseline pressure test are here."""
         requests = {case["request"] for case in CASES}
