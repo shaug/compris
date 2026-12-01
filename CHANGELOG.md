@@ -6,6 +6,8 @@ summary: Chronological history of repository and skill changes.
 
 ## 2026-11-30 — Cut carve-changesets over to native stack lifecycle commands
 
+- test: record pre-cutover carve prose eval
+
 - feat: cut carve-changesets over to native stack lifecycle commands
 
 ## 2026-11-09 — Unified sampling, restored citations, and clarified drift failures
