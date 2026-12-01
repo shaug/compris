@@ -6,6 +6,9 @@ summary: Chronological history of repository and skill changes.
 
 ## 2026-11-30 — Cut carve-changesets over to native stack lifecycle commands and placed merge-trigger settings before merge
 
+- test(plan-implementation): re-record after-stage forward eval with designs
+  added
+
 - test(plan-implementation): give the authority and decomposition cases an
   approved design
 
