@@ -141,10 +141,12 @@ operation's manifest does not list.
   drafts, and delegating each PR to `babysit-pr` with `ready_to_merge`. Moving a
   draft to ready needs the separate `--ack-ready-for-review` grant. Merge
   authority remains withheld.
-- **Merge-and-propagate** additionally permits `merge_when_ready`, the native
-  repair of an open suffix after a merged PR (`--ack-repair`), and a native
-  exact-prefix or queued merge (`--ack-direct-merge` or `--ack-queue-merge`).
-  Its authority covers the complete affected set the manifest lists: the merged
+- **Merge-and-propagate** additionally permits a native exact-prefix or queued
+  merge through `merge-propagate` (`--ack-direct-merge` or `--ack-queue-merge`)
+  and the native repair of an open suffix after a merged PR (`--ack-repair`).
+  `babysit-pr` still receives `ready_to_merge` only and never merge authority,
+  because its ordinary GitHub merge would bypass the fenced native merge. Its
+  authority covers the complete affected set the manifest lists: the merged
   prefix plus every suffix branch and PR the native merge may rebase or
   retarget. It never permits rewriting the base, a source, a merged layer, or an
   unowned branch.
@@ -252,7 +254,7 @@ it. While delegated, do not run a competing CI, feedback, review, or mutation
 loop. Record one ledger entry per changeset (`action: publish`) once its
 `babysit-pr` result is known, translating that result into this skill's own
 vocabulary rather than babysit-pr's: record `terminal_result: prs_open` for a
-`ready_to_merge` babysit-pr result (this phase always requests `ready_to_merge`,
+`ready_to_merge` babysit-pr result (this skill always requests `ready_to_merge`,
 never `merge_when_ready`), or `terminal_result: blocked` for `blocked`/`closed`.
 Return `prs_open` only when every applicable non-merge gate at the requested
 boundary passes and merge is withheld.
@@ -281,28 +283,32 @@ returns each corrected PR to `babysit-pr`.
 
 ### 5. Merge
 
-Require merge-and-propagate authority. When `babysit-pr` returns `merged`,
-independently verify the exact merged candidate on the live base, then preview
-`repair` on that merged PR. It rebases the open suffix above it with
+Require merge-and-propagate authority. `merge-propagate` is the only merge path:
+never ask `babysit-pr` to merge, and never merge through `gh pr merge` or the
+GitHub UI. Start from a `babysit-pr` `ready_to_merge` result for the exact PR,
+freshly reread, then preview `merge-propagate` on it. A direct merge selects one
+exact contiguous prefix through its boundary PR and synchronizes the open suffix
+above it. A queued merge admits only the current bottom PR, waits for it to
+merge, and rebuilds the rebased suffix's gates before admitting the next. Both
+previews list the complete affected set, and both executions block before any
+effect unless the profile can fence that set from request through merge.
+
+After the merge, independently verify the exact merged candidate on the live
+base. When the open suffix still sits on the pre-merge base, as after a queued
+merge or a merge someone made outside this skill, preview `repair` on that
+merged PR. It rebases the open suffix above it with
 `gh stack rebase --no-trunk --upstack`, then runs a fenced push and
 synchronization. The rebase never refreshes trunk, though the preview fetches
 the remote to project heads. Under a profile without those fences it returns
 `blocked` before the local rebase, because a rebased suffix that cannot be
-published safely is worse than none. After a completed repair, verify the open
-suffix's new heads and bases and re-prove live equivalence before handing the
-next exact PR back to `babysit-pr`. Record one ledger entry per changeset
+published safely is worse than none. Verify the open suffix's new heads and
+bases and re-prove live equivalence before handing the next exact PR back to
+`babysit-pr` with `ready_to_merge`. Record one ledger entry per changeset
 (`action: merge`, `terminal_result: merged`, the merge SHA as `head_sha`)
-immediately after this independent verification — never before it, since the
-ledger must never claim a merge the live base does not yet show.
-
-Use `merge-propagate` only when the resolved workflow explicitly assigns the
-merge to this CLI and no delegated owner controls that PR. A direct merge
-selects one exact contiguous prefix through its boundary PR. A queued merge
-admits only the current bottom PR, waits for it to merge, and rebuilds the
-rebased suffix's gates before admitting the next. Both previews list the
-complete affected set, and both executions block before any effect unless the
-profile can fence that set from request through merge. Resume interrupted work
-from live git, native, and GitHub state, not from the plan or a cache.
+immediately after the independent verification — never before it, since the
+ledger must never claim a merge the live base does not yet show. Resume
+interrupted work from live git, native, and GitHub state, not from the plan or a
+cache.
 
 Return `all_merged` only after every chain PR is verified merged, the open
 suffix is empty, native synchronization is complete, current trunk equals the

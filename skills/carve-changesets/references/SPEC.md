@@ -576,8 +576,6 @@ separate.
 
 Includes publish authority and additionally permits:
 
-- delegating each PR lifecycle to `babysit-pr` with `merge_when_ready` and
-  passing through explicit merge authority without expansion;
 - a native direct merge of one exact contiguous prefix, or a native queue
   admission of one exact bottom PR, only after every applicable gate passes;
 - native synchronization after a merge; and
@@ -585,10 +583,13 @@ Includes publish authority and additionally permits:
   no-trunk rebase of that suffix followed by a fenced push and synchronization.
 
 The grant covers the complete affected set its manifest lists: the merged prefix
-plus every suffix branch and PR the native merge may rebase or retarget.
-Merge-and-propagate authority never permits rewriting the base branch, a source,
-a merged layer, or a branch not owned by the current chain. It does not imply
-issue mutation, deployment, production mutation, or destructive data operations.
+plus every suffix branch and PR the native merge may rebase or retarget. Merge
+authority stays with this skill. Each PR is still delegated to `babysit-pr` with
+`ready_to_merge` only, because its ordinary GitHub merge would bypass the fenced
+native merge; `merge-propagate` is the only merge path. Merge-and-propagate
+authority never permits rewriting the base branch, a source, a merged layer, or
+a branch not owned by the current chain. It does not imply issue mutation,
+deployment, production mutation, or destructive data operations.
 
 Recovering a published suffix additionally requires explicit suffix-recovery
 acknowledgement. Under that acknowledgement, merge-and-propagate authority

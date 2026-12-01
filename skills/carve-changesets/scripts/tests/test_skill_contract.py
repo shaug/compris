@@ -600,6 +600,30 @@ class NativeStackContractTests(unittest.TestCase):
         reference = plain(read("references/cli.md"))
         self.assertIn("merge-propagate accepts the option but ignores it", reference)
 
+    def test_babysit_pr_never_receives_merge_authority(self):
+        """babysit-pr merges with an ordinary GitHub merge, which would bypass
+        the fenced native merge, so no document may delegate with
+        merge_when_ready and merge-propagate must be the only merge path."""
+        for relative in NORMATIVE_DOCUMENTS:
+            text = plain(read(relative))
+            for match in re.finditer(r"merge_when_ready", text):
+                sentence = text[: match.start()].rsplit(". ", 1)[-1]
+                with self.subTest(document=relative, sentence=sentence):
+                    self.assertIn("never", sentence)
+
+        table = [
+            line
+            for line in self.handoffs_text.splitlines()
+            if line.startswith("| Merge-and-propagate")
+        ]
+        self.assertEqual(len(table), 1)
+        self.assertIn("`ready_to_merge`", table[0])
+
+        merge = plain(section(self.skill_text, "### 5. Merge"))
+        self.assertIn("merge-propagate is the only merge path", merge)
+        self.assertIn("never ask babysit-pr to merge", merge)
+        self.assertIn("merge-propagate is the only merge path", self.contract)
+
 
 if __name__ == "__main__":
     unittest.main()

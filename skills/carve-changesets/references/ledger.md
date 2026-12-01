@@ -77,22 +77,22 @@ rewritten or truncated. Two kinds of line:
   `terminal_result` vocabulary — this skill's own vocabulary, not necessarily
   the delegate's:
 
-  | `action`          | `terminal_result` vocabulary                                                                                                                                                                                            |
-  | ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-  | `review_fix_loop` | `converged`, or the mapped `blocked` reason                                                                                                                                                                             |
-  | `publish`         | `prs_open` (translated from a `babysit-pr` `ready_to_merge` result — [Publish](../SKILL.md#3-publish) always requests `ready_to_merge`, never `merge_when_ready`, at this phase) or `blocked` (from `blocked`/`closed`) |
-  | `merge`           | `merged` (translated from a `babysit-pr` `merged` result) or `blocked`                                                                                                                                                  |
+  | `action`          | `terminal_result` vocabulary                                                                                                                                                       |
+  | ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+  | `review_fix_loop` | `converged`, or the mapped `blocked` reason                                                                                                                                        |
+  | `publish`         | `prs_open` (translated from a `babysit-pr` `ready_to_merge` result — this skill always requests `ready_to_merge`, never `merge_when_ready`) or `blocked` (from `blocked`/`closed`) |
+  | `merge`           | `merged` (after independently verifying a `merge-propagate` merge, or a PR merged outside this skill) or `blocked`                                                                 |
 
   Every value is this skill's own phase-workflow vocabulary
   (`converged`/`prs_open`/`merged`/`blocked`), not a delegate's terminal-state
   name copied verbatim, and never this skill's own whole-chain *return* values
   (`chain_ready`, `all_merged`) — no recorded action ever writes either of those
-  as a `terminal_result`. `publish` and `merge` entries translate `babysit-pr`'s
-  own returned state into that vocabulary at the moment of recording, exactly as
-  [Publish](../SKILL.md#3-publish) and [Merge](../SKILL.md#5-merge) specify.
-  `evidence` carries whatever identifiers let a later reader verify the claim
-  against live state — the comparison base, the PR number, the merge SHA — never
-  a substitute for that verification.
+  as a `terminal_result`. `publish` entries translate `babysit-pr`'s own
+  returned state, and `merge` entries the verified merge, into that vocabulary
+  at the moment of recording, exactly as [Publish](../SKILL.md#3-publish) and
+  [Merge](../SKILL.md#5-merge) specify. `evidence` carries whatever identifiers
+  let a later reader verify the claim against live state — the comparison base,
+  the PR number, the merge SHA — never a substitute for that verification.
 
 Record one `session` line per session, then one `entry` line per verified
 changeset outcome — append after verification, not before starting the phase, so

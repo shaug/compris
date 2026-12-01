@@ -261,12 +261,13 @@ python3 scripts/cli.py repair \
   --ack-repair
 ```
 
-Use `merge-propagate` instead only when the resolved workflow assigns the merge
-to the CLI and no babysitter owns the PR. A direct merge selects one exact
-contiguous prefix through its boundary PR; a queued merge admits only the
-current bottom PR. Either way the manifest lists the complete affected set,
-including every suffix branch and PR the merge may rebase or retarget, and
-execution blocks unless the profile can fence that set through the merge:
+`merge-propagate` is the only merge path. Run it after `babysit-pr` returns
+`ready_to_merge` for the exact PR; `babysit-pr` never receives merge authority.
+A direct merge selects one exact contiguous prefix through its boundary PR; a
+queued merge admits only the current bottom PR. Either way the manifest lists
+the complete affected set, including every suffix branch and PR the merge may
+rebase or retarget, and execution blocks unless the profile can fence that set
+through the merge:
 
 ```bash
 python3 scripts/cli.py merge-propagate \
