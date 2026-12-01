@@ -6,6 +6,8 @@ summary: Chronological history of repository and skill changes.
 
 ## 2026-12-01 — Judged that PR bodies need a reason-finding step, gave carve-changesets a real-model forward executor, and gave every planner eval case an approved design
 
+- docs: say #289 ran its full checks in CI, not locally
+
 - docs: limit the review claim and say where each design link points
 
 - docs: treat #289's attribution as inferred like the other four

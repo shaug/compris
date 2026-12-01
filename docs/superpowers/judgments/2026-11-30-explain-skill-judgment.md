@@ -62,16 +62,17 @@ The other sixteen were excluded for one of two reasons:
 
 Attribution to `implement-ticket` is inferred for all five, because none of the
 bodies or commits names the skill that wrote it. Each is the single pull request
-for one ticket, closes that ticket, and reports a full
+for one ticket and closes that ticket. Four report a full
 `just format`/`just lint`/`just test` run, which `implement-ticket` requires.
-#267, #286, and #289 also report a review that converged with no remaining
-findings; #284 and #285 do not mention a review. #289 shows the most signs: a
-Claude Code footer, five fresh `review-code-change` passes, and the
-`review-fix-loop` discipline run by hand. #267 reports the change-demonstrating
-base observation by name and binds its review to an exact candidate and base.
-#284, #285, and #286 came from `codex/` branches, which an agent created. A
-person could have written a body with all of these signs, and that is the main
-weakness of this evidence.
+#289 reports focused local tests and the same checks passing in CI, because
+`ruff` and `mdformat` were not installed where it ran. #267, #286, and #289 also
+report a review that converged with no remaining findings; #284 and #285 do not
+mention a review. #289 shows the most signs: a Claude Code footer, five fresh
+`review-code-change` passes, and the `review-fix-loop` discipline run by hand.
+#267 reports the change-demonstrating base observation by name and binds its
+review to an exact candidate and base. #284, #285, and #286 came from `codex/`
+branches, which an agent created. A person could have written a body with all of
+these signs, and that is the main weakness of this evidence.
 
 ## The five bodies
 
@@ -179,8 +180,8 @@ outside the linked section, finding it is left to chance.
 
 That is the gap the design predicted: a style rule cannot produce a reason
 nobody looked for. One miss in five says little about how often this happens.
-#289 cannot be set aside as written outside the workflow, though: its body shows
-more signs of `implement-ticket` than any of the four that pass.
+#289 is hard to set aside as written outside the workflow, though: it reports
+the review loop `implement-ticket` runs in more detail than any other body here.
 
 ## The carved-stack exception
 
