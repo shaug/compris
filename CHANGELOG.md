@@ -6,6 +6,8 @@ summary: Chronological history of repository and skill changes.
 
 ## 2026-12-01 — Completed the merge-trigger cases' designs for #288
 
+- test(plan-implementation): complete the approved designs of the merge-trigger cases
+
 - test(plan-implementation): record a third after-stage forward eval for #288
 
 ## 2026-11-30 — Cut carve-changesets over to native stack lifecycle commands and placed merge-trigger settings before merge
