@@ -6,7 +6,11 @@ summary: Chronological history of repository and skill changes.
 
 ## 2026-12-01 — Completed the merge-trigger cases' designs for #288
 
-- test(plan-implementation): complete the approved designs of the merge-trigger cases
+- fix(plan-implementation): drop the merge-trigger contradiction from the final
+  scan
+
+- test(plan-implementation): complete the approved designs of the merge-trigger
+  cases
 
 - test(plan-implementation): record a third after-stage forward eval for #288
 

@@ -320,9 +320,6 @@ class PlanImplementationContractTests(unittest.TestCase):
             "Any post-merge proof of that setting stays under `Required verification`.",
             "- <native blocker, prerequisite outcome, or setting that limits who "
             "can start what the merge triggers> — or `None`",
-            "A post-merge proof of a setting that limits who can start what the "
-            "merge triggers, with no matching before-merge prerequisite under "
-            "`Dependencies`, is a contradiction too.",
         ):
             self.assertIn(compact(clause), self.contract)
 
