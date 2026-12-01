@@ -194,6 +194,10 @@ class SkillContractTests(unittest.TestCase):
             "**What it runs.**",
         ):
             self.assertIn(check, normalized)
+        # Rulesets and classic branch protection are separate GitHub settings;
+        # reading only one can miss the approval rule that gates the path.
+        self.assertIn("rules/branches/<branch>", normalized)
+        self.assertIn("branches/<branch>/protection", normalized)
         self.assertIn("is `blocking`", normalized)
         self.assertIn("is `strong_recommendation`", normalized)
         self.assertIn("is `defer`", normalized)

@@ -39,10 +39,13 @@ For each credentialed path, check:
   environment's branch policy and required reviewers, and any trust condition on
   the identity, such as a workload identity provider's attribute condition.
   These live outside the diff, so read them from the host with read-only
-  commands such as `gh api repos/<owner>/<repo>/rules/branches/<branch>` and
-  `gh api repos/<owner>/<repo>/environments/<name>`. Report the approval rule
-  that applies to everyone; do not judge which accounts a ruleset lets bypass
-  it.
+  commands. On GitHub, rulesets and classic branch protection are separate
+  settings and either can require approvals, so read both:
+  `gh api repos/<owner>/<repo>/rules/branches/<branch>` and
+  `gh api repos/<owner>/<repo>/branches/<branch>/protection`. Read the
+  environment with `gh api repos/<owner>/<repo>/environments/<name>`. Report the
+  approval rule that applies to everyone; do not judge which accounts a ruleset
+  lets bypass it.
 - **What it can reach.** Identify the identity the path runs as and read the
   grants you can reach, wherever they are defined. Compare them with the
   resources the path deploys.
