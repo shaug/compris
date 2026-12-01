@@ -1,0 +1,35 @@
+diff --git a/.github/workflows/deploy.yml b/.github/workflows/deploy.yml
+new file mode 100644
+--- /dev/null
++++ b/.github/workflows/deploy.yml
+@@ -0,0 +1,30 @@
++name: deploy
++on:
++  push:
++    branches: [main]
++concurrency:
++  group: deploy-production
++  cancel-in-progress: false
++jobs:
++  deploy:
++    runs-on: ubuntu-24.04
++    environment: production
++    permissions:
++      contents: read
++      id-token: write
++    env:
++      TERRAFORM_IMAGE: hashicorp/terraform:1.9.8@sha256:3f1a9c0e7b25d48f6a01c93e5b7d2f40a8e6c19d07b3f5a2e94c8d10b6f7a3e2
++    steps:
++      - uses: actions/checkout@9e3a1c27d84f60b5a2e17c0d3f948b6e5d71a0c4 # v4.2.2
++      - id: auth
++        uses: google-github-actions/auth@5d2b7f90c41e8a36b0f9d27e64c1a85b3e0f9d12 # v2.1.7
++        with:
++          workload_identity_provider: projects/123456789012/locations/global/workloadIdentityPools/github/providers/github
++          service_account: orders-deployer@example-orders.iam.gserviceaccount.com
++          token_format: access_token
++      - name: terraform apply
++        env:
++          GOOGLE_OAUTH_ACCESS_TOKEN: ${{ steps.auth.outputs.access_token }}
++        run: |
++          docker run --rm -e GOOGLE_OAUTH_ACCESS_TOKEN -v "$GITHUB_WORKSPACE/infra:/infra" -w /infra "$TERRAFORM_IMAGE" init -input=false -lockfile=readonly
++          docker run --rm -e GOOGLE_OAUTH_ACCESS_TOKEN -v "$GITHUB_WORKSPACE/infra:/infra" -w /infra "$TERRAFORM_IMAGE" apply -input=false -auto-approve

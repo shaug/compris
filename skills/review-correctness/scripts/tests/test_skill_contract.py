@@ -174,6 +174,80 @@ class SkillContractTests(unittest.TestCase):
             )
         )
 
+    def test_skill_points_credentialed_paths_to_the_rubric(self):
+        # #287: the security step routes a credentialed path to the rubric's
+        # own section rather than to a separate module or required pass.
+        skill = " ".join((SKILL_ROOT / "SKILL.md").read_text().split())
+        self.assertIn(
+            "Inspect security and authorization boundaries before lower-risk "
+            "behavior. When the diff adds or widens a path that runs with a "
+            'credential, apply the rubric\'s "Credentialed paths" section to it.',
+            skill,
+        )
+        rubric = (SKILL_ROOT / "references" / "correctness-rubric.md").read_text()
+        self.assertIn("\n## Credentialed paths\n", rubric)
+        section = rubric.split("\n## Credentialed paths\n", 1)[1].split("\n## ", 1)[0]
+        normalized = " ".join(section.split())
+        for check in (
+            "**Who can start it.**",
+            "**What it can reach.**",
+            "**What it runs.**",
+        ):
+            self.assertIn(check, normalized)
+        self.assertIn("is `blocking`", normalized)
+        self.assertIn("is `strong_recommendation`", normalized)
+        self.assertIn("is `defer`", normalized)
+        self.assertIn("`validation_limitations`", normalized)
+        controls = " ".join(
+            rubric.split("\n## False-positive controls\n", 1)[1].split()
+        )
+        self.assertIn(
+            "representative nearby code uses the same pattern for the same "
+            "boundary. Code that runs without a credential is a different "
+            "boundary from code that runs with one",
+            controls,
+        )
+
+    def test_standalone_credentialed_deploy_cases(self):
+        # #287: one eval input per acceptance criterion, each the same deploy
+        # job with one fact around it changed.
+        expectations = {
+            "unapproved-push": ("changes_required", ["blocking"]),
+            "approved-push": ("clean", []),
+            "tag-named-action": ("changes_required", ["strong_recommendation"]),
+            "ignored-lock-file": ("changes_required", ["strong_recommendation"]),
+            "broad-grant": ("clean", ["defer"]),
+            "unreadable-grants": ("clean", []),
+        }
+        results = {}
+        for suffix, (verdict, severities) in expectations.items():
+            name = f"standalone-credentialed-deploy-{suffix}"
+            with self.subTest(case=name):
+                result = self._load_standalone_eval(name)
+                self.assertEqual("correctness", result["lens"])
+                self.assertEqual(verdict, result["verdict"])
+                self.assertEqual(
+                    severities, [finding["severity"] for finding in result["findings"]]
+                )
+                diff = (SKILL_ROOT / "evals" / name / "candidate.diff").read_text()
+                self.assertIn("+      id-token: write", diff)
+                results[suffix] = result
+
+        def text(finding):
+            return json.dumps(finding)
+
+        unapproved = text(results["unapproved-push"]["findings"][0])
+        self.assertIn("`deploy`", unapproved)
+        self.assertIn("approval of the latest push", unapproved)
+        tagged = results["tag-named-action"]["findings"][0]
+        self.assertEqual(".github/workflows/deploy.yml", tagged["location"])
+        self.assertIn("ci.yml", text(tagged))
+        lock = results["ignored-lock-file"]["findings"][0]
+        self.assertEqual(".gitignore:3", lock["location"])
+        self.assertIn("roles/owner", text(results["broad-grant"]["findings"][0]))
+        limitations = results["unreadable-grants"]["validation_limitations"]
+        self.assertTrue(any("example/platform-iam" in item for item in limitations))
+
 
 if __name__ == "__main__":
     unittest.main()

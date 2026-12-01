@@ -48,6 +48,8 @@ to the caller.
 2. Read applicable repository instructions, named architecture or contract
    documents, representative nearby implementation, and nearby tests.
 3. Inspect security and authorization boundaries before lower-risk behavior.
+   When the diff adds or widens a path that runs with a credential, apply the
+   rubric's "Credentialed paths" section to it.
 4. Inspect applicable behavioral, failure, concurrency, data-integrity,
    compatibility, validation, and material performance dimensions from the
    rubric.
