@@ -4,46 +4,57 @@ summary: Chronological history of repository and skill changes.
 
 # Changelog
 
-## 2026-12-01 — Gave every planner eval case an approved design and kept the merge-trigger contradiction for #288
+## 2026-12-01 — Gave carve-changesets a real-model forward executor and every planner eval case an approved design
+
+- test(sampling): hold the carve-changesets executor to the shared vote guards
+
+- chore(evals): record the first real-model carve-changesets baseline
+
+- feat(evals): add a real-model forward executor for carve-changesets
 
 - test(plan-implementation): record the after-stage forward eval with every case
-  designed
+  designed (e25749f72afc4d22a8b643d16bbe8b4c8d527ee7)
 
 - test(plan-implementation): give the remaining design-less cases an approved
-  design
+  design (9b7bb43e678a7bd9cbca7d619dd19e31750863a4)
 
 - fix(plan-implementation): restore the merge-trigger contradiction in the final
-  scan
+  scan (51c8759e23ba45786c0356986976cec5d4c9ec77)
 
 - test(plan-implementation): record the final after-stage forward eval for #288
+  (14847b44f94027be2362f0fa4797557e631e0b80)
 
 - fix(plan-implementation): drop the merge-trigger contradiction from the final
-  scan
+  scan (6790cd457175b97a56277334cbd7ad86758686c1)
 
 - test(plan-implementation): complete the approved designs of the merge-trigger
-  cases
+  cases (88edde4486e30d9209bc8b52f013991d809dfc8d)
 
 - test(plan-implementation): record a third after-stage forward eval for #288
+  (4a330da9250a992b55246d0b4d7151c08934cf38)
 
 ## 2026-11-30 — Cut carve-changesets over to native stack lifecycle commands and placed merge-trigger settings before merge
 
 - test(plan-implementation): re-record after-stage forward eval with designs
-  added
+  added (71bb5fa6b03d7542400d0639f9db56b94ab9e448)
 
 - test(plan-implementation): give the authority and decomposition cases an
-  approved design
+  approved design (ad8265eed04860cb8021deeb5e5f325be8b8e8e2)
 
 - test(plan-implementation): record after-stage forward eval for #288
+  (9fdc4179bc4b9ddddaab94b865289d1494e44d3e)
 
 - test(plan-implementation): expect requires_brainstorming for the design-less
-  export case
+  export case (ed206ec6b51ea26e9fca97bf77437b50b43f8b85)
 
 - feat(plan-implementation): list merge-trigger settings as before-merge
-  dependencies
+  dependencies (41c56455e4c50391298ec8a16eee56524e8b1711)
 
 - test(plan-implementation): record before-stage forward eval for #288
+  (41c56455e4c50391298ec8a16eee56524e8b1711)
 
 - test(plan-implementation): add merge-trigger prerequisite forward cases
+  (41c56455e4c50391298ec8a16eee56524e8b1711)
 
 - fix: look up each legacy layer's pull requests by branch before adoption
   (eeae78c9b1090f23c58b788080e1c304d2cae8d6)

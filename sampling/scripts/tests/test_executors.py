@@ -16,6 +16,7 @@ TESTS_DIR = Path(__file__).resolve().parent
 if str(TESTS_DIR) not in sys.path:
     sys.path.insert(0, str(TESTS_DIR))
 from sampling_helpers import FIXTURES, ROOT, voting_executors  # noqa: E402
+from test_bundled_copies import BUNDLING_SKILLS  # noqa: E402
 
 
 class ExecutorPolicyTests(unittest.TestCase):
@@ -37,6 +38,7 @@ class ExecutorPolicyTests(unittest.TestCase):
                             "skill_prompt": "skill",
                             "request": "request",
                             "artifacts": {},
+                            "scenario": {},
                             "prompt": "prompt",
                             "catalog": [
                                 {"skill": "alpha", "description": "A"},
@@ -61,6 +63,7 @@ class ExecutorPolicyTests(unittest.TestCase):
                     "draft_ready",
                     "draft_ready",
                 ],
+                "carve": ["prs_open", "prs_open", "blocked", "blocked"],
                 "router": ["zeta", "zeta", "alpha", "alpha"],
             }[name]
             for sequence in (values, list(reversed(values))):
@@ -191,7 +194,7 @@ class ExecutorPolicyTests(unittest.TestCase):
     def test_skill_executors_are_self_contained_when_installed_elsewhere(self):
         import shutil
 
-        for skill in ("implement-ticket", "plan-implementation"):
+        for skill in BUNDLING_SKILLS:
             with self.subTest(skill=skill), tempfile.TemporaryDirectory() as directory:
                 destination = Path(directory)
                 source = ROOT / "skills" / skill / "scripts" / "evals"
@@ -218,6 +221,7 @@ class ExecutorPolicyTests(unittest.TestCase):
                             "skill_prompt": "skill",
                             "request": "request",
                             "artifacts": {},
+                            "scenario": {},
                         }
                     ),
                     text=True,

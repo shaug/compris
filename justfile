@@ -57,7 +57,7 @@ sync-contracts:
     echo "Synced $dest/cognitive-prose.md"; \
   done
 
-  @for skill in implement-ticket plan-implementation; do \
+  @for skill in implement-ticket plan-implementation carve-changesets; do \
     dest="{{skills_dir}}/$skill/scripts/evals"; \
     mkdir -p "$dest"; \
     cp sampling/core.py "$dest/sampling_core.py"; \

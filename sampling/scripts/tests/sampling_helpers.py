@@ -21,6 +21,7 @@ def voting_executors():
     for name, path in (
         ("ticket", "skills/implement-ticket/scripts/evals/claude_executor.py"),
         ("planner", "skills/plan-implementation/scripts/evals/claude_executor.py"),
+        ("carve", "skills/carve-changesets/scripts/evals/claude_executor.py"),
         ("router", "triggering/executors/description_executor.py"),
     ):
         yield name, load_module(f"sampling_{name}_executor", ROOT / path)
