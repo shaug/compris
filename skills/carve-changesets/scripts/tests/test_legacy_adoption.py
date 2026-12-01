@@ -253,6 +253,25 @@ class LegacyAdoptionTests(unittest.TestCase):
         self.assertIn("does not reproduce its active source", result.blocker)
         self.assertEqual([], self.client.init_calls)
 
+    def test_remote_layer_moved_after_last_fetch_blocks_before_init(self) -> None:
+        helpers.run(
+            self.temp_dir,
+            "git",
+            "--git-dir",
+            str(self.bare),
+            "update-ref",
+            f"refs/heads/{LAYERS[1]}",
+            self.heads[LAYERS[0]],
+        )
+
+        result = self._adopt()
+
+        self.assertEqual(BLOCKED, result.state)
+        self.assertIn(f"open layer {LAYERS[1]} is at {self.heads[LAYERS[0]]}", result.blocker)
+        self.assertIn("no local or remote state changed", result.next_action)
+        self.assertEqual([], self.client.init_calls)
+        self.assertEqual(self.heads, self._current_heads())
+
     def test_native_v3_chain_is_not_adopted_as_legacy(self) -> None:
         helpers.run(self.repo, "git", "checkout", LAYERS[1])
         message = helpers.run(self.repo, "git", "show", "-s", "--format=%B", "HEAD")

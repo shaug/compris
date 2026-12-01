@@ -217,6 +217,15 @@ def adopt_legacy_native_stack(
                 f"restore {record.branch} to its proven head; {unchanged}",
                 merged_prefix=merged_prefix,
             )
+        live_remote = remote_branch_head(remote, record.branch)
+        if live_remote is not None and live_remote != record.head:
+            return blocked(
+                f"open layer {record.branch} is at {live_remote} on {remote}; "
+                f"proven head is {record.head}",
+                f"fetch {remote} and rerun adopt so the proof reads the live "
+                f"layer; {unchanged}",
+                merged_prefix=merged_prefix,
+            )
         if not _is_ancestor(predecessor, record.head):
             return blocked(
                 f"open layer {record.branch} does not contain its native base "
