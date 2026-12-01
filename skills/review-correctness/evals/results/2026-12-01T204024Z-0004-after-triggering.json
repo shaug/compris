@@ -1,0 +1,74 @@
+{
+  "candidate": {
+    "branch": "scott/287-credentialed-paths",
+    "sha": "a7c107551375333c6429e9468d05593bb0f1b7e6",
+    "tree": "e7c02859369c799a79599333fe119e9fd3f1cdd9",
+    "trees": {
+      "sampling": "42d6f68f6b7925d36cba1a4bd756cadb3bf3d6b7",
+      "skills/review-correctness": "8ad5cfff3d3041415a7b18205efc6be64ea4a7ab",
+      "triggering": "22d10aecec66a550393cc8754ae44001ec98e9cb"
+    },
+    "trees_unresolved": [],
+    "worktree_clean": true
+  },
+  "case_evidence": {
+    "review-correctness-negative-debug": {
+      "agreement": 1.0,
+      "repetitions": 5,
+      "selected_skill": null,
+      "tier": "description",
+      "votes": {
+        "none": 5
+      }
+    },
+    "review-correctness-positive": {
+      "agreement": 1.0,
+      "repetitions": 5,
+      "selected_skill": "review-correctness",
+      "tier": "description",
+      "votes": {
+        "review-correctness": 5
+      }
+    }
+  },
+  "cases": {
+    "review-correctness-negative-debug": "pass",
+    "review-correctness-positive": "pass"
+  },
+  "command": [
+    "/private/tmp/claude-501/-Users-scott-haug-Projects-shaug-compris--claude-worktrees-bold-benz-f04927/219c6aec-a342-42ba-a45e-4ac0e59736af/scratchpad/tools/bin/python3",
+    "triggering/runner.py",
+    "--skill",
+    "review-correctness",
+    "--executor",
+    "/private/tmp/claude-501/-Users-scott-haug-Projects-shaug-compris--claude-worktrees-bold-benz-f04927/219c6aec-a342-42ba-a45e-4ac0e59736af/scratchpad/tools/bin/python3 triggering/executors/description_executor.py --model claude-opus-5"
+  ],
+  "compared_to": "2026-12-01T040211Z-0003-after-triggering.json",
+  "diff": {
+    "newly_failing": [],
+    "newly_passing": [],
+    "still_failing": [],
+    "unchanged": 2
+  },
+  "exit_code": 0,
+  "failures": [],
+  "forward_evals": false,
+  "gap": null,
+  "limitation": null,
+  "model": "claude-opus-5",
+  "note": null,
+  "output_tail": "{\n  \"failed\": 0,\n  \"failures\": [],\n  \"passed\": 2,\n  \"tiers\": [\n    \"description\"\n  ],\n  \"total\": 2\n}",
+  "policy": "1",
+  "recorded_at": "2026-12-01T20:40:24Z",
+  "schema": "eval-run-summary/1",
+  "skill": "review-correctness",
+  "stage": "after",
+  "status": "completed",
+  "suite": "triggering",
+  "tier": "real-model",
+  "totals": {
+    "failed": 0,
+    "passed": 2,
+    "total": 2
+  }
+}
