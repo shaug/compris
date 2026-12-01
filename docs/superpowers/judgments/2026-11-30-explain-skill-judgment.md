@@ -62,15 +62,16 @@ The other sixteen were excluded for one of two reasons:
 
 Attribution to `implement-ticket` is inferred for all five, because none of the
 bodies or commits names the skill that wrote it. Each is the single pull request
-for one ticket, closes that ticket, and reports the evidence `implement-ticket`
-requires: a full `just format`/`just lint`/`just test` run and a review that
-converged with no remaining findings. #289 shows the most signs: a Claude Code
-footer, five fresh `review-code-change` passes, and the `review-fix-loop`
-discipline run by hand. #267 reports the change-demonstrating base observation
-by name and binds its review to an exact candidate and base. #284, #285, and
-#286 came from `codex/` branches, which an agent created. A person could have
-written a body with all of these signs, and that is the main weakness of this
-evidence.
+for one ticket, closes that ticket, and reports a full
+`just format`/`just lint`/`just test` run, which `implement-ticket` requires.
+#267, #286, and #289 also report a review that converged with no remaining
+findings; #284 and #285 do not mention a review. #289 shows the most signs: a
+Claude Code footer, five fresh `review-code-change` passes, and the
+`review-fix-loop` discipline run by hand. #267 reports the change-demonstrating
+base observation by name and binds its review to an exact candidate and base.
+#284, #285, and #286 came from `codex/` branches, which an agent created. A
+person could have written a body with all of these signs, and that is the main
+weakness of this evidence.
 
 ## The five bodies
 
@@ -145,13 +146,13 @@ first section is "What changed", a bullet per module, which is the diff
 restated. This is #20's failure. The contract's "Do not" table lists both
 "Restate the diff." and "Open on what was added."
 
-The reason existed. The design ticket #169 links,
-`design/carve-changesets-on-gh-stack.md`, gives it under "Context": the skill
-kept its own stacked-pull-request manager for work GitHub native stacks now
-cover, beside the decomposition work that is the skill's actual reason to exist.
-Ticket #169 states only the outcome, just as #163 does, and links the same
-design. #267's body takes its reason from that design; #289's body does not use
-it.
+The reason existed. Ticket #169 states only the outcome and links
+`design/carve-changesets-on-gh-stack.md`, at a copy in `shaug/agent-scripts`.
+The link points at "Command-surface changes", a table with no reason in it. The
+reason sits higher in the same file, under "Context": the skill kept its own
+stacked-pull-request manager for work GitHub native stacks now cover, beside the
+decomposition work that is the skill's actual reason to exist. #289's body never
+uses it.
 
 ## Where the reasons came from
 
@@ -167,12 +168,14 @@ earlier:
 - #285 takes its reason from checking ticket #229 against the current tree,
   which `implement-ticket`'s readiness gate requires before any work starts.
 
-#289 is the case those steps do not cover. Ticket #169, like #163, states only
-an outcome and links the same design, so the reason was one link away in both
-cases. Only the #267 body followed that link. The readiness gate checks that a
-ticket's claims still hold; it does not ask why the change is needed. When the
-ticket implies the reason, the contract is enough. When the reason lives in a
-linked document, finding it is left to chance.
+#289 is the case those steps do not cover. Tickets #163 and #169 both state only
+an outcome and link the same design file. #163's link points at "Capability
+contract", the section closest to #267's reason. #169's link points at a table
+of command changes, so finding its reason meant reading past the section the
+ticket named. The readiness gate checks that a ticket's claims still hold; it
+does not ask why the change is needed. When the ticket implies the reason, the
+contract is enough. When the reason lives in a linked document, and especially
+outside the linked section, finding it is left to chance.
 
 That is the gap the design predicted: a style rule cannot produce a reason
 nobody looked for. One miss in five says little about how often this happens.
