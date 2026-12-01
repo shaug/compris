@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from chain import _complete_unpublished_native_layers
-from common import CommandError, checkout_restore, git
+from common import CommandError, checkout_restore, ensure_clean_tree, git
 from gh_stack import GhStackClient, GhStackError, StackCapability, probe_profile
 from metadata import SourceIdentity
 from native_stack import NativeStackError, parse_native_stack, reconcile_native_stack
@@ -61,11 +61,6 @@ def _local_head(branch: str) -> str | None:
     return result.stdout.strip() if result.returncode == 0 else None
 
 
-def _is_ancestor(ancestor: str, descendant: str) -> bool:
-    result = git("merge-base", "--is-ancestor", ancestor, descendant, check=False)
-    return result.returncode == 0
-
-
 def adopt_legacy_native_stack(
     *,
     source: str,
@@ -100,6 +95,7 @@ def adopt_legacy_native_stack(
             "state, and checkout restoration; pass --ack-local-stack-state."
         )
 
+    ensure_clean_tree()
     unchanged = "no local or remote state changed"
     probe = probe_profile(cwd=Path.cwd())
     if probe.status != "supported" or probe.profile is None:
@@ -116,6 +112,21 @@ def adopt_legacy_native_stack(
         return blocked(
             f"gh stack profile {profile.version} lacks: {', '.join(missing_local)}",
             f"install the repository-reviewed gh-stack profile; {unchanged}",
+        )
+
+    trunk_ref = f"refs/remotes/{remote}/{base}"
+    trunk_head = git("rev-parse", "--verify", trunk_ref, check=False).stdout.strip()
+    if not trunk_head:
+        return blocked(
+            f"native trunk {remote}/{base} is unavailable locally",
+            f"fetch {remote} and rerun adopt; {unchanged}",
+        )
+    live_trunk = remote_branch_head(remote, base)
+    if live_trunk != trunk_head:
+        return blocked(
+            f"native trunk {remote}/{base} is at {live_trunk or 'absent'}; the "
+            f"local tracking ref is {trunk_head}",
+            f"fetch {remote} and rerun adopt; {unchanged}",
         )
 
     try:
@@ -151,7 +162,9 @@ def adopt_legacy_native_stack(
         )
         return blocked(
             f"legacy chain does not reproduce its active source: {detail}",
-            f"repair the chain so every layer recomposes the source; {unchanged}",
+            f"rebase the unpublished open layers onto {remote}/{base} in order, "
+            f"or re-carve the source with create-chain, then rerun adopt; "
+            f"{unchanged}",
         )
 
     merged = tuple(
@@ -191,16 +204,7 @@ def adopt_legacy_native_stack(
             merged_prefix=merged_prefix,
         )
 
-    trunk_ref = f"refs/remotes/{remote}/{base}"
-    trunk_head = git("rev-parse", "--verify", trunk_ref, check=False).stdout.strip()
-    if not trunk_head:
-        return blocked(
-            f"native trunk {remote}/{base} is unavailable locally",
-            f"fetch {remote} and rerun adopt; {unchanged}",
-            merged_prefix=merged_prefix,
-        )
     heads: dict[str, str] = {}
-    predecessor = trunk_head
     for record in open_layers:
         local = _local_head(record.branch)
         if local is None:
@@ -226,16 +230,7 @@ def adopt_legacy_native_stack(
                 f"layer; {unchanged}",
                 merged_prefix=merged_prefix,
             )
-        if not _is_ancestor(predecessor, record.head):
-            return blocked(
-                f"open layer {record.branch} does not contain its native base "
-                f"{predecessor}",
-                "rebase the open suffix onto current trunk through the native "
-                f"repair workflow before adoption; {unchanged}",
-                merged_prefix=merged_prefix,
-            )
         heads[record.branch] = record.head
-        predecessor = record.head
 
     branches = tuple(heads)
     native = client or GhStackClient(cwd=Path.cwd())

@@ -135,10 +135,12 @@ COMMAND_MUTATION_CLASSES = {
 
 RETIRED_COMMANDS = {
     "propagate": (
-        "propagate is retired; use the native repair workflow: preview with "
-        "`repair --source <branch> --pr <merged-pr> --allow-stack-state-refresh`, "
-        "which plans `gh stack rebase --no-trunk` plus a fenced native push, then "
-        "run the approved manifest with `repair --execute --manifest <file> "
+        "propagate is retired; use the native repair workflow, which plans "
+        "`gh stack rebase --no-trunk` plus a fenced native push. Preview with "
+        "`repair --source <source> --base <base> --pr <merged-pr> "
+        "--allow-stack-state-refresh`, then run the approved manifest with "
+        "`repair --source <source> --base <base> --pr <merged-pr> "
+        "--allow-stack-state-refresh --manifest <approved-manifest> --execute "
         "--ack-repair`."
     ),
 }

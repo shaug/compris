@@ -279,6 +279,34 @@ class CliSafetyTests(unittest.TestCase):
         self.assertIn("gh stack rebase --no-trunk", errors.getvalue())
         self.assertNotIn("propagate", COMMAND_MUTATION_CLASSES)
 
+    def test_issue_169_propagate_guidance_quotes_runnable_repair_commands(
+        self,
+    ) -> None:
+        parser = build_parser()
+        quoted = [
+            command
+            for command in cli_mod.RETIRED_COMMANDS["propagate"].split("`")[1::2]
+            if command.startswith("repair ")
+        ]
+        self.assertEqual(2, len(quoted))
+        values = {
+            "<source>": "feature/test",
+            "<base>": "main",
+            "<merged-pr>": "7",
+            "<approved-manifest>": "approved-repair.json",
+        }
+        parsed = []
+        for command in quoted:
+            argv = [values.get(token, token) for token in command.split()]
+            parsed.append(parser.parse_args(argv))
+        preview, execute = parsed
+        self.assertFalse(preview.execute)
+        self.assertTrue(preview.allow_stack_state_refresh)
+        self.assertTrue(execute.execute)
+        self.assertTrue(execute.ack_repair)
+        self.assertTrue(execute.allow_stack_state_refresh)
+        self.assertEqual("approved-repair.json", execute.manifest)
+
     def test_issue_169_remote_commands_route_only_through_native_transitions(
         self,
     ) -> None:

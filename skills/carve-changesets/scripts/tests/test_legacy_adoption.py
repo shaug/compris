@@ -272,6 +272,54 @@ class LegacyAdoptionTests(unittest.TestCase):
         self.assertEqual([], self.client.init_calls)
         self.assertEqual(self.heads, self._current_heads())
 
+    def test_dirty_tree_refuses_before_any_effect(self) -> None:
+        (self.repo / "untracked.txt").write_text("not committed\n")
+
+        with self.assertRaisesRegex(CommandError, "Working tree is not clean"):
+            self._adopt()
+
+        self.assertEqual([], self.client.init_calls)
+        self.assertEqual(
+            SOURCE, helpers.run(self.repo, "git", "rev-parse", "--abbrev-ref", "HEAD")
+        )
+
+    def _advance_main(self) -> None:
+        helpers.run(self.repo, "git", "checkout", "main")
+        (self.repo / "trunk.txt").write_text("trunk moved\n")
+        helpers.run(self.repo, "git", "add", "trunk.txt")
+        helpers.commit(self.repo, "trunk advance")
+        helpers.run(self.repo, "git", "push", "origin", "main")
+        helpers.run(self.repo, "git", "checkout", SOURCE)
+
+    def test_layers_behind_current_trunk_name_a_runnable_action(self) -> None:
+        self._advance_main()
+
+        result = self._adopt()
+
+        self.assertEqual(BLOCKED, result.state)
+        self.assertIn("predecessor_ancestry_broken", result.blocker)
+        self.assertIn("onto origin/main", result.next_action)
+        self.assertIn("create-chain", result.next_action)
+        self.assertNotIn("repair", result.next_action)
+        self.assertEqual([], self.client.init_calls)
+
+    def test_stale_trunk_tracking_ref_blocks_before_init(self) -> None:
+        self._advance_main()
+        helpers.run(
+            self.repo,
+            "git",
+            "update-ref",
+            "refs/remotes/origin/main",
+            helpers.run(self.repo, "git", "rev-parse", "main~1"),
+        )
+
+        result = self._adopt()
+
+        self.assertEqual(BLOCKED, result.state)
+        self.assertIn("local tracking ref", result.blocker)
+        self.assertIn("fetch origin", result.next_action)
+        self.assertEqual([], self.client.init_calls)
+
     def test_native_v3_chain_is_not_adopted_as_legacy(self) -> None:
         helpers.run(self.repo, "git", "checkout", LAYERS[1])
         message = helpers.run(self.repo, "git", "show", "-s", "--format=%B", "HEAD")
