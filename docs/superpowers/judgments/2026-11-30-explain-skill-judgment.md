@@ -60,17 +60,17 @@ The other sixteen were excluded for one of two reasons:
   are changesets in carved stacks. They are discussed separately below, because
   one finding there matters.
 
-Attribution is firmest for #289. Its body says a Claude Code session wrote it,
-ran five fresh `review-code-change` passes, and ran the `review-fix-loop`
-discipline by hand. For the other four, attribution is inferred, because none of
-those bodies or commits names the skill that wrote it. Each is the single pull
-request for one ticket, closes that ticket, and reports the evidence
-`implement-ticket` requires: a full `just format`/`just lint`/`just test` run
-and a review that converged with no remaining findings. #267 reports the
-change-demonstrating base observation by name and binds its review to an exact
-candidate and base. #284, #285, and #286 came from `codex/` branches, which an
-agent created. A person could have written a body with all of these signs, and
-that is the main weakness of this evidence.
+Attribution to `implement-ticket` is inferred for all five, because none of the
+bodies or commits names the skill that wrote it. Each is the single pull request
+for one ticket, closes that ticket, and reports the evidence `implement-ticket`
+requires: a full `just format`/`just lint`/`just test` run and a review that
+converged with no remaining findings. #289 shows the most signs: a Claude Code
+footer, five fresh `review-code-change` passes, and the `review-fix-loop`
+discipline run by hand. #267 reports the change-demonstrating base observation
+by name and binds its review to an exact candidate and base. #284, #285, and
+#286 came from `codex/` branches, which an agent created. A person could have
+written a body with all of these signs, and that is the main weakness of this
+evidence.
 
 ## The five bodies
 
@@ -176,13 +176,14 @@ linked document, finding it is left to chance.
 
 That is the gap the design predicted: a style rule cannot produce a reason
 nobody looked for. One miss in five says little about how often this happens.
-But #289 is also the best-attributed body in the set, so it cannot be dismissed
-as an outlier.
+#289 cannot be set aside as written outside the workflow, though: its body shows
+more signs of `implement-ticket` than any of the four that pass.
 
 ## The carved-stack exception
 
 Four post-adoption changeset bodies do open on what was added: [#272][pr272],
-[#274][pr274], [#275][pr275], and [#276][pr276]. #272 begins:
+[#274][pr274], [#275][pr275], and [#276][pr276]. #272's "This Changeset" section
+reads:
 
 > Establish literal selected-remote native source identity and independently
 > safe publication, propagation, validation, and cross-version recovery …
