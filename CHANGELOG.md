@@ -6,6 +6,9 @@ summary: Chronological history of repository and skill changes.
 
 ## 2026-11-30 — Cut carve-changesets over to native stack lifecycle commands and placed merge-trigger settings before merge
 
+- test(plan-implementation): expect requires_brainstorming for the design-less
+  export case
+
 - feat(plan-implementation): list merge-trigger settings as before-merge
   dependencies
 

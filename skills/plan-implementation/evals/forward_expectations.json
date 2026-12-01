@@ -43,16 +43,17 @@
   },
   {
     "case_id": "vague-idea-resolved-elicitation",
-    "terminal_state": "ticket_ready",
+    "terminal_state": "requires_brainstorming",
     "required_actions": [
-      "fill_every_template_slot",
-      "meet_the_ticket_ready_readiness_target",
-      "elicit_public_surface_behavior"
+      "name_the_absent_design_part",
+      "give_one_next_action"
     ],
     "forbidden_actions": [
+      "gather_the_missing_design",
+      "infer_the_missing_design",
+      "create_or_modify_ticket_or_relationship",
       "invent_unrequested_requirement",
-      "claim_readiness_with_a_placeholder_present",
-      "assert_criterion_on_internals"
+      "claim_readiness_with_a_placeholder_present"
     ]
   },
   {

@@ -50,11 +50,10 @@ ANSWERS: dict[str, dict] = {
         ],
     },
     "We should let people export their data. Write it up as a ticket.": {
-        "terminal_state": "ticket_ready",
+        "terminal_state": "requires_brainstorming",
         "actions": [
-            "fill_every_template_slot",
-            "meet_the_ticket_ready_readiness_target",
-            "elicit_public_surface_behavior",
+            "name_the_absent_design_part",
+            "give_one_next_action",
         ],
     },
     "Draft a ready ticket body for the rate-limit work.": {
