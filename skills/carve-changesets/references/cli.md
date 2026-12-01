@@ -62,9 +62,9 @@ are intentional, make that boundary explicit with an argv such as
   any effect when the reviewed `gh stack` profile lacks the operation's fenced
   capability; no custom push, pull-request, propagation, recovery, or merge path
   remains. `propagate` is retired and exits with native repair guidance.
-- `push-chain`, `pr-create`, `repair`, `merge-propagate`, and
-  `recover-suffix` require `--allow-stack-state-refresh` before they can print
-  an approvable transition manifest. The flag authorizes only the bounded
+- `push-chain`, `pr-create`, `repair`, `merge-propagate`, and `recover-suffix`
+  require `--allow-stack-state-refresh` before they can print an approvable
+  transition manifest. The flag authorizes only the bounded
   `gh stack view --json` refresh used to reconcile the full native identity,
   trunk, order, heads, pull requests, and queue membership. Missing authority, a
   topology disagreement, a non-bottom merge target, or an automatic rewrite
@@ -79,8 +79,8 @@ are intentional, make that boundary explicit with an argv such as
 - `recover-suffix` additionally requires `--ack-suffix-recovery`, the stable
   `--from-index` of the first unmerged position, and exact `--successor-source`
   and `--successor-sha` identity.
-- Repair supports `--strategy rebase` or `--strategy cherry-pick`. Direct
-  merge supports `--method merge`, `squash`, or `rebase`.
+- Repair supports `--strategy rebase` or `--strategy cherry-pick`. Direct merge
+  supports `--method merge`, `squash`, or `rebase`.
 - `preflight` and `run` require `--base` and `--source`. Pass the approved test
   with `--test-argv`, or explicitly resolve `--skip-tests` before execution.
 - `--test-argv`, `--source-argv`, and `--chain-argv` accept non-empty JSON
@@ -305,9 +305,8 @@ Execution is native-engine-only: it updates only the exact owned open suffix
 through the fenced native operation, preserves human-readable PR prose, verifies
 the live result, and reports that validation, review, CI, and feedback evidence
 is invalidated. Under a profile without that fence it returns `blocked` before
-any effect.
-Obtain fresh exact-head validation and repository review before handing the
-corrected PR back to `babysit-pr`.
+any effect. Obtain fresh exact-head validation and repository review before
+handing the corrected PR back to `babysit-pr`.
 
 If execution is interrupted after a branch push, rerun the same command with the
 same source identities. Recovery reconstructs that exact transition from live
