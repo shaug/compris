@@ -157,6 +157,39 @@ def pr_body_for(plan: Dict, index: int, total: int, changeset: Dict) -> str:
     )
 
 
+def _changeset_records(
+    payload: object, repository: str, *, source_branch: str, head: str | None = None
+) -> list[PullRequestRecord]:
+    if not isinstance(payload, list):
+        raise CommandError("Unexpected GitHub PR list response.")
+    prefix = f"{source_branch}-"
+    records: list[PullRequestRecord] = []
+    for item in payload:
+        if not isinstance(item, dict):
+            raise CommandError("Unexpected GitHub PR record.")
+        item_head = str(item.get("headRefName") or "")
+        suffix = item_head.removeprefix(prefix)
+        if (
+            not item_head.startswith(prefix)
+            or not suffix.isdigit()
+            or int(suffix) < 1
+            or (head is not None and item_head != head)
+        ):
+            continue
+        context = f"changeset PR for {item_head}"
+        number = _pull_request_number(item, context=context)
+        head_rewrite_edges, queued = _pull_request_remote_evidence(repository, number)
+        records.append(
+            _pull_request_record(
+                item,
+                context=context,
+                head_rewrite_edges=head_rewrite_edges,
+                queued=queued,
+            )
+        )
+    return records
+
+
 def pull_requests_for_source(
     source_branch: str, *, remote: str = "origin"
 ) -> list[PullRequestRecord]:
@@ -177,29 +210,38 @@ def pull_requests_for_source(
             _PR_JSON_FIELDS,
         )
     )
-    if not isinstance(payload, list):
-        raise CommandError("Unexpected GitHub PR list response.")
-    prefix = f"{source_branch}-"
-    records: list[PullRequestRecord] = []
-    for item in payload:
-        if not isinstance(item, dict):
-            raise CommandError("Unexpected GitHub PR record.")
-        head = str(item.get("headRefName") or "")
-        suffix = head.removeprefix(prefix)
-        if not head.startswith(prefix) or not suffix.isdigit() or int(suffix) < 1:
-            continue
-        context = f"changeset PR for {head}"
-        number = _pull_request_number(item, context=context)
-        head_rewrite_edges, queued = _pull_request_remote_evidence(repository, number)
-        records.append(
-            _pull_request_record(
-                item,
-                context=context,
-                head_rewrite_edges=head_rewrite_edges,
-                queued=queued,
-            )
+    return _changeset_records(payload, repository, source_branch=source_branch)
+
+
+def pull_requests_for_branch(
+    source_branch: str, branch: str, *, remote: str = "origin"
+) -> list[PullRequestRecord]:
+    """Return every PR whose head is exactly ``branch``, in any state.
+
+    The query filters by head branch, so the repository-wide list limit that
+    bounds ``pull_requests_for_source`` cannot hide an older PR here.
+    """
+
+    repository = github_repo_for_remote(remote)
+    payload = gh_json(
+        (
+            "pr",
+            "list",
+            "-R",
+            repository,
+            "--head",
+            branch,
+            "--state",
+            "all",
+            "--limit",
+            "100",
+            "--json",
+            _PR_JSON_FIELDS,
         )
-    return records
+    )
+    return _changeset_records(
+        payload, repository, source_branch=source_branch, head=branch
+    )
 
 
 def _merge_sha(item: Dict) -> str | None:

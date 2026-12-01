@@ -50,6 +50,7 @@ from github import (
     pr_body_for,
     pr_title_for,
     pull_request_by_number,
+    pull_requests_for_branch,
     pull_requests_for_source,
 )
 from metadata import embed_pr_metadata
@@ -367,6 +368,9 @@ def cmd_adopt(args: argparse.Namespace) -> None:
         base=args.base,
         remote=args.remote,
         pull_requests=pull_requests_for_source(args.source, remote=args.remote),
+        pull_requests_for_branch=lambda branch: pull_requests_for_branch(
+            args.source, branch, remote=args.remote
+        ),
         allow_local_stack_state=args.ack_local_stack_state,
     )
     print(legacy_adoption_to_json(result), end="")

@@ -147,7 +147,29 @@ class LegacyAdoptionTests(unittest.TestCase):
             for index, branch in enumerate(LAYERS, start=1)
         ]
 
-    def _adopt(self, *, pull_requests=(), probe=REVIEWED_PROBE, authority=True):
+    def _adopt(
+        self,
+        *,
+        pull_requests=(),
+        branch_pull_requests=None,
+        probe=REVIEWED_PROBE,
+        authority=True,
+    ):
+        """Adopt with a bulk listing and a per-branch lookup.
+
+        The lookup defaults to the bulk records for that branch, matching a
+        repository whose bulk listing is complete.
+        """
+
+        by_branch = list(
+            pull_requests if branch_pull_requests is None else branch_pull_requests
+        )
+        self.branch_lookups: list[str] = []
+
+        def lookup(branch: str) -> list[PullRequestRecord]:
+            self.branch_lookups.append(branch)
+            return [record for record in by_branch if record.head_branch == branch]
+
         with (
             chdir(self.repo),
             mock.patch("adoption.probe_profile", return_value=probe),
@@ -157,6 +179,7 @@ class LegacyAdoptionTests(unittest.TestCase):
                 base="main",
                 remote="origin",
                 pull_requests=list(pull_requests),
+                pull_requests_for_branch=lookup,
                 allow_local_stack_state=authority,
                 client=self.client,
             )
@@ -196,6 +219,18 @@ class LegacyAdoptionTests(unittest.TestCase):
         self.assertIn("no local or remote state changed", result.next_action)
         self.assertEqual([], self.client.init_calls)
         self.assertEqual(0, self.client.link_calls)
+        self.assertEqual(self.heads, self._current_heads())
+
+    def test_open_pull_requests_missing_from_bulk_listing_still_block(self) -> None:
+        result = self._adopt(
+            pull_requests=(), branch_pull_requests=self._open_pull_requests()
+        )
+
+        self.assertEqual(BLOCKED, result.state)
+        self.assertIn("#201, #202", result.blocker)
+        self.assertIn("fenced_submit", result.blocker)
+        self.assertEqual(list(LAYERS), self.branch_lookups)
+        self.assertEqual([], self.client.init_calls)
         self.assertEqual(self.heads, self._current_heads())
 
     def test_fenced_submit_capability_alone_does_not_unblock_registration(
@@ -417,10 +452,15 @@ class LegacyAdoptionTests(unittest.TestCase):
             chdir(self.repo),
             mock.patch("adoption.probe_profile", return_value=REVIEWED_PROBE),
             mock.patch("adoption.GhStackClient", return_value=self.client),
+            mock.patch.object(cli_mod, "pull_requests_for_source", return_value=[]),
             mock.patch.object(
                 cli_mod,
-                "pull_requests_for_source",
-                return_value=self._open_pull_requests(),
+                "pull_requests_for_branch",
+                side_effect=lambda _source, branch, **_kwargs: [
+                    record
+                    for record in self._open_pull_requests()
+                    if record.head_branch == branch
+                ],
             ),
             redirect_stdout(stdout),
         ):
@@ -442,6 +482,7 @@ class LegacyAdoptionTests(unittest.TestCase):
             mock.patch("adoption.probe_profile", return_value=REVIEWED_PROBE),
             mock.patch("adoption.GhStackClient", return_value=self.client),
             mock.patch.object(cli_mod, "pull_requests_for_source", return_value=[]),
+            mock.patch.object(cli_mod, "pull_requests_for_branch", return_value=[]),
             redirect_stdout(stdout),
         ):
             exit_code = cli_mod.main(

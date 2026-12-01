@@ -420,6 +420,45 @@ class GithubTests(unittest.TestCase):
         finally:
             shutil.rmtree(repo_dir)
 
+    def test_branch_lookup_queries_by_head_and_keeps_only_that_branch(self) -> None:
+        def item(number: int, head: str) -> dict:
+            return {
+                "number": number,
+                "headRefName": head,
+                "headRefOid": "a" * 40,
+                "baseRefName": "main",
+                "state": "OPEN",
+                "body": "",
+                "title": f"PR {number}",
+                "mergeCommit": None,
+                "isCrossRepository": False,
+                "isDraft": False,
+                "mergeStateStatus": "CLEAN",
+                "autoMergeRequest": None,
+            }
+
+        with (
+            mock.patch.object(
+                github_mod, "github_repo_for_remote", return_value="acme/widgets"
+            ),
+            mock.patch.object(
+                github_mod,
+                "gh_json",
+                return_value=[item(7, "feature/test-2"), item(8, "feature/test-20")],
+            ) as list_call,
+            mock.patch.object(
+                github_mod, "_pull_request_remote_evidence", return_value=((), False)
+            ),
+        ):
+            records = github_mod.pull_requests_for_branch(
+                "feature/test", "feature/test-2", remote="origin"
+            )
+
+        argv = list(list_call.call_args.args[0])
+        self.assertEqual("feature/test-2", argv[argv.index("--head") + 1])
+        self.assertEqual("all", argv[argv.index("--state") + 1])
+        self.assertEqual([7], [record.number for record in records])
+
     def test_module_exposes_no_pull_request_write_surface(self) -> None:
         for name in (
             "pr_create",

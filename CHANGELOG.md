@@ -6,6 +6,8 @@ summary: Chronological history of repository and skill changes.
 
 ## 2026-11-30 — Cut carve-changesets over to native stack lifecycle commands
 
+- fix: look up each legacy layer's pull requests by branch before adoption
+
 - fix: require trunk ancestry before adopting a merged-prefix chain
 
 - test: compare only named branches and tags in projection checks

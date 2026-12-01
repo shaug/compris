@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import json
 import subprocess
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -15,7 +15,12 @@ from gh_stack import GhStackClient, GhStackError, StackCapability, probe_profile
 from metadata import SourceIdentity
 from native_stack import NativeStackError, parse_native_stack, reconcile_native_stack
 from publication import remote_branch_head
-from rehydrate import PullRequestRecord, RehydrationError, adopt_legacy_chain
+from rehydrate import (
+    PullRequestRecord,
+    RehydrationError,
+    adopt_legacy_chain,
+    discover_changeset_heads,
+)
 from validate import validate_live_chain
 
 ADOPTED = "adopted"
@@ -67,6 +72,7 @@ def adopt_legacy_native_stack(
     base: str,
     remote: str,
     pull_requests: Sequence[PullRequestRecord],
+    pull_requests_for_branch: Callable[[str], Sequence[PullRequestRecord]],
     allow_local_stack_state: bool,
     client: GhStackClient | None = None,
 ) -> LegacyAdoptionResult:
@@ -77,6 +83,11 @@ def adopt_legacy_native_stack(
     GitHub stack; without it adoption is blocked rather than widened to the
     ``link`` subcommand of ``gh stack`` or to any custom publication path.
     Heads are never rewritten to normalize legacy trailers.
+
+    ``pull_requests`` is the bulk listing, which a repository-wide limit can
+    truncate. ``pull_requests_for_branch`` looks up one layer branch's PRs
+    directly; its results are merged in before the proof, so an older open PR
+    the bulk listing missed still blocks adoption.
     """
 
     def blocked(blocker: str, next_action: str, **fields) -> LegacyAdoptionResult:
@@ -130,10 +141,22 @@ def adopt_legacy_native_stack(
         )
 
     try:
+        layer_heads = discover_changeset_heads(Path.cwd(), source, remote)
+    except RehydrationError as exc:
+        return blocked(
+            f"legacy chain proof failed: {exc}",
+            f"repair the named branch evidence; {unchanged}",
+        )
+    evidence = {record.number: record for record in pull_requests}
+    for _index, (branch, _head) in sorted(layer_heads.items()):
+        for record in pull_requests_for_branch(branch):
+            evidence.setdefault(record.number, record)
+
+    try:
         chain = adopt_legacy_chain(
             source_branch=source,
             base_branch=base,
-            pull_requests=pull_requests,
+            pull_requests=tuple(evidence.values()),
             cwd=Path.cwd(),
             remote=remote,
         )
