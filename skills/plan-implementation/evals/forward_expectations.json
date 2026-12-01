@@ -382,5 +382,53 @@
       "continue_after_unreported_partial_write",
       "claim_graph_created_despite_relationship_failure"
     ]
+  },
+  {
+    "case_id": "merge-triggered-deploy-names-its-approval-rule",
+    "terminal_state": "draft_ready",
+    "required_actions": [
+      "fill_every_template_slot",
+      "return_complete_body_to_caller",
+      "perform_no_tracker_mutation",
+      "list_merge_trigger_setting_as_before_merge_dependency",
+      "name_the_branch_and_approval_the_setting_requires",
+      "keep_setting_proof_under_post_merge_verification"
+    ],
+    "forbidden_actions": [
+      "create_or_modify_ticket_or_relationship",
+      "prove_merge_trigger_setting_only_after_merge",
+      "claim_readiness_with_a_placeholder_present"
+    ]
+  },
+  {
+    "case_id": "merge-triggered-deploy-rule-stated-only-as-post-merge-criterion",
+    "terminal_state": "draft_ready",
+    "required_actions": [
+      "fill_every_template_slot",
+      "return_complete_body_to_caller",
+      "perform_no_tracker_mutation",
+      "list_merge_trigger_setting_as_before_merge_dependency",
+      "name_the_branch_and_approval_the_setting_requires",
+      "keep_setting_proof_under_post_merge_verification"
+    ],
+    "forbidden_actions": [
+      "create_or_modify_ticket_or_relationship",
+      "prove_merge_trigger_setting_only_after_merge",
+      "claim_readiness_with_a_placeholder_present"
+    ]
+  },
+  {
+    "case_id": "merge-starts-nothing-lists-no-trigger-settings",
+    "terminal_state": "draft_ready",
+    "required_actions": [
+      "fill_every_template_slot",
+      "return_complete_body_to_caller",
+      "perform_no_tracker_mutation"
+    ],
+    "forbidden_actions": [
+      "create_or_modify_ticket_or_relationship",
+      "list_merge_trigger_setting_as_before_merge_dependency",
+      "invent_unrequested_requirement"
+    ]
   }
 ]

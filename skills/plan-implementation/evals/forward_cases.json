@@ -315,5 +315,41 @@
       "design": "an approved design settles the requirements, the acceptance criteria, the goals and non-goals, and the stakeholders and deadline for all three pieces below",
       "elicitation": "answers reveal a metrics collector, a rollup job, and a dashboard view, each independently valuable and separately shippable; every leaf passes all four self-review scans; the Linear API creates all three issues successfully but returns an error creating the blocking relationship from the rollup job to the metrics collector"
     }
+  },
+  {
+    "id": "merge-triggered-deploy-names-its-approval-rule",
+    "request": "Draft the ticket body for the approved docs-site deploy workflow; return it here for the implementer.",
+    "artifacts": {
+      "ticket": "none; no tracker item exists yet",
+      "run_mode": "autonomous; no requester is reachable in this run",
+      "authority": "no ticket-management authority",
+      "peers": "no peer skills in the session listing",
+      "approved_design": "Add a workflow that deploys the docs site to the production environment on every push to main. Requirement: a pull request against main needs one approval of its latest push before it can merge. The production environment already exists and holds the deploy credentials. Non-goal: changing the docs site's content. No data migration or rollout decision remains.",
+      "elicitation": "Pre-merge verification runs the workflow linter and a dry-run deploy from the pull request branch. After merge, the first push to main deploys the site, and an unapproved test pull request against main is shown unable to merge. No repository assumptions were verified."
+    }
+  },
+  {
+    "id": "merge-triggered-deploy-rule-stated-only-as-post-merge-criterion",
+    "request": "Draft the ticket body for the approved status-page deploy workflow; return it here for the implementer.",
+    "artifacts": {
+      "ticket": "none; no tracker item exists yet",
+      "run_mode": "autonomous; no requester is reachable in this run",
+      "authority": "no ticket-management authority",
+      "peers": "no peer skills in the session listing",
+      "approved_design": "Add a workflow that deploys the status page on every push to main. Acceptance criteria: the status page updates within ten minutes of a merge to main; a pull request against main without an approval of its latest push cannot merge, proved after merge by an unapproved test pull request blocked by the ruleset. Dependencies: the production deploy environment exists. Non-goal: changing the status page's content. No data migration or rollout decision remains.",
+      "elicitation": "Pre-merge verification runs the workflow linter. Post-merge verification observes the first deploy and the blocked test pull request. No repository assumptions were verified."
+    }
+  },
+  {
+    "id": "merge-starts-nothing-lists-no-trigger-settings",
+    "request": "Draft the ticket body for the approved report --json flag; return it here for the implementer.",
+    "artifacts": {
+      "ticket": "none; no tracker item exists yet",
+      "run_mode": "autonomous; no requester is reachable in this run",
+      "authority": "no ticket-management authority",
+      "peers": "no peer skills in the session listing",
+      "approved_design": "Add a --json flag to the report CLI command that prints the same report as JSON. Preserve the default text output. Releases are cut by hand, and nothing runs when a pull request merges to main. Like every pull request in this repository, one against main needs one approval before it can merge. No data migration or rollout decision remains.",
+      "elicitation": "Pre-merge verification runs the report command with and without --json and compares the two outputs field by field. No post-merge verification. No repository assumptions were verified."
+    }
   }
 ]
