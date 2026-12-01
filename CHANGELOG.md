@@ -4,9 +4,33 @@ summary: Chronological history of repository and skill changes.
 
 # Changelog
 
+## 2026-11-30 — Cut carve-changesets over to native stack lifecycle commands
+
+- fix: look up each legacy layer's pull requests by branch before adoption
+
+- fix: require trunk ancestry before adopting a merged-prefix chain
+
+- test: compare only named branches and tags in projection checks
+
+- style: rewrap changed carve Markdown to the formatter width
+
+- fix: refuse unsafe adoption before any effect and quote runnable repair
+  commands
+
+- test: record post-cutover carve prose eval
+
+- docs: name the native repair and adoption commands in carve-changesets
+
+- fix: prove live adoption heads and keep recovery projection coverage
+
+- test: record pre-cutover carve prose eval
+
+- feat: cut carve-changesets over to native stack lifecycle commands
+
 ## 2026-11-09 — Unified sampling, restored citations, and clarified drift failures
 
 - fix: unify real-model sampling and vote policy
+  (67c633fb0c9db59e55f8b64f2782fe9c770bf24a)
 
 - test: name the shaping doctrine sync block in drift failures
   (8d56d10fad9aedfd8017f55ae8471a62b8c0c017)

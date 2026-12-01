@@ -490,6 +490,42 @@ raise SystemExit(f"unexpected fake gh argv: {sys.argv[1:]!r}")
             if remote_dir is not None:
                 shutil.rmtree(remote_dir.parent)
 
+    def test_retired_propagate_command_points_to_native_repair(self) -> None:
+        result = run(
+            [
+                str(SCRIPTS_DIR / "cli.py"),
+                "propagate",
+                "--source",
+                "feature/test",
+                "--index",
+                "1",
+                "--no-dry-run",
+            ],
+            cwd=SCRIPTS_DIR,
+            check=False,
+        )
+
+        self.assertEqual(2, result.returncode)
+        self.assertIn("use the native repair workflow", result.stderr)
+        self.assertEqual("", result.stdout)
+
+    def test_final_remote_commands_preview_native_transitions(self) -> None:
+        cli = str(SCRIPTS_DIR / "cli.py")
+        for command in (
+            "push-chain",
+            "pr-create",
+            "repair",
+            "merge-propagate",
+            "recover-suffix",
+            "adopt",
+        ):
+            with self.subTest(command=command):
+                result = run([cli, command, "--help"], cwd=SCRIPTS_DIR)
+                self.assertIn("Mutation class", result.stdout)
+                if command != "adopt":
+                    self.assertIn("--execute", result.stdout)
+                    self.assertIn("--allow-stack-state-refresh", result.stdout)
+
     def test_help_lists_mutation_class_for_every_operation(self) -> None:
         result = run([str(SCRIPTS_DIR / "cli.py"), "--help"], cwd=SCRIPTS_DIR)
         for mutation_class in ("read-only", "local-mutating", "remote-mutating"):

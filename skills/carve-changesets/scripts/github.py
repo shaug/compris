@@ -1,29 +1,20 @@
 #!/usr/bin/env python3
-"""Single structured chokepoint for every carve-changesets ``gh`` call."""
+"""Single structured chokepoint for carve-changesets' read-only ``gh`` evidence.
+
+Pull-request creation, editing, and merging belong to the native ``gh stack``
+engine behind ``gh_stack.py``; this module only reads repository and PR state.
+"""
 
 from __future__ import annotations
 
 import json
 import re
 import subprocess
-from typing import Dict, Iterable, List, Sequence
+from typing import Dict, Iterable, Sequence
 from urllib.parse import urlparse
 
-from common import (
-    CommandError,
-    base_for_changeset,
-    branch_name_for,
-    ensure_clean_tree,
-    ensure_git_repo,
-    git,
-    message_file,
-)
-from metadata import (
-    MetadataError,
-    embed_pr_metadata,
-    parse_commit_message,
-)
-from publication import remote_branch_head, verify_lineage_for_publication
+from common import CommandError, branch_name_for, git
+from metadata import embed_pr_metadata, parse_commit_message
 from rehydrate import PullRequestRecord
 
 _PR_JSON_FIELDS = (
@@ -139,11 +130,6 @@ def github_repo_for_remote(remote: str) -> str:
     return f"{host.lower()}/{owner}/{repo}"
 
 
-def ensure_gh_ready(repository: str) -> None:
-    host = repository.split("/", 1)[0]
-    gh_capture(("auth", "status", "--hostname", host))
-
-
 def pr_title_for(feature_title: str, index: int, total: int) -> str:
     return f"{feature_title} ({index} of {total})"
 
@@ -171,157 +157,37 @@ def pr_body_for(plan: Dict, index: int, total: int, changeset: Dict) -> str:
     )
 
 
-def _print_command(command: Sequence[str]) -> None:
-    print(" ".join(subprocess.list2cmdline([part]) for part in command))
-
-
-def _local_remote_head(branch: str, remote: str) -> str:
-    local_result = git(
-        "rev-parse", "--verify", f"refs/heads/{branch}^{{commit}}", check=False
-    )
-    if local_result.returncode != 0:
-        raise CommandError(f"Local changeset branch {branch!r} does not exist.")
-    local_head = local_result.stdout.strip()
-    remote_head = remote_branch_head(remote, branch)
-    if remote_head is None:
-        raise CommandError(
-            f"Remote changeset branch {remote}/{branch} does not exist; run push-chain first."
-        )
-    if local_head != remote_head:
-        raise CommandError(
-            f"Changeset branch {branch} is not publication-ready: local head "
-            f"{local_head} differs from {remote} head {remote_head}."
-        )
-    return local_head
-
-
-def _verify_created_pr(
-    created: object,
-    *,
-    head: str,
-    expected_head: str,
-    expected_base: str,
-    expected_title: str,
-    expected_body: str,
-) -> Dict:
-    if not isinstance(created, dict):
-        raise CommandError(f"PR for {head} was created but could not be verified.")
-    if str(created.get("headRefOid") or "") != expected_head:
-        raise CommandError(
-            f"Created PR for {head} has head {created.get('headRefOid')}; "
-            f"expected {expected_head}."
-        )
-    if str(created.get("baseRefName") or "") != expected_base:
-        raise CommandError(
-            f"Created PR for {head} has base {created.get('baseRefName')!r}; "
-            f"expected {expected_base!r}."
-        )
-    if str(created.get("title") or "") != expected_title:
-        raise CommandError(
-            f"Created PR for {head} title does not match the submitted title."
-        )
-    if str(created.get("body") or "") != expected_body:
-        raise CommandError(
-            f"Created PR for {head} body does not match the submitted human-readable body."
-        )
-    if not created.get("number") or not created.get("url"):
-        raise CommandError(f"Created PR for {head} is missing its number or URL.")
-    return created
-
-
-def pr_create(
-    plan: Dict, *, indices: List[int], dry_run: bool, remote: str = "origin"
-) -> None:
-    ensure_git_repo()
-    ensure_clean_tree()
-    repository = github_repo_for_remote(remote)
-
-    base = plan["base_branch"]
-    source = plan["source_branch"]
-    changesets = plan["changesets"]
-    total = len(changesets)
-    chain = tuple(branch_name_for(source, index) for index in range(1, total + 1))
-    for index in indices:
-        if index < 1 or index > total:
-            raise CommandError(f"--index must be between 1 and {total}.")
-    for index in indices:
-        head = branch_name_for(source, index)
-        try:
-            metadata = parse_commit_message(
-                git("show", "-s", "--format=%B", head).stdout
+def _changeset_records(
+    payload: object, repository: str, *, source_branch: str, head: str | None = None
+) -> list[PullRequestRecord]:
+    if not isinstance(payload, list):
+        raise CommandError("Unexpected GitHub PR list response.")
+    prefix = f"{source_branch}-"
+    records: list[PullRequestRecord] = []
+    for item in payload:
+        if not isinstance(item, dict):
+            raise CommandError("Unexpected GitHub PR record.")
+        item_head = str(item.get("headRefName") or "")
+        suffix = item_head.removeprefix(prefix)
+        if (
+            not item_head.startswith(prefix)
+            or not suffix.isdigit()
+            or int(suffix) < 1
+            or (head is not None and item_head != head)
+        ):
+            continue
+        context = f"changeset PR for {item_head}"
+        number = _pull_request_number(item, context=context)
+        head_rewrite_edges, queued = _pull_request_remote_evidence(repository, number)
+        records.append(
+            _pull_request_record(
+                item,
+                context=context,
+                head_rewrite_edges=head_rewrite_edges,
+                queued=queued,
             )
-        except MetadataError as exc:
-            raise CommandError(
-                f"Changeset branch {head} has invalid source identity: {exc}"
-            ) from exc
-        if metadata.version != 3:
-            raise CommandError(
-                f"New PR creation for {head} requires native v3 commit metadata; "
-                "legacy v1/v2 PR evidence is read-only and must be adopted in place."
-            )
-    expected_heads = (
-        {
-            branch_name_for(source, index): _local_remote_head(
-                branch_name_for(source, index), remote
-            )
-            for index in indices
-        }
-        if not dry_run
-        else {}
-    )
-    if not dry_run:
-        verify_lineage_for_publication(chain, remote=remote)
-        ensure_gh_ready(repository)
-    for index in indices:
-        head = branch_name_for(source, index)
-        pr_base = base_for_changeset(base, source, index)
-        title = pr_title_for(plan["feature_title"], index, total)
-        body = pr_body_for(plan, index, total, changesets[index - 1])
-        with message_file(body) as body_path:
-            args = (
-                "pr",
-                "create",
-                "-R",
-                repository,
-                "--base",
-                pr_base,
-                "--head",
-                head,
-                "--title",
-                title,
-                "--body-file",
-                body_path,
-            )
-            print(f"[STEP] PR for changeset {index}: {head} -> {pr_base}")
-            if dry_run:
-                print("[DRY-RUN] Would run:")
-                _print_command(("gh", *args))
-                continue
-            expected_head = expected_heads[head]
-            gh_capture(args)
-        created = _verify_created_pr(
-            gh_json(
-                (
-                    "pr",
-                    "view",
-                    head,
-                    "-R",
-                    repository,
-                    "--json",
-                    "number,url,headRefOid,baseRefName,title,body",
-                )
-            ),
-            head=head,
-            expected_head=expected_head,
-            expected_base=pr_base,
-            expected_title=title,
-            expected_body=body,
         )
-        verify_lineage_for_publication(chain, remote=remote)
-        print(f"[OK] PR #{created['number']} created: {created['url']}")
-
-    if dry_run:
-        print("[OK] Dry-run complete. Re-run with --no-dry-run to execute.")
+    return records
 
 
 def pull_requests_for_source(
@@ -344,29 +210,38 @@ def pull_requests_for_source(
             _PR_JSON_FIELDS,
         )
     )
-    if not isinstance(payload, list):
-        raise CommandError("Unexpected GitHub PR list response.")
-    prefix = f"{source_branch}-"
-    records: list[PullRequestRecord] = []
-    for item in payload:
-        if not isinstance(item, dict):
-            raise CommandError("Unexpected GitHub PR record.")
-        head = str(item.get("headRefName") or "")
-        suffix = head.removeprefix(prefix)
-        if not head.startswith(prefix) or not suffix.isdigit() or int(suffix) < 1:
-            continue
-        context = f"changeset PR for {head}"
-        number = _pull_request_number(item, context=context)
-        head_rewrite_edges, queued = _pull_request_remote_evidence(repository, number)
-        records.append(
-            _pull_request_record(
-                item,
-                context=context,
-                head_rewrite_edges=head_rewrite_edges,
-                queued=queued,
-            )
+    return _changeset_records(payload, repository, source_branch=source_branch)
+
+
+def pull_requests_for_branch(
+    source_branch: str, branch: str, *, remote: str = "origin"
+) -> list[PullRequestRecord]:
+    """Return every PR whose head is exactly ``branch``, in any state.
+
+    The query filters by head branch, so the repository-wide list limit that
+    bounds ``pull_requests_for_source`` cannot hide an older PR here.
+    """
+
+    repository = github_repo_for_remote(remote)
+    payload = gh_json(
+        (
+            "pr",
+            "list",
+            "-R",
+            repository,
+            "--head",
+            branch,
+            "--state",
+            "all",
+            "--limit",
+            "100",
+            "--json",
+            _PR_JSON_FIELDS,
         )
-    return records
+    )
+    return _changeset_records(
+        payload, repository, source_branch=source_branch, head=branch
+    )
 
 
 def _merge_sha(item: Dict) -> str | None:
@@ -567,74 +442,3 @@ def pull_request_by_number(number: int, *, remote: str = "origin") -> PullReques
             f"GitHub returned PR #{actual_number} while verifying requested PR #{number}."
         )
     return record
-
-
-def merge_pull_request(
-    number: int,
-    *,
-    expected_head: str,
-    method: str,
-    remote: str = "origin",
-    dry_run: bool,
-) -> None:
-    """Merge one explicitly numbered PR in the selected remote repository."""
-
-    method_flags = {"merge": "--merge", "squash": "--squash", "rebase": "--rebase"}
-    if method not in method_flags:
-        raise CommandError("Merge method must be 'merge', 'squash', or 'rebase'.")
-    repository = github_repo_for_remote(remote)
-    args = (
-        "pr",
-        "merge",
-        str(number),
-        "-R",
-        repository,
-        method_flags[method],
-        "--match-head-commit",
-        expected_head,
-    )
-    print(f"[STEP] Merging PR #{number} with method={method}")
-    if dry_run:
-        print("[DRY-RUN] Would run:")
-        _print_command(("gh", *args))
-        return
-    ensure_gh_ready(repository)
-    gh_capture(args)
-
-
-def edit_pull_request(
-    number: int,
-    *,
-    remote: str = "origin",
-    base: str | None = None,
-    title: str | None = None,
-    body: str | None = None,
-    dry_run: bool,
-) -> None:
-    """Edit one explicit PR; never infer a target from the checked-out branch."""
-
-    if base is None and title is None and body is None:
-        return
-    repository = github_repo_for_remote(remote)
-
-    def execute(body_path: str | None = None) -> None:
-        args: list[str] = ["pr", "edit", str(number), "-R", repository]
-        if base is not None:
-            args.extend(("--base", base))
-        if title is not None:
-            args.extend(("--title", title))
-        if body_path is not None:
-            args.extend(("--body-file", body_path))
-        print(f"[STEP] Updating PR #{number}")
-        if dry_run:
-            print("[DRY-RUN] Would run:")
-            _print_command(("gh", *args))
-            return
-        ensure_gh_ready(repository)
-        gh_capture(tuple(args))
-
-    if body is None:
-        execute()
-        return
-    with message_file(body) as body_path:
-        execute(body_path)

@@ -860,7 +860,6 @@ class TransitionCliTests(unittest.TestCase):
             mock.patch.object(cli_mod, "_push_manifest", return_value=approved),
             mock.patch.object(cli_mod, "_reviewed_profile", return_value=profile),
             mock.patch.object(cli_mod, "_execute_push_manifest", executor),
-            mock.patch.object(cli_mod, "push_chain") as legacy_executor,
             mock.patch.object(
                 cli_mod,
                 "_push_observation",
@@ -888,9 +887,8 @@ class TransitionCliTests(unittest.TestCase):
 
         self.assertEqual(0, status)
         executor.assert_called_once_with(approved)
-        legacy_executor.assert_not_called()
 
-    def test_push_manifest_executor_uses_approved_old_heads_as_leases(self) -> None:
+    def test_push_manifest_executor_fails_closed_without_remote_effect(self) -> None:
         helpers.run(
             self.repo,
             "git",
@@ -905,30 +903,23 @@ class TransitionCliTests(unittest.TestCase):
                 allow_stack_state_refresh=True,
             )
 
-        with (
-            mock.patch.object(cli_mod, "push_changeset_branch") as push,
-            chdir(self.repo),
+        with chdir(self.repo), self.assertRaisesRegex(
+            CommandError,
+            "fenced push executor is unavailable for exact refs "
+            "feature/report-1, feature/report-2; no push effect was applied",
         ):
             cli_mod._execute_push_manifest(approved)
 
-        self.assertEqual(2, push.call_count)
-        push.assert_has_calls(
-            [
-                mock.call(
-                    "feature/report-1",
-                    remote="origin",
-                    dry_run=False,
-                    expected_remote_head=self.head_one,
-                    local_ref=self.head_one,
-                ),
-                mock.call(
-                    "feature/report-2",
-                    remote="origin",
-                    dry_run=False,
-                    expected_remote_head=cli_mod.REMOTE_REF_ABSENT,
-                    local_ref=self.head_two,
-                ),
-            ]
+        self.assertEqual(
+            f"{self.head_one}\trefs/heads/feature/report-1",
+            helpers.run(
+                self.repo,
+                "git",
+                "ls-remote",
+                "--heads",
+                "origin",
+                "refs/heads/feature/report-*",
+            ),
         )
 
     def test_push_execution_rejects_missing_source_lineage_before_any_push(
@@ -981,62 +972,6 @@ class TransitionCliTests(unittest.TestCase):
         self.assertIn("unavailable", result["blocker"])
         self.assertIn("[ERROR]", errors.getvalue())
 
-    def test_push_execution_rechecks_source_lineage_after_each_push(self) -> None:
-        approved_path = self.root / "approved-source-moves.json"
-        approved_path.write_text(self._preview_manifest())
-        profile = GhStackProfile(
-            version="test-complete",
-            source_revision="test",
-            capabilities=frozenset(StackCapability),
-        )
-        pushed: list[str] = []
-
-        def push_then_delete_source(branch: str, **_kwargs) -> None:
-            pushed.append(branch)
-            if len(pushed) == 1:
-                helpers.run(
-                    self.repo,
-                    "git",
-                    "push",
-                    "origin",
-                    "--delete",
-                    "feature/report",
-                )
-
-        output = StringIO()
-        errors = StringIO()
-        with (
-            mock.patch.object(cli_mod, "_reviewed_profile", return_value=profile),
-            mock.patch.object(
-                cli_mod,
-                "push_changeset_branch",
-                side_effect=push_then_delete_source,
-            ),
-            chdir(self.repo),
-            redirect_stdout(output),
-            redirect_stderr(errors),
-        ):
-            status = main(
-                (
-                    "push-chain",
-                    "--plan",
-                    str(self.plan),
-                    "--manifest",
-                    str(approved_path),
-                    "--execute",
-                    "--ack-push",
-                    "--allow-stack-state-refresh",
-                )
-            )
-
-        self.assertEqual(1, status)
-        self.assertEqual(["feature/report-1"], pushed)
-        result = json.loads(output.getvalue())
-        self.assertEqual("diverged", result["state"])
-        self.assertIn("source", result["blocker"])
-        self.assertIn("unavailable", result["blocker"])
-        self.assertIn("[ERROR]", errors.getvalue())
-
     def test_push_readback_rejects_lineage_moved_after_executor(self) -> None:
         approved_path = self.root / "approved-source-moves-after-push.json"
         approved_path.write_text(self._preview_manifest())
@@ -1046,10 +981,15 @@ class TransitionCliTests(unittest.TestCase):
             capabilities=frozenset(StackCapability),
         )
 
-        execute_push = cli_mod._execute_push_manifest
-
         def push_then_delete_source(manifest) -> None:
-            execute_push(manifest)
+            for expected_ref in manifest.expected_refs:
+                helpers.run(
+                    self.repo,
+                    "git",
+                    "push",
+                    "origin",
+                    f"{expected_ref.proposed_sha}:{expected_ref.name}",
+                )
             helpers.run(
                 self.repo,
                 "git",
@@ -1117,7 +1057,6 @@ class TransitionCliTests(unittest.TestCase):
             mock.patch.object(cli_mod, "_read_manifest", return_value=approved),
             mock.patch.object(cli_mod, "_publish_manifest", return_value=approved),
             mock.patch.object(cli_mod, "_reviewed_profile", return_value=profile),
-            mock.patch.object(cli_mod, "pr_create") as legacy_executor,
             mock.patch.object(
                 cli_mod,
                 "_live_observation",
@@ -1149,7 +1088,7 @@ class TransitionCliTests(unittest.TestCase):
         self.assertIn(
             "manifest-native submit executor is unavailable", output.getvalue()
         )
-        legacy_executor.assert_not_called()
+        self.assertFalse(hasattr(cli_mod, "pr_create"))
 
     def test_single_layer_submit_rejects_incomplete_active_stack(self) -> None:
         plan = json.loads(self.plan.read_text())
@@ -2061,7 +2000,7 @@ class TransitionCliTests(unittest.TestCase):
             ):
                 status = main(
                     (
-                        "propagate",
+                        "repair",
                         "--source",
                         "feature/report",
                         "--index",
@@ -2121,7 +2060,7 @@ class TransitionCliTests(unittest.TestCase):
         ):
             status = main(
                 (
-                    "propagate",
+                    "repair",
                     "--source",
                     "feature/report",
                     "--index",
@@ -2181,7 +2120,7 @@ class TransitionCliTests(unittest.TestCase):
         ):
             status = main(
                 (
-                    "propagate",
+                    "repair",
                     "--source",
                     "feature/report",
                     "--index",
@@ -2224,13 +2163,13 @@ class TransitionCliTests(unittest.TestCase):
                 cli_mod, "github_repo_for_remote", return_value="acme/widgets"
             ),
             mock.patch.object(cli_mod, "_reviewed_profile", return_value=profile),
-            mock.patch.object(cli_mod, "propagate_from_live") as executor,
+            mock.patch.object(cli_mod, "_execute_repair_manifest") as executor,
             chdir(self.repo),
             redirect_stdout(executed),
         ):
             status = main(
                 (
-                    "propagate",
+                    "repair",
                     "--source",
                     "feature/report",
                     "--index",
@@ -2273,7 +2212,7 @@ class TransitionCliTests(unittest.TestCase):
                 0,
                 main(
                     (
-                        "propagate",
+                        "repair",
                         "--source",
                         "feature/report",
                         "--index",
@@ -2301,13 +2240,13 @@ class TransitionCliTests(unittest.TestCase):
             ),
             mock.patch.object(cli_mod, "project_propagation", return_value=drifted),
             mock.patch.object(cli_mod, "_reviewed_profile", return_value=profile),
-            mock.patch.object(cli_mod, "propagate_from_live") as executor,
+            mock.patch.object(cli_mod, "_execute_repair_manifest") as executor,
             chdir(self.repo),
             redirect_stdout(output),
         ):
             status = main(
                 (
-                    "propagate",
+                    "repair",
                     "--source",
                     "feature/report",
                     "--index",
@@ -2665,7 +2604,7 @@ class TransitionCliTests(unittest.TestCase):
                 cli_mod, "embed_pr_metadata", return_value="Recovered layer two body"
             ),
             mock.patch.object(cli_mod, "_reviewed_profile", return_value=profile),
-            mock.patch.object(cli_mod, "recover_suffix_from_live") as executor,
+            mock.patch.object(cli_mod, "_execute_recovery_manifest") as executor,
             chdir(self.repo),
             redirect_stdout(approved_output),
         ):
@@ -2941,7 +2880,7 @@ class TransitionCliTests(unittest.TestCase):
                 cli_mod, "embed_pr_metadata", return_value="Recovered layer two body"
             ),
             mock.patch.object(cli_mod, "_reviewed_profile", return_value=profile),
-            mock.patch.object(cli_mod, "recover_suffix_from_live") as executor,
+            mock.patch.object(cli_mod, "_execute_recovery_manifest") as executor,
             chdir(self.repo),
             redirect_stdout(approved_output),
         ):
@@ -3067,7 +3006,7 @@ class TransitionCliTests(unittest.TestCase):
             }
         )
 
-        def execute_recovery(**kwargs) -> None:
+        def execute_recovery(manifest) -> None:
             self.assertEqual(
                 {
                     "feature/report-2": (
@@ -3075,7 +3014,13 @@ class TransitionCliTests(unittest.TestCase):
                         projected_head,
                     )
                 },
-                kwargs.get("approved_local_ref_transitions"),
+                {
+                    item.name.removeprefix("refs/heads/"): (
+                        item.local_sha,
+                        item.proposed_sha,
+                    )
+                    for item in manifest.expected_refs
+                },
             )
             helpers.run(
                 self.repo,
@@ -3124,7 +3069,7 @@ class TransitionCliTests(unittest.TestCase):
             ),
             mock.patch.object(cli_mod, "_reviewed_profile", return_value=profile),
             mock.patch.object(
-                cli_mod, "recover_suffix_from_live", side_effect=execute_recovery
+                cli_mod, "_execute_recovery_manifest", side_effect=execute_recovery
             ),
             mock.patch.object(
                 cli_mod, "pull_requests_for_source", return_value=(after_pr,)

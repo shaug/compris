@@ -26,7 +26,7 @@ from common import (  # noqa: E402
     validate_plan,
 )
 from metadata import SourceIdentity, parse_commit_message  # noqa: E402
-from recovery import _metadata_for_recovery  # noqa: E402
+from projection import metadata_for_recovery  # noqa: E402
 from rehydrate import ChangesetRecord  # noqa: E402
 
 
@@ -115,7 +115,7 @@ def _check_successor_recovery_metadata(
             f"{source}-successor",
             current.source_sha,
         )
-        recovered = _metadata_for_recovery(
+        recovered = metadata_for_recovery(
             ChangesetRecord(
                 metadata=current,
                 branch=branch,
