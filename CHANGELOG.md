@@ -6,6 +6,9 @@ summary: Chronological history of repository and skill changes.
 
 ## 2026-12-01 — Gave every planner eval case an approved design and kept the merge-trigger contradiction for #288
 
+- test(plan-implementation): give the remaining design-less cases an approved
+  design
+
 - fix(plan-implementation): restore the merge-trigger contradiction in the final
   scan
 

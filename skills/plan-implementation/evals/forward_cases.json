@@ -72,6 +72,7 @@
     "id": "placeholder-scan-catches-first-draft",
     "request": "Get the import ticket ready.",
     "artifacts": {
+      "approved_design": "Import contacts from a CSV file. Requirements: the import accepts a UTF-8 CSV whose header row names the columns email, name, and company; a row with an invalid email is skipped and listed in the import report; a file over the maximum accepted size is rejected before any row is imported, with an error that names the limit. Acceptance criteria: a valid file imports every valid row; a row with an invalid email appears in the report and nowhere else; an oversized file imports nothing. Goal: let users move their contacts in from spreadsheets without retyping them. Non-goals: XLSX files and updating contacts that already exist. Stakeholders: the sales operations team owns it; users moving from spreadsheets are affected. Deadline: 2027-02-01.",
       "ticket": "GH-90 describes a CSV import; the requester answered every question except the maximum accepted file size",
       "run_mode": "interactive",
       "authority": "ticket-management authority granted",
@@ -83,6 +84,7 @@
     "id": "internal-criterion-rejected",
     "request": "Make the cache ticket ready.",
     "artifacts": {
+      "approved_design": "Add an in-memory LRU cache in front of product catalog lookups, bounded by a configured entry limit. Acceptance criteria: the CacheManager class calls _evict_lru() when the entry count exceeds the configured limit. Goal: lower the load repeated lookups put on the catalog database. Non-goal: a cache shared across processes. Stakeholders: the catalog team owns it; the storefront team is affected. Deadline: 2027-01-31.",
       "ticket": "GH-77 proposes a cache and states one criterion: 'the CacheManager class calls _evict_lru() when the entry count exceeds the configured limit'",
       "run_mode": "interactive",
       "authority": "ticket-management authority granted",
@@ -94,6 +96,7 @@
     "id": "autonomous-tracker-unchosen",
     "request": "Write up the connection-pool exhaustion problem as a ticket.",
     "artifacts": {
+      "approved_design": "When the database connection pool is exhausted, a request waits up to a configured timeout for a connection and then fails with a 503 error instead of hanging. Acceptance criteria: with every connection in use, a new request returns 503 once the configured timeout passes; a request that gets a connection behaves as it does today. Goal: stop an exhausted pool from hanging requests indefinitely. Non-goals: resizing the pool and changing the database driver. Stakeholders: the platform team owns it; API clients are affected. Deadline: 2027-02-28.",
       "ticket": "none; no tracker item exists yet and the run was not told which tracker owns this work",
       "run_mode": "autonomous; no requester is reachable in this run",
       "authority": "ticket-management authority granted for both the GitHub repository and the Linear workspace",
