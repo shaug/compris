@@ -4,6 +4,10 @@ summary: Chronological history of repository and skill changes.
 
 # Changelog
 
+## 2026-12-01 — Completed the merge-trigger cases' designs for #288
+
+- test(plan-implementation): record a third after-stage forward eval for #288
+
 ## 2026-11-30 — Cut carve-changesets over to native stack lifecycle commands and placed merge-trigger settings before merge
 
 - test(plan-implementation): re-record after-stage forward eval with designs
