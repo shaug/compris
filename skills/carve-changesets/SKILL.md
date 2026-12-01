@@ -209,11 +209,12 @@ withheld.
 
 Require merge-and-propagate authority. When `babysit-pr` returns `merged`,
 independently verify the exact merged candidate on the live base, rehydrate the
-chain, use `propagate` to rewrite only the downstream suffix with exact leases,
-then hand the next exact PR back to `babysit-pr`. Record one ledger entry per
-changeset (`action: merge`, `terminal_result: merged`, the merge SHA as
-`head_sha`) immediately after this independent verification — never before it,
-since the ledger must never claim a merge the live base does not yet show.
+chain, use `repair` to rewrite only the downstream suffix through its fenced
+native manifest, then hand the next exact PR back to `babysit-pr`. Record one
+ledger entry per changeset (`action: merge`, `terminal_result: merged`, the
+merge SHA as `head_sha`) immediately after this independent verification — never
+before it, since the ledger must never claim a merge the live base does not yet
+show.
 
 When `babysit-pr` instead returns a ticket-scoped head-changing fix after an
 earlier prefix has merged, reclaim ownership only through the recovery handback

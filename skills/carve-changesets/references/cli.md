@@ -20,13 +20,14 @@ are intentional, make that boundary explicit with an argv such as
 | `validate`        | local-mutating  | Validate the plan; `--strict` also proves selector and apply viability and validates an existing live chain.  |
 | `status`          | local-mutating  | Render passive evidence, or reconcile authoritative native topology under explicit bounded refresh authority. |
 | `create-chain`    | local-mutating  | Materialize append-only changeset branches and stamped commits.                                               |
+| `adopt`           | local-mutating  | Prove a legacy v1/v2 chain and adopt its unchanged open layers as a native local stack.                       |
 | `compare`         | local-mutating  | Compare the reconstructed chain tip with the immutable source.                                                |
 | `validate-chain`  | local-mutating  | Run approved prefix tests and validate live ancestry and source equivalence.                                  |
-| `push-chain`      | remote-mutating | Push changeset branches using exact remote identity and leases.                                               |
-| `pr-create`       | remote-mutating | Create one or all correctly based changeset PRs and verify exact candidates.                                  |
-| `propagate`       | remote-mutating | Verify an already merged PR and rewrite only its downstream suffix.                                           |
-| `merge-propagate` | remote-mutating | Directly merge one exact PR, verify mainline, then propagate its suffix.                                      |
-| `recover-suffix`  | remote-mutating | Restamp an exact owned unmerged suffix onto a verified immutable successor source.                            |
+| `push-chain`      | remote-mutating | Preview or execute a fenced native `gh stack push` manifest.                                                  |
+| `pr-create`       | remote-mutating | Preview or execute a fenced native `gh stack submit` manifest.                                                |
+| `repair`          | remote-mutating | Preview or execute the native suffix repair after a verified merged PR.                                       |
+| `merge-propagate` | remote-mutating | Preview or execute a native exact-prefix or queued merge manifest.                                            |
+| `recover-suffix`  | remote-mutating | Preview or execute native recovery of an exact owned suffix onto an immutable successor source.               |
 | `db-compare`      | local-mutating  | Capture and compare source and full-chain database schemas.                                                   |
 | `hunk-preview`    | read-only       | Preview textual hunks for explicit selectors.                                                                 |
 | `squash-ref`      | local-mutating  | Create or manage the local-only squashed source reference.                                                    |
@@ -50,7 +51,18 @@ are intentional, make that boundary explicit with an argv such as
   This explicitly authorizes rerere configuration, native local stack-state
   initialization, branch creation, and checkout effects; without it,
   materialization fails before probing or mutation.
-- `push-chain`, `pr-create`, `propagate`, `merge-propagate`, and
+- `adopt --source <branch> --base <trunk>` requires `--ack-local-stack-state`.
+  It proves the legacy chain's ownership, ancestry, trailer and pull-request
+  agreement, and source equivalence, then runs `gh stack init` over the
+  unchanged open layers. It never rewrites a head to normalize metadata and
+  never invokes `gh stack link`. A chain with open pull requests returns
+  `blocked` before any effect until a tested profile provides fenced native
+  submit.
+- Every remote command is native-engine-only. Execution returns `blocked` before
+  any effect when the reviewed `gh stack` profile lacks the operation's fenced
+  capability; no custom push, pull-request, propagation, recovery, or merge path
+  remains. `propagate` is retired and exits with native repair guidance.
+- `push-chain`, `pr-create`, `repair`, `merge-propagate`, and
   `recover-suffix` require `--allow-stack-state-refresh` before they can print
   an approvable transition manifest. The flag authorizes only the bounded
   `gh stack view --json` refresh used to reconcile the full native identity,
@@ -61,13 +73,13 @@ are intentional, make that boundary explicit with an argv such as
   Remote execution requires `--execute`, the exact approved manifest, and the
   operation-specific acknowledgement; unsupported reviewed-profile capabilities
   block before refresh or mutation.
-- `propagate` requires `--ack-repair`; `merge-propagate` requires
+- `repair` requires `--ack-repair`; `merge-propagate` requires
   `--ack-direct-merge` or `--ack-queue-merge` according to its merge mode. Both
   commands also require exactly one of `--pr` or `--index`.
 - `recover-suffix` additionally requires `--ack-suffix-recovery`, the stable
   `--from-index` of the first unmerged position, and exact `--successor-source`
   and `--successor-sha` identity.
-- Propagation supports `--strategy rebase` or `--strategy cherry-pick`. Direct
+- Repair supports `--strategy rebase` or `--strategy cherry-pick`. Direct
   merge supports `--method merge`, `squash`, or `rebase`.
 - `preflight` and `run` require `--base` and `--source`. Pass the approved test
   with `--test-argv`, or explicitly resolve `--skip-tests` before execution.
@@ -204,28 +216,28 @@ in [the suite handoffs](suite-handoffs.md).
 
 ## Merge and propagation walkthrough
 
-When a delegated babysitter returns a verified merged PR, preview downstream
-propagation from live state:
+When a delegated babysitter returns a verified merged PR, preview the native
+downstream repair from live state:
 
 ```bash
-python3 scripts/cli.py propagate \
+python3 scripts/cli.py repair \
   --source feature/large-change \
   --base main \
   --pr 123 \
-  --allow-stack-state-refresh > approved-propagate.json
+  --allow-stack-state-refresh > approved-repair.json
 ```
 
 After merge-and-propagate authority and every downstream identity are freshly
 verified, execute with the required acknowledgement:
 
 ```bash
-python3 scripts/cli.py propagate \
+python3 scripts/cli.py repair \
   --source feature/large-change \
   --base main \
   --pr 123 \
   --strategy rebase \
   --allow-stack-state-refresh \
-  --manifest approved-propagate.json \
+  --manifest approved-repair.json \
   --execute \
   --ack-repair
 ```
@@ -289,9 +301,11 @@ python3 scripts/cli.py recover-suffix \
   --ack-suffix-recovery
 ```
 
-Execution updates only the exact owned open suffix with explicit refspecs and
-exact leases, preserves human-readable PR prose, verifies the live result, and
-reports that validation, review, CI, and feedback evidence is invalidated.
+Execution is native-engine-only: it updates only the exact owned open suffix
+through the fenced native operation, preserves human-readable PR prose, verifies
+the live result, and reports that validation, review, CI, and feedback evidence
+is invalidated. Under a profile without that fence it returns `blocked` before
+any effect.
 Obtain fresh exact-head validation and repository review before handing the
 corrected PR back to `babysit-pr`.
 

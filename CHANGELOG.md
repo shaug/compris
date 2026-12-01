@@ -6,6 +6,8 @@ summary: Chronological history of repository and skill changes.
 
 ## 2026-11-30 — Cut carve-changesets over to native stack lifecycle commands
 
+- docs: name the native repair and adoption commands in carve-changesets
+
 - fix: prove live adoption heads and keep recovery projection coverage
 
 - test: record pre-cutover carve prose eval
