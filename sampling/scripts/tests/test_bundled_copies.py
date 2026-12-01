@@ -1,4 +1,4 @@
-"""Both standalone executors ship the canonical policy and run its guards."""
+"""Every standalone skill executor ships the canonical policy and runs its guards."""
 
 from __future__ import annotations
 
@@ -12,7 +12,7 @@ if str(TESTS_DIR) not in sys.path:
     sys.path.insert(0, str(TESTS_DIR))
 from sampling_helpers import ROOT  # noqa: E402
 
-BUNDLING_SKILLS = ("implement-ticket", "plan-implementation")
+BUNDLING_SKILLS = ("implement-ticket", "plan-implementation", "carve-changesets")
 
 
 class BundledSamplingCoreTests(unittest.TestCase):
@@ -30,7 +30,7 @@ class BundledSamplingCoreTests(unittest.TestCase):
                     f"{bundled} drifted; run just sync-contracts",
                 )
 
-    def test_the_sync_recipe_copies_into_exactly_the_two_skill_distributions(self):
+    def test_the_sync_recipe_copies_into_exactly_the_bundling_skill_distributions(self):
         recipe = (ROOT / "justfile").read_text()
         blocks = [
             skills
@@ -45,7 +45,7 @@ class BundledSamplingCoreTests(unittest.TestCase):
         self.assertEqual(
             tuple(blocks[0].split()),
             BUNDLING_SKILLS,
-            msg="sampling/core.py sync block must name its two distributions",
+            msg="sampling/core.py sync block must name exactly its bundling distributions",
         )
 
     def test_local_and_ci_test_commands_include_the_sampling_suite(self):

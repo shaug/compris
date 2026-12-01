@@ -16,7 +16,7 @@ at all, and so what it names is content a later reader can actually resolve.
 Usage:
     python3 scripts/record_eval_run.py implement-ticket --stage baseline
     python3 scripts/record_eval_run.py implement-ticket --stage before
-    python3 scripts/record_eval_run.py carve-changesets  # deterministic + gap
+    python3 scripts/record_eval_run.py review-fix-loop  # deterministic + gap
 
 A run ends in one of three recorded statuses, and the command exits non-zero
 for the two that are not `completed`:
@@ -64,6 +64,7 @@ RECORDED_MODEL = "claude-opus-5"
 
 _RUN_FORWARD = "skills/implement-ticket/scripts/evals/run_forward.py"
 _CLAUDE_EXECUTOR = "skills/implement-ticket/scripts/evals/claude_executor.py"
+_CARVE_RUNNER = "skills/carve-changesets/scripts/evals/runner.py"
 
 # Every eval a skill owns, as data. `real_model` exercises an actual model;
 # `deterministic` replays the same corpus through a simulation. Both write one
@@ -97,7 +98,13 @@ EVAL_TARGETS = {
         "deterministic": [_RUN_FORWARD, "--target-skill", "implement-epic"],
     },
     "carve-changesets": {
-        "deterministic": ["skills/carve-changesets/scripts/evals/runner.py"],
+        "real_model": [
+            _CARVE_RUNNER,
+            "--executor",
+            f"{{python}} skills/carve-changesets/scripts/evals/claude_executor.py "
+            f"--model {RECORDED_MODEL}",
+        ],
+        "deterministic": [_CARVE_RUNNER],
     },
     "plan-implementation": {
         "real_model": [

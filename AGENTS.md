@@ -31,20 +31,19 @@ changes that alter no obligation do not.
 Executor availability is per-suite. `scripts/record_eval_run.py` registers
 forward executors in `EVAL_TARGETS` and triggering executors in
 `TRIGGERING_TARGETS`. The triggering suite registers a real-model tier for every
-skill in its corpus, including `carve-changesets` and `review-fix-loop`; their
-deterministic-only registration applies to the forward suite.
+skill in its corpus, including `review-fix-loop`, whose deterministic-only
+registration applies to the forward suite.
 
 - **Where a real-model executor exists for the suite**, run the skill's evals
   with it before and after the change and commit both summaries. The forward
-  suite registers real-model executors for `implement-ticket` and
-  `plan-implementation`; `implement-epic` is covered through the
-  `implement-ticket` corpus.
+  suite registers real-model executors for `implement-ticket`,
+  `plan-implementation`, and `carve-changesets`; `implement-epic` is covered
+  through the `implement-ticket` corpus.
 - **Where the suite has no real-model executor**, record the skill's
-  deterministic corpus replay — in the forward suite, `carve-changesets` and
-  `review-fix-loop` have one. Any deterministic run carries gap text stating
-  that no model read the prose, whether or not a real-model executor exists for
-  that skill: the gap describes what the run collected, not what the registry
-  offers.
+  deterministic corpus replay — in the forward suite, `review-fix-loop` has one.
+  Any deterministic run carries gap text stating that no model read the prose,
+  whether or not a real-model executor exists for that skill: the gap describes
+  what the run collected, not what the registry offers.
 - **Where `just eval-record <skill>` has no corpus registered for that target**,
   it says so instead of recording something — that gap describes what the
   recorder can drive, not whether a corpus exists at all. The review-lens skills

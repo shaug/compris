@@ -240,7 +240,7 @@ class RecorderTests(unittest.TestCase):
         """
         for skill, expected in (
             ("implement-ticket", True),
-            ("carve-changesets", False),
+            ("review-fix-loop", False),
         ):
             with self.subTest(skill=skill):
                 (self.skills / skill / "evals").mkdir(parents=True, exist_ok=True)
@@ -817,13 +817,35 @@ class NormIsStatedTests(unittest.TestCase):
         """A registry entry with no real-model command still runs, with its gap."""
         stdout = io.StringIO()
         with contextlib.redirect_stdout(stdout):
-            exit_code = record_eval_run.main(["carve-changesets", "--dry-run"])
+            exit_code = record_eval_run.main(["review-fix-loop", "--dry-run"])
 
         self.assertEqual(exit_code, 0)
         resolved = json.loads(stdout.getvalue())
         self.assertEqual(resolved["tier"], "deterministic")
         self.assertIn("No real-model executor is registered", resolved["gap"])
-        self.assertIn("carve-changesets", " ".join(resolved["command"]))
+        self.assertIn("review-fix-loop", " ".join(resolved["command"]))
+
+    def test_carve_changesets_defaults_to_its_real_model_executor(self) -> None:
+        """AC: `just eval-record carve-changesets` runs the corpus on a model.
+
+        Asserted without `--tier`, because the recorder's default is what the
+        just recipe runs, and without a gap, because a real-model run is the
+        one whose summary must not claim that no model read the prose.
+        """
+        stdout = io.StringIO()
+        with contextlib.redirect_stdout(stdout):
+            exit_code = record_eval_run.main(["carve-changesets", "--dry-run"])
+
+        self.assertEqual(exit_code, 0)
+        resolved = json.loads(stdout.getvalue())
+        self.assertEqual(resolved["tier"], "real-model")
+        self.assertIsNone(resolved["gap"])
+        self.assertEqual(resolved["model"], record_eval_run.RECORDED_MODEL)
+        command = " ".join(resolved["command"])
+        self.assertIn("skills/carve-changesets/scripts/evals/runner.py", command)
+        self.assertIn(
+            "skills/carve-changesets/scripts/evals/claude_executor.py", command
+        )
 
     def test_deterministic_run_states_the_gap_even_where_a_model_tier_exists(
         self,

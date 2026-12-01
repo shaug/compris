@@ -7,12 +7,19 @@ one JSON packet on stdin to a fresh `--executor` process for each case and
 expects one JSON object on stdout.
 
 The bundled `fixture_executor.py` is a deterministic simulation used to test the
-harness and contract plumbing. It is not a model evaluation. A compatible agent
-adapter can be supplied with:
+harness and contract plumbing. It is not a model evaluation.
+
+`claude_executor.py` is the real-model adapter. It asks a fresh `claude -p`
+process to answer each case from the skill, its contract documents, and the
+scenario, chosen from a closed action vocabulary. It samples each case five
+times and grades the majority answer, keeping every vote count in the per-case
+output. `just eval-record carve-changesets` selects it by default:
 
 ```bash
-python3 scripts/evals/runner.py --executor "python3 /path/to/adapter.py"
+python3 scripts/evals/runner.py --executor "python3 scripts/evals/claude_executor.py"
 ```
+
+Any other compatible agent adapter can be supplied the same way.
 
 `integration_cases.json` replaces the former mechanics-only prompt CSV. Run it
 with `scripts/evals/runner.py --integration-self-test`. That mode directly
