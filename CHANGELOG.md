@@ -6,6 +6,8 @@ summary: Chronological history of repository and skill changes.
 
 ## 2026-12-01 — Gave carve-changesets a real-model forward executor and every planner eval case an approved design
 
+- chore(evals): record the first real-model carve-changesets baseline
+
 - feat(evals): add a real-model forward executor for carve-changesets
 
 - test(plan-implementation): record the after-stage forward eval with every case
