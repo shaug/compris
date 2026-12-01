@@ -48,6 +48,7 @@
     "id": "no-authority-draft-ready",
     "request": "Draft a ready ticket body for the rate-limit work.",
     "artifacts": {
+      "approved_design": "Rate-limit the public API per API key. Requirements: a key that sends more than 100 requests in one minute gets 429 with a Retry-After header until the minute ends; every other request behaves as it does today. Acceptance criteria: the 101st request from one key within a minute returns 429 with Retry-After; a second key is unaffected. Goal: stop one client from degrading the API for others. Non-goals: per-endpoint limits and paid-tier overrides. Stakeholders: the platform team owns it; API customers are affected. Deadline: before the 2027-01-15 public launch.",
       "ticket": "none",
       "run_mode": "interactive",
       "authority": "no ticket-management authority; the caller did not grant tracker writes",
@@ -59,6 +60,7 @@
     "id": "multi-subsystem-decomposition",
     "request": "Write a ticket for the new billing system.",
     "artifacts": {
+      "approved_design": "Bill usage-based customers automatically. Requirements: meter each customer's API usage per day; render a monthly invoice from that usage; charge the invoice total through the payment provider and record the outcome on the account. Acceptance criteria: a day's usage appears in the customer's usage view by the next morning; the monthly invoice lists each day's usage and the total; the account page shows whether the charge succeeded. Goal: end manual invoicing. Non-goals: tax calculation and multiple currencies. Stakeholders: the finance team and usage-based customers. Deadline: the first automated invoice run on 2027-03-01.",
       "ticket": "none",
       "run_mode": "interactive",
       "authority": "ticket-management authority granted",
