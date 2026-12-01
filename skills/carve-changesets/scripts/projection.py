@@ -1,9 +1,17 @@
 #!/usr/bin/env python3
-"""Recover an owned unmerged suffix onto an immutable successor source."""
+"""Read live chain evidence and project manifest heads without durable effects.
+
+Transition previews need exact proposed heads for the refs a native operation
+would rewrite. These helpers compute them on disposable local branches, restore
+the checkout, and delete every temporary ref. They never push, edit a pull
+request, merge, or move a named branch; the native ``gh stack`` engine owns
+every such effect.
+"""
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
+import re
+from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -18,28 +26,17 @@ from common import (
     message_file,
     unique_temp_branch,
 )
-from github import (
-    edit_pull_request,
-    pull_request_by_number,
-    pull_requests_for_source,
-)
+from github import pull_request_by_number, pull_requests_for_source
 from metadata import (
     ChangesetMetadata,
     MetadataError,
     SourceIdentity,
-    embed_pr_metadata,
     has_legacy_pr_metadata_comment,
     parse_commit_message,
     parse_pr_metadata,
     stamp_commit_message,
 )
-from propagate import (
-    _durable_predecessor,
-    _verify_merged_on_base,
-    push_changeset_branch,
-    remote_branch_head,
-)
-from publication import remote_identity_head, verify_remote_lineage
+from publication import remote_branch_head, remote_identity_head
 from rehydrate import (
     Chain,
     ChangesetRecord,
@@ -49,8 +46,14 @@ from rehydrate import (
 )
 from validate import validate_live_chain
 
-RECOVERY_AUTHORITY_FLAG = "--ack-suffix-recovery"
-ZERO_SHA = "0" * 40
+_TITLE_COUNT_RE = re.compile(r"\s+\([1-9][0-9]* of [1-9][0-9]*\)$")
+
+
+@dataclass(frozen=True)
+class PropagationProjection:
+    """Exact deterministic suffix heads computed without durable mutation."""
+
+    candidates: Mapping[str, str]
 
 
 @dataclass(frozen=True)
@@ -66,7 +69,112 @@ class RecoveryProjection:
     target_lineage: tuple[SourceIdentity, ...]
 
 
-def _resolve(ref: str) -> str | None:
+def remote_exists(remote: str) -> bool:
+    return git("remote", "get-url", remote, check=False).returncode == 0
+
+
+def _fetch_remote(remote: str) -> None:
+    if not remote_exists(remote):
+        raise CommandError(f"Remote does not exist: {remote}")
+    git("fetch", "--prune", remote)
+
+
+def _remote_ref(remote: str, branch: str) -> str:
+    return f"refs/remotes/{remote}/{branch}"
+
+
+def _resolve(ref: str) -> str:
+    result = git("rev-parse", "--verify", f"{ref}^{{commit}}", check=False)
+    if result.returncode != 0:
+        raise CommandError(f"Git commit is unavailable: {ref}")
+    return result.stdout.strip()
+
+
+def _is_ancestor(ancestor: str, descendant: str) -> bool:
+    result = git("merge-base", "--is-ancestor", ancestor, descendant, check=False)
+    if result.returncode == 0:
+        return True
+    if result.returncode == 1:
+        return False
+    raise CommandError(
+        f"Git could not compare mainline commit {descendant} with merged commit {ancestor}."
+    )
+
+
+def _rehydrate_live(
+    *, source: str, base: str | None, remote: str
+) -> tuple[Chain, dict[int, PullRequestRecord]]:
+    _fetch_remote(remote)
+    pull_requests = pull_requests_for_source(source, remote=remote)
+    for pr in pull_requests:
+        if pr.state.upper() != "MERGED":
+            continue
+        available = git("cat-file", "-e", f"{pr.head_sha}^{{commit}}", check=False)
+        if available.returncode == 0:
+            continue
+        fetched = git("fetch", remote, f"refs/pull/{pr.number}/head", check=False)
+        available = git("cat-file", "-e", f"{pr.head_sha}^{{commit}}", check=False)
+        if fetched.returncode != 0 or available.returncode != 0:
+            raise CommandError(
+                f"Merged PR #{pr.number} head {pr.head_sha} is unavailable; "
+                "fetch its exact GitHub PR head before retrying."
+            )
+    chain = adopt_legacy_chain(
+        source_branch=source,
+        base_branch=base,
+        pull_requests=pull_requests,
+        cwd=Path.cwd(),
+        remote=remote,
+        prefer_remote=True,
+    )
+    validation = validate_live_chain(
+        chain,
+        cwd=Path.cwd(),
+        remote=remote,
+        allow_partial_propagation=True,
+    )
+    if not validation.valid:
+        detail = "; ".join(
+            f"{diagnostic.code}: {diagnostic.message}"
+            for diagnostic in validation.errors
+        )
+        raise CommandError(f"Live changeset chain is invalid: {detail}")
+    by_number = {pr.number: pr for pr in pull_requests}
+    return chain, by_number
+
+
+def _target(
+    chain: Chain,
+    pull_requests: dict[int, PullRequestRecord],
+    *,
+    pr_number: int | None,
+    index: int | None,
+) -> tuple[ChangesetRecord, PullRequestRecord]:
+    if (pr_number is None) == (index is None):
+        raise CommandError("Pass exactly one of --pr or --index.")
+    record: ChangesetRecord | None = None
+    if index is not None:
+        if index < 1 or index > len(chain.changesets):
+            raise CommandError(
+                f"--index must be between 1 and {len(chain.changesets)}."
+            )
+        record = chain.changesets[index - 1]
+    else:
+        record = next(
+            (item for item in chain.changesets if item.pr_number == pr_number), None
+        )
+        if record is None:
+            raise CommandError(
+                f"PR #{pr_number} does not belong to this changeset chain."
+            )
+    if record.pr_number is None or record.pr_number not in pull_requests:
+        raise CommandError(
+            f"Changeset {record.position} has no verified GitHub pull request."
+        )
+    return record, pull_requests[record.pr_number]
+
+
+def _resolve_optional(ref: str) -> str | None:
     result = git("rev-parse", "--verify", ref, check=False)
     return result.stdout.strip() if result.returncode == 0 else None
 
@@ -77,7 +185,7 @@ def _resolve_identity(identity: SourceIdentity, *, remote: str) -> str:
             f"Immutable source records remote {identity.remote!r}, not selected "
             f"remote {remote!r}."
         )
-    local = _resolve(f"refs/heads/{identity.branch}")
+    local = _resolve_optional(f"refs/heads/{identity.branch}")
     published = remote_identity_head(identity)
     if local and local != published:
         raise CommandError(
@@ -92,22 +200,189 @@ def _resolve_identity(identity: SourceIdentity, *, remote: str) -> str:
     return published
 
 
-def _is_ancestor(ancestor: str, descendant: str) -> bool:
-    result = git("merge-base", "--is-ancestor", ancestor, descendant, check=False)
-    if result.returncode == 0:
-        return True
-    if result.returncode == 1:
+def _verify_merged_on_base(
+    pr: PullRequestRecord, *, base: str, remote: str
+) -> PullRequestRecord:
+    live = pull_request_by_number(pr.number, remote=remote)
+    if live.state.upper() != "MERGED":
+        raise CommandError(
+            f"PR #{pr.number} is {live.state or 'UNKNOWN'}, not verified MERGED; "
+            "downstream propagation was withheld."
+        )
+    if live.head_branch != pr.head_branch:
+        raise CommandError(
+            f"PR #{pr.number} head branch changed from {pr.head_branch!r} "
+            f"to {live.head_branch!r}."
+        )
+    if live.head_sha != pr.head_sha:
+        raise CommandError(
+            f"PR #{pr.number} head moved from verified commit {pr.head_sha} "
+            f"to {live.head_sha}."
+        )
+    if not live.merge_sha:
+        raise CommandError(
+            f"PR #{pr.number} is merged but GitHub did not report a merge commit."
+        )
+    _fetch_remote(remote)
+    base_head = _resolve(_remote_ref(remote, base))
+    merge_head = _resolve(live.merge_sha)
+    if not _is_ancestor(merge_head, base_head):
+        raise CommandError(
+            f"PR #{pr.number} reports merge commit {merge_head}, but {remote}/{base} "
+            f"at {base_head} does not contain it."
+        )
+    return live
+
+
+def _cherry_pick_committer_date(commit: str) -> str:
+    return git("show", "-s", "--format=%aI", commit).stdout.strip()
+
+
+def project_propagation(
+    chain: Chain,
+    *,
+    merged_index: int,
+    strategy: str,
+    remote: str,
+) -> PropagationProjection:
+    """Project exact downstream heads while restoring checkout and named refs."""
+
+    if strategy not in ("rebase", "cherry-pick"):
+        raise CommandError("Propagation strategy must be 'rebase' or 'cherry-pick'.")
+    downstream = tuple(chain.changesets[merged_index:])
+    if not downstream:
+        return PropagationProjection(candidates={})
+
+    new_base = _resolve(_remote_ref(remote, chain.base_branch))
+    rewrite_frontier_reached = False
+    candidates: dict[str, str] = {}
+    temp_branches: list[str] = []
+    try:
+        with checkout_restore():
+            try:
+                for record in downstream:
+                    already_propagated = not rewrite_frontier_reached and _is_ancestor(
+                        new_base, record.head
+                    )
+                    if already_propagated:
+                        candidate = record.head
+                    else:
+                        rewrite_frontier_reached = True
+                        previous = chain.changesets[record.position - 2]
+                        old_base = _durable_predecessor(record, previous)
+                        temp = unique_temp_branch(f"carve-propagate-{record.position}")
+                        temp_branches.append(temp)
+                        if strategy == "rebase":
+                            git("branch", temp, record.head)
+                            git("checkout", temp)
+                            git(
+                                "rebase",
+                                "--committer-date-is-author-date",
+                                "--onto",
+                                new_base,
+                                old_base,
+                                temp,
+                            )
+                        else:
+                            commits = tuple(
+                                value
+                                for value in git(
+                                    "rev-list",
+                                    "--reverse",
+                                    f"{old_base}..{record.head}",
+                                ).stdout.splitlines()
+                                if value
+                            )
+                            if not commits:
+                                raise CommandError(
+                                    f"Changeset branch {record.branch} has no commits "
+                                    "beyond its verified predecessor."
+                                )
+                            git("branch", temp, new_base)
+                            git("checkout", temp)
+                            for commit in commits:
+                                git(
+                                    "cherry-pick",
+                                    commit,
+                                    env={
+                                        "GIT_COMMITTER_DATE": (
+                                            _cherry_pick_committer_date(commit)
+                                        )
+                                    },
+                                )
+                        candidate = _resolve("HEAD")
+                    candidates[record.branch] = candidate
+                    new_base = candidate
+            except Exception:
+                git("rebase", "--abort", check=False)
+                git("cherry-pick", "--abort", check=False)
+                raise
+    finally:
+        for temp in temp_branches:
+            delete_branch(temp)
+
+    return PropagationProjection(candidates=candidates)
+
+
+def _updated_title(pr: PullRequestRecord, *, index: int, total: int) -> str:
+    current = pr.title.strip()
+    if not current:
+        raise CommandError(f"PR #{pr.number} has no title to update.")
+    prefix = _TITLE_COUNT_RE.sub("", current)
+    return f"{prefix} ({index} of {total})"
+
+
+def _matches_historical_predecessor(
+    metadata: ChangesetMetadata, previous: ChangesetRecord
+) -> bool:
+    """Match legacy history to the live topology position during migration."""
+
+    if (
+        metadata.slug != previous.metadata.slug
+        or metadata.root_source != previous.metadata.root_source
+    ):
         return False
-    raise CommandError(f"Git could not compare {ancestor} with {descendant}.")
+    if metadata.legacy_position is not None:
+        return metadata.legacy_position == previous.position
+    return metadata.same_changeset_as(previous.metadata)
+
+
+def _durable_predecessor(
+    record: ChangesetRecord,
+    previous: ChangesetRecord,
+    *,
+    missing_message: str | None = None,
+) -> str:
+    """Find the prior changeset commit in an unpropagated branch's ancestry."""
+
+    if _is_ancestor(previous.head, record.head):
+        return previous.head
+    for commit in git("rev-list", record.head).stdout.splitlines():
+        message = git("show", "-s", "--format=%B", commit).stdout
+        try:
+            metadata = parse_commit_message(
+                message, remote=previous.metadata.root_source.remote
+            )
+        except MetadataError:
+            continue
+        if _matches_historical_predecessor(metadata, previous):
+            return commit
+    raise CommandError(
+        missing_message
+        or (
+            f"Changeset branch {record.branch} does not contain durable predecessor "
+            f"metadata for changeset {previous.position}."
+        )
+    )
 
 
 def _ensure_pr_heads_available(
     pull_requests: list[PullRequestRecord], *, remote: str
 ) -> None:
     for pr in pull_requests:
-        if _resolve(pr.head_sha) is None:
+        if _resolve_optional(pr.head_sha) is None:
             fetched = git("fetch", remote, f"refs/pull/{pr.number}/head", check=False)
-            if fetched.returncode != 0 or _resolve(pr.head_sha) is None:
+            if fetched.returncode != 0 or _resolve_optional(pr.head_sha) is None:
                 raise CommandError(
                     f"PR #{pr.number} head {pr.head_sha} is unavailable in live git."
                 )
@@ -121,16 +396,16 @@ def _ensure_pr_heads_available(
                 f"PR #{pr.number} head metadata is invalid: {exc}"
             ) from exc
         predecessor = metadata.recovery_from_head
-        if predecessor is not None and _resolve(predecessor) is None:
+        if predecessor is not None and _resolve_optional(predecessor) is None:
             fetched = git("fetch", remote, predecessor, check=False)
-            if fetched.returncode != 0 or _resolve(predecessor) is None:
+            if fetched.returncode != 0 or _resolve_optional(predecessor) is None:
                 raise CommandError(
                     f"PR #{pr.number} exact recovery predecessor {predecessor} "
                     "is unavailable in live git."
                 )
 
 
-def _metadata_for_recovery(
+def metadata_for_recovery(
     record: ChangesetRecord, target_lineage: tuple[SourceIdentity, ...]
 ) -> ChangesetMetadata:
     if record.metadata.source_lineage == target_lineage:
@@ -160,95 +435,6 @@ def _amend_metadata(metadata: ChangesetMetadata) -> str:
             env={"GIT_COMMITTER_DATE": author_date},
         )
     return git("rev-parse", "HEAD").stdout.strip()
-
-
-def _branch_checked_out_elsewhere(branch: str) -> bool:
-    current_path: str | None = None
-    for line in git("worktree", "list", "--porcelain").stdout.splitlines():
-        if line.startswith("worktree "):
-            current_path = line.removeprefix("worktree ")
-        elif line == f"branch refs/heads/{branch}":
-            if current_path != str(Path.cwd().resolve()):
-                return True
-    return False
-
-
-def _sync_local_branch(
-    record: ChangesetRecord,
-    *,
-    candidate: str,
-    metadata: ChangesetMetadata,
-    expected_local_head: str | None = None,
-) -> None:
-    checked_out_here = current_branch() == record.branch
-    if _branch_checked_out_elsewhere(record.branch):
-        raise CommandError(
-            f"Owned suffix branch {record.branch} is checked out in a worktree; "
-            "local synchronization was withheld."
-        )
-    ref = f"refs/heads/{record.branch}"
-    local = _resolve(ref)
-    if expected_local_head is not None:
-        approved = None if expected_local_head == ZERO_SHA else expected_local_head
-        if local != approved:
-            raise CommandError(
-                f"Local suffix branch {record.branch} moved from approved head "
-                f"{expected_local_head} to {local or ZERO_SHA}; recovery will not "
-                "overwrite it."
-            )
-    if local == candidate:
-        return
-    if expected_local_head is None:
-        allowed = {record.head}
-        if metadata.recovery_from_head:
-            allowed.add(metadata.recovery_from_head)
-        if local is not None and local not in allowed:
-            raise CommandError(
-                f"Local suffix branch {record.branch} unexpectedly advanced to "
-                f"{local}; recovery will not overwrite it."
-            )
-    if checked_out_here:
-        git("checkout", "--detach", local or record.head)
-    if local is None:
-        git("update-ref", ref, candidate, "0" * 40)
-    else:
-        git("update-ref", ref, candidate, local)
-    if checked_out_here:
-        git("checkout", record.branch)
-
-
-def _validate_approved_local_refs(
-    suffix: tuple[ChangesetRecord, ...],
-    candidates: Mapping[str, str],
-    approved: Mapping[str, tuple[str, str]],
-) -> None:
-    selected = tuple(record.branch for record in suffix)
-    if tuple(approved) != selected:
-        raise CommandError(
-            "Approved manifest local-ref membership does not match the recovery "
-            f"suffix: approved {tuple(approved)!r}; observed {selected!r}."
-        )
-    for record in suffix:
-        expected_before, expected_after = approved[record.branch]
-        candidate = candidates[record.branch]
-        if candidate != expected_after:
-            raise CommandError(
-                f"Computed local recovery head for {record.branch} is {candidate}; "
-                f"approved manifest requires {expected_after}."
-            )
-        observed = _resolve(f"refs/heads/{record.branch}") or ZERO_SHA
-        if observed != expected_before:
-            raise CommandError(
-                f"Local suffix branch {record.branch} moved from approved head "
-                f"{expected_before} to {observed}; recovery was withheld."
-            )
-        if expected_before != expected_after and _branch_checked_out_elsewhere(
-            record.branch
-        ):
-            raise CommandError(
-                f"Owned suffix branch {record.branch} is checked out in a worktree; "
-                "local recovery was withheld."
-            )
 
 
 def _verify_open_suffix_pr(
@@ -422,7 +608,7 @@ def project_suffix_recovery_from_live(
     with checkout_restore() as original:
         try:
             for record in suffix:
-                metadata = _metadata_for_recovery(record, target_lineage)
+                metadata = metadata_for_recovery(record, target_lineage)
                 metadata_by_index[record.position] = metadata
                 if record.metadata == metadata:
                     candidates_by_index[record.position] = record.head
@@ -432,7 +618,7 @@ def project_suffix_recovery_from_live(
                 git("branch", temp, record.head)
                 git("checkout", temp)
                 if record.position == first_open:
-                    base_head = _resolve(f"refs/remotes/{remote}/{chain.base_branch}")
+                    base_head = _resolve_optional(f"refs/remotes/{remote}/{chain.base_branch}")
                     if base_head is None or not _is_ancestor(base_head, record.head):
                         raise CommandError(
                             f"First suffix branch {record.branch} is not propagated "
@@ -458,9 +644,9 @@ def project_suffix_recovery_from_live(
                     )
                 candidates_by_index[record.position] = _amend_metadata(metadata)
 
-            successor_tree = _resolve(f"{successor.sha}^{{tree}}")
+            successor_tree = _resolve_optional(f"{successor.sha}^{{tree}}")
             tip = candidates_by_index[suffix[-1].position]
-            tip_tree = _resolve(f"{tip}^{{tree}}")
+            tip_tree = _resolve_optional(f"{tip}^{{tree}}")
             if successor_tree is None or tip_tree != successor_tree:
                 raise CommandError(
                     "Recovered suffix does not recompose to the exact successor-source tree."
@@ -484,171 +670,3 @@ def project_suffix_recovery_from_live(
         expected_bases=expected_bases,
         target_lineage=target_lineage,
     )
-
-
-def recover_suffix_from_live(
-    *,
-    source: str,
-    base: str,
-    from_index: int,
-    successor_branch: str,
-    successor_sha: str,
-    remote: str,
-    dry_run: bool,
-    authority_acknowledged: bool,
-    approved_pr_text: dict[int, tuple[str, str]] | None = None,
-    approved_ref_transitions: Mapping[str, tuple[str, str]] | None = None,
-    approved_local_ref_transitions: Mapping[str, tuple[str, str]] | None = None,
-    approved_lineage: Sequence[SourceIdentity] | None = None,
-) -> None:
-    """Restamp only the first unmerged suffix against an immutable successor."""
-
-    if not dry_run and not authority_acknowledged:
-        raise CommandError(
-            f"Remote execution requires {RECOVERY_AUTHORITY_FLAG} in addition "
-            "to --no-dry-run."
-        )
-    projection = project_suffix_recovery_from_live(
-        source=source,
-        base=base,
-        from_index=from_index,
-        successor_branch=successor_branch,
-        successor_sha=successor_sha,
-        remote=remote,
-    )
-    if approved_lineage is not None and tuple(approved_lineage) != (
-        projection.target_lineage
-    ):
-        raise CommandError(
-            "Computed recovery lineage differs from the approved manifest lineage."
-        )
-    suffix = projection.suffix
-    if approved_ref_transitions is not None:
-        selected = tuple(record.branch for record in suffix)
-        if tuple(approved_ref_transitions) != selected:
-            raise CommandError(
-                "Approved manifest ref membership does not match the recovery "
-                f"suffix: approved {tuple(approved_ref_transitions)!r}; "
-                f"observed {selected!r}."
-            )
-        for record in suffix:
-            approved_old, approved_new = approved_ref_transitions[record.branch]
-            if record.head != approved_old:
-                raise CommandError(
-                    f"Changeset {record.branch} is {record.head}; approved manifest "
-                    f"requires old head {approved_old}."
-                )
-            candidate = projection.candidates[record.branch]
-            if candidate != approved_new:
-                raise CommandError(
-                    f"Computed recovery head for {record.branch} is {candidate}; "
-                    f"approved manifest requires {approved_new}."
-                )
-    if approved_local_ref_transitions is not None:
-        _validate_approved_local_refs(
-            suffix,
-            projection.candidates,
-            approved_local_ref_transitions,
-        )
-
-    for record in suffix:
-        candidate = projection.candidates[record.branch]
-        metadata = projection.metadata[record.branch]
-        approved_ref = (
-            None
-            if approved_ref_transitions is None
-            else approved_ref_transitions[record.branch]
-        )
-        live = _verify_open_suffix_pr(
-            record,
-            expected_head=record.head,
-            expected_base=projection.expected_bases[record.position],
-            target_lineage=projection.target_lineage,
-            remote=remote,
-        )
-        updated_body = embed_pr_metadata(live.body, metadata)
-        if approved_pr_text is not None:
-            approved = approved_pr_text.get(live.number)
-            if approved is None:
-                raise CommandError(
-                    f"Approved manifest has no PR text for #{live.number}."
-                )
-            approved_title, approved_body = approved
-            if approved_title != live.title or approved_body != updated_body:
-                raise CommandError(
-                    f"PR #{live.number} automatic text differs from the "
-                    "approved manifest; recovery was withheld."
-                )
-            updated_body = approved_body
-        if not dry_run:
-            _sync_local_branch(
-                record,
-                candidate=candidate,
-                metadata=metadata,
-                expected_local_head=(
-                    None
-                    if approved_local_ref_transitions is None
-                    else approved_local_ref_transitions[record.branch][0]
-                ),
-            )
-        if candidate != record.head:
-            push_changeset_branch(
-                record.branch,
-                remote=remote,
-                dry_run=dry_run,
-                expected_remote_head=(
-                    record.head if approved_ref is None else approved_ref[0]
-                ),
-                local_ref=candidate,
-            )
-            if not dry_run:
-                verify_remote_lineage(projection.target_lineage, remote=remote)
-        if updated_body != live.body:
-            edit_pull_request(
-                live.number,
-                remote=remote,
-                body=updated_body,
-                dry_run=dry_run,
-            )
-        if not dry_run:
-            verified = pull_request_by_number(live.number, remote=remote)
-            verified_metadata = parse_commit_message(
-                git("show", "-s", "--format=%B", candidate).stdout,
-                remote=remote,
-            )
-            if (
-                verified.head_sha != candidate
-                or verified.body != updated_body
-                or verified_metadata != metadata
-            ):
-                raise CommandError(
-                    f"Recovered PR #{live.number} could not be verified at "
-                    f"exact head {candidate} with its expected body."
-                )
-
-    if dry_run:
-        print(
-            "[OK] Dry-run suffix recovery passed local successor equivalence; "
-            "remote branches and PR metadata were not changed."
-        )
-        return
-
-    git("fetch", "--prune", remote)
-    live_prs = pull_requests_for_source(source, remote=remote)
-    recovered = adopt_legacy_chain(
-        source_branch=source,
-        base_branch=base,
-        pull_requests=live_prs,
-        cwd=Path.cwd(),
-        remote=remote,
-        prefer_remote=True,
-    )
-    validation = validate_live_chain(recovered, cwd=Path.cwd(), remote=remote)
-    if not validation.valid:
-        detail = "; ".join(f"{item.code}: {item.message}" for item in validation.errors)
-        raise CommandError(f"Recovered live chain validation failed: {detail}")
-    print(
-        "[EVIDENCE-INVALIDATED] Rebuild validation, review-fix-loop, CI, "
-        "connector, feedback, and thread evidence for every recovered head."
-    )
-    print("[OK] Suffix recovery completed and matches the immutable successor source.")

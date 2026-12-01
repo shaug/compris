@@ -14,6 +14,53 @@ from gh_stack import GhStackError
 from native_stack import NativeStackError
 
 
+FORBIDDEN_PULL_REQUEST_WRITES = frozenset({"create", "edit", "merge", "ready", "close"})
+RETIRED_MANAGER_SYMBOLS = frozenset(
+    {
+        "pr_create",
+        "merge_pull_request",
+        "edit_pull_request",
+        "push_chain",
+        "push_changeset_branch",
+        "propagate_from_live",
+        "merge_propagate_from_live",
+        "recover_suffix_from_live",
+    }
+)
+
+
+def _stack_write_errors(filename: str, source: str) -> list[str]:
+    """Find ordinary PR writes, gh stack link, and retired manager symbols."""
+
+    errors: list[str] = []
+    for node in ast.walk(ast.parse(source)):
+        if isinstance(node, (ast.List, ast.Tuple)):
+            values = [
+                item.value
+                for item in node.elts
+                if isinstance(item, ast.Constant) and isinstance(item.value, str)
+            ]
+            if values[:1] == ["gh"]:
+                values = values[1:]
+            if values[:1] == ["pr"] and values[1:2] and (
+                values[1] in FORBIDDEN_PULL_REQUEST_WRITES
+            ):
+                errors.append(f"{filename} writes pull requests with gh pr {values[1]}")
+            if values[:2] == ["stack", "link"] or (
+                filename == "gh_stack.py" and "link" in values
+            ):
+                errors.append(f"{filename} invokes gh stack link")
+        if isinstance(node, (ast.FunctionDef, ast.Name, ast.alias)):
+            name = (
+                node.name
+                if isinstance(node, (ast.FunctionDef, ast.alias))
+                else node.id
+            )
+            if name in RETIRED_MANAGER_SYMBOLS:
+                errors.append(f"{filename} references retired manager {name}")
+    return errors
+
+
 def _gh_chokepoint_errors(filename: str, source: str) -> list[str]:
     commands: list[str | None] = []
     for node in ast.walk(ast.parse(source)):
@@ -44,7 +91,7 @@ class CliSafetyTests(unittest.TestCase):
     def test_every_operation_has_one_mutation_class(self) -> None:
         parser = build_parser()
         help_text = parser.format_help()
-        self.assertEqual(17, len(COMMAND_MUTATION_CLASSES))
+        self.assertEqual(18, len(COMMAND_MUTATION_CLASSES))
         for command, mutation_class in COMMAND_MUTATION_CLASSES.items():
             self.assertIn(command, help_text)
             self.assertIn(f"[{mutation_class}]", help_text)
@@ -93,7 +140,7 @@ class CliSafetyTests(unittest.TestCase):
         for argv in (
             ("pr-create",),
             ("push-chain",),
-            ("propagate", "--source", "feature/test", "--index", "1"),
+            ("repair", "--source", "feature/test", "--index", "1"),
             ("merge-propagate", "--source", "feature/test", "--index", "1"),
             (
                 "recover-suffix",
@@ -121,7 +168,7 @@ class CliSafetyTests(unittest.TestCase):
             (("push-chain",), "ack_push"),
             (("pr-create",), "ack_submit"),
             (
-                ("propagate", "--source", "feature/test", "--index", "1"),
+                ("repair", "--source", "feature/test", "--index", "1"),
                 "ack_repair",
             ),
             (
@@ -194,6 +241,70 @@ class CliSafetyTests(unittest.TestCase):
         for path in scripts.glob("*.py"):
             source = path.read_text()
             self.assertEqual([], _gh_chokepoint_errors(path.name, source), path.name)
+
+    def test_issue_169_production_code_has_no_custom_stack_manager(self) -> None:
+        scripts = Path(__file__).resolve().parents[1]
+        self.assertFalse((scripts / "propagate.py").exists())
+        self.assertFalse((scripts / "recovery.py").exists())
+        for path in sorted(scripts.glob("*.py")):
+            with self.subTest(module=path.name):
+                self.assertEqual([], _stack_write_errors(path.name, path.read_text()))
+
+    def test_issue_169_stack_write_scan_detects_forbidden_calls(self) -> None:
+        self.assertEqual(
+            ["github.py writes pull requests with gh pr merge"],
+            _stack_write_errors("github.py", 'gh_capture(("pr", "merge", "7"))'),
+        )
+        self.assertEqual(
+            ["gh_stack.py invokes gh stack link"],
+            _stack_write_errors("gh_stack.py", 'self._capture(("link", "a"))'),
+        )
+        self.assertEqual(
+            ["cli.py references retired manager propagate_from_live"],
+            _stack_write_errors("cli.py", "propagate_from_live()"),
+        )
+        self.assertEqual(
+            [], _stack_write_errors("github.py", 'gh_json(("pr", "view", "7"))')
+        )
+
+    def test_issue_169_propagate_is_retired_with_native_repair_guidance(
+        self,
+    ) -> None:
+        errors = StringIO()
+        with mock.patch("sys.stderr", errors), self.assertRaises(SystemExit) as exit:
+            cli_mod.main(["propagate", "--source", "feature/test", "--index", "1"])
+
+        self.assertEqual(2, exit.exception.code)
+        self.assertIn("use the native repair workflow", errors.getvalue())
+        self.assertIn("gh stack rebase --no-trunk", errors.getvalue())
+        self.assertNotIn("propagate", COMMAND_MUTATION_CLASSES)
+
+    def test_issue_169_remote_commands_route_only_through_native_transitions(
+        self,
+    ) -> None:
+        parser = build_parser()
+        for command in (
+            "push-chain",
+            "pr-create",
+            "repair",
+            "merge-propagate",
+            "recover-suffix",
+        ):
+            with self.subTest(command=command):
+                self.assertEqual("remote-mutating", COMMAND_MUTATION_CLASSES[command])
+        args = parser.parse_args(("repair", "--source", "feature/test", "--pr", "7"))
+        self.assertIs(cli_mod.cmd_repair, args.func)
+        for executor in (
+            cli_mod._execute_push_manifest,
+            cli_mod._execute_publish_manifest,
+            cli_mod._execute_repair_manifest,
+            cli_mod._execute_merge_manifest,
+            cli_mod._execute_recovery_manifest,
+        ):
+            manifest = mock.Mock(expected_refs=(), merge_mode=None, merge_prefix=())
+            with self.subTest(executor=executor.__name__):
+                with self.assertRaisesRegex(cli_mod.CommandError, "no .* effect"):
+                    executor(manifest)
 
     def test_issue_163_stack_chokepoint_rejects_non_stack_gh_argv(self) -> None:
         errors = _gh_chokepoint_errors("gh_stack.py", 'runner(["gh", "pr", "view"])')

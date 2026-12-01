@@ -4,9 +4,14 @@ summary: Chronological history of repository and skill changes.
 
 # Changelog
 
+## 2026-11-30 — Cut carve-changesets over to native stack lifecycle commands
+
+- feat: cut carve-changesets over to native stack lifecycle commands
+
 ## 2026-11-09 — Unified sampling, restored citations, and clarified drift failures
 
 - fix: unify real-model sampling and vote policy
+  (67c633fb0c9db59e55f8b64f2782fe9c770bf24a)
 
 - test: name the shaping doctrine sync block in drift failures
   (8d56d10fad9aedfd8017f55ae8471a62b8c0c017)

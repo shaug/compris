@@ -12,6 +12,11 @@ from dataclasses import replace
 from pathlib import Path
 from typing import Dict, List, Optional, Sequence
 
+from adoption import (
+    ADOPTED,
+    adopt_legacy_native_stack,
+    legacy_adoption_to_json,
+)
 from chain import (
     _complete_unpublished_native_layers,
     compare_chain,
@@ -43,12 +48,11 @@ from gh_stack import (
 from github import (
     github_repo_for_remote,
     pr_body_for,
-    pr_create,
     pr_title_for,
     pull_request_by_number,
     pull_requests_for_source,
 )
-from metadata import SourceIdentity, embed_pr_metadata
+from metadata import embed_pr_metadata
 from native_stack import (
     NativeStackError,
     NativeStackSnapshot,
@@ -58,19 +62,14 @@ from native_stack import (
 from patch_apply import build_diff
 from plan_checks import strict_apply_check, validate_plan_strict
 from preflight import preflight
-from propagate import (
-    REMOTE_REF_ABSENT,
+from projection import (
     _rehydrate_live,
     _target,
     _updated_title,
-    merge_propagate_from_live,
     project_propagation,
-    propagate_from_live,
-    push_chain,
-    push_changeset_branch,
+    project_suffix_recovery_from_live,
 )
 from publication import remote_branch_head, verify_lineage_for_publication
-from recovery import project_suffix_recovery_from_live, recover_suffix_from_live
 from rehydrate import RehydrationError, adopt_legacy_chain, discover_changeset_heads
 from squash_check import squash_check
 from squash_ref import _resolve_base_source, create_squashed_ref
@@ -119,11 +118,12 @@ COMMAND_MUTATION_CLASSES = {
     "validate": LOCAL_MUTATING,
     "status": LOCAL_MUTATING,
     "create-chain": LOCAL_MUTATING,
+    "adopt": LOCAL_MUTATING,
     "compare": LOCAL_MUTATING,
     "validate-chain": LOCAL_MUTATING,
     "pr-create": REMOTE_MUTATING,
     "push-chain": REMOTE_MUTATING,
-    "propagate": REMOTE_MUTATING,
+    "repair": REMOTE_MUTATING,
     "merge-propagate": REMOTE_MUTATING,
     "recover-suffix": REMOTE_MUTATING,
     "db-compare": LOCAL_MUTATING,
@@ -131,6 +131,16 @@ COMMAND_MUTATION_CLASSES = {
     "squash-ref": LOCAL_MUTATING,
     "squash-check": LOCAL_MUTATING,
     "run": LOCAL_MUTATING,
+}
+
+RETIRED_COMMANDS = {
+    "propagate": (
+        "propagate is retired; use the native repair workflow: preview with "
+        "`repair --source <branch> --pr <merged-pr> --allow-stack-state-refresh`, "
+        "which plans `gh stack rebase --no-trunk` plus a fenced native push, then "
+        "run the approved manifest with `repair --execute --manifest <file> "
+        "--ack-repair`."
+    ),
 }
 
 
@@ -344,6 +354,24 @@ def cmd_create_chain(args: argparse.Namespace) -> None:
     print(f"NEXT EQUIVALENCE  {shlex.join(compare_argv)}")
 
 
+def cmd_adopt(args: argparse.Namespace) -> None:
+    if not args.ack_local_stack_state:
+        raise CommandError(
+            "Legacy adoption requires explicit authority for rerere, local stack "
+            "state, and checkout restoration; pass --ack-local-stack-state."
+        )
+    result = adopt_legacy_native_stack(
+        source=args.source,
+        base=args.base,
+        remote=args.remote,
+        pull_requests=pull_requests_for_source(args.source, remote=args.remote),
+        allow_local_stack_state=args.ack_local_stack_state,
+    )
+    print(legacy_adoption_to_json(result), end="")
+    if result.state != ADOPTED:
+        raise StructuredTransitionError(result.blocker or "legacy adoption blocked")
+
+
 def cmd_compare(args: argparse.Namespace) -> None:
     diffstat, names = compare_chain(load_and_validate(Path(args.plan)))
     print("[INFO] Diffstat vs source branch:")
@@ -388,15 +416,12 @@ def cmd_validate_chain(args: argparse.Namespace) -> None:
     print("[OK] Live chain ancestry and source equivalence passed.")
 
 
-def cmd_pr_create(args: argparse.Namespace) -> None:
+def cmd_submit(args: argparse.Namespace) -> None:
     plan = load_and_validate(Path(args.plan))
     total = len(plan["changesets"])
     indices: List[int] = (
         list(range(1, total + 1)) if args.index is None else [args.index]
     )
-    if not hasattr(args, "execute"):
-        pr_create(plan, indices=indices, dry_run=args.dry_run, remote=args.remote)
-        return
     if not args.execute:
         print(
             manifest_to_json(
@@ -1328,85 +1353,15 @@ def _execute_for_cli(*args, **kwargs) -> TransitionResult:
 
 
 def _execute_push_manifest(manifest) -> None:
-    """Apply only the exact ref leases approved by one push manifest."""
+    """Fail closed until native push can consume every declared lease."""
 
-    manifest.validate_complete()
-    if manifest.enabled_phases != (TransitionPhase.PUSH,):
-        raise CommandError("push executor requires an exact push-only manifest")
-    branches = tuple(
-        expected_ref.name.removeprefix("refs/heads/")
-        for expected_ref in manifest.expected_refs
+    branches = ", ".join(
+        item.name.removeprefix("refs/heads/") for item in manifest.expected_refs
     )
-    expected_heads: dict[str, str] = {}
-    for expected_ref in manifest.expected_refs:
-        branch = expected_ref.name.removeprefix("refs/heads/")
-        local = git(
-            "rev-parse",
-            "--verify",
-            f"refs/heads/{branch}^{{commit}}",
-            check=False,
-        )
-        if local.returncode != 0 or local.stdout.strip() != expected_ref.proposed_sha:
-            observed = local.stdout.strip() if local.returncode == 0 else "absent"
-            raise CommandError(
-                f"Local branch {branch} is {observed}; approved manifest requires "
-                f"{expected_ref.proposed_sha}."
-            )
-        expected_heads[branch] = expected_ref.proposed_sha
-    verify_lineage_for_publication(
-        branches,
-        remote=manifest.remote,
-        expected_heads=expected_heads,
+    raise CommandError(
+        "manifest-native fenced push executor is unavailable for exact refs "
+        f"{branches or 'none'}; no push effect was applied"
     )
-    for expected_ref in manifest.expected_refs:
-        branch = expected_ref.name.removeprefix("refs/heads/")
-        push_changeset_branch(
-            branch,
-            remote=manifest.remote,
-            dry_run=False,
-            expected_remote_head=(
-                REMOTE_REF_ABSENT
-                if expected_ref.old_sha == ZERO_SHA
-                else expected_ref.old_sha
-            ),
-            local_ref=expected_ref.proposed_sha,
-        )
-        verify_lineage_for_publication(
-            branches,
-            remote=manifest.remote,
-            expected_heads=expected_heads,
-        )
-
-
-def _approved_pr_text(manifest) -> dict[int, tuple[str, str]]:
-    return {
-        item.number: (item.title, item.body)
-        for item in manifest.expected_pull_requests
-        if item.number is not None
-    }
-
-
-def _approved_ref_transitions(manifest) -> dict[str, tuple[str, str]]:
-    return {
-        item.name.removeprefix("refs/heads/"): (item.old_sha, item.proposed_sha)
-        for item in manifest.expected_refs
-    }
-
-
-def _approved_local_ref_transitions(
-    manifest, *, always_project_local: bool = False
-) -> dict[str, tuple[str, str]]:
-    return {
-        item.name.removeprefix("refs/heads/"): (
-            item.local_sha,
-            (
-                item.proposed_sha
-                if always_project_local or item.old_sha != item.proposed_sha
-                else item.local_sha
-            ),
-        )
-        for item in manifest.expected_refs
-    }
 
 
 def _execute_publish_manifest(_manifest) -> None:
@@ -1414,6 +1369,30 @@ def _execute_publish_manifest(_manifest) -> None:
 
     raise CommandError(
         "manifest-native submit executor is unavailable; no publish effect was applied"
+    )
+
+
+def _execute_repair_manifest(manifest) -> None:
+    """Fail closed until native rebase, push, and sync can bind the suffix."""
+
+    branches = ", ".join(
+        item.name.removeprefix("refs/heads/") for item in manifest.expected_refs
+    )
+    raise CommandError(
+        "manifest-native repair executor is unavailable for exact suffix "
+        f"{branches or 'none'}; no repair effect was applied"
+    )
+
+
+def _execute_recovery_manifest(manifest) -> None:
+    """Fail closed until native recovery can bind the successor suffix."""
+
+    branches = ", ".join(
+        item.name.removeprefix("refs/heads/") for item in manifest.expected_refs
+    )
+    raise CommandError(
+        "manifest-native suffix recovery executor is unavailable for exact suffix "
+        f"{branches or 'none'}; no recovery effect was applied"
     )
 
 
@@ -1614,11 +1593,8 @@ def _finish_transition(result: TransitionResult) -> None:
         )
 
 
-def cmd_push_chain(args: argparse.Namespace) -> None:
+def cmd_push(args: argparse.Namespace) -> None:
     plan = load_and_validate(Path(args.plan))
-    if not hasattr(args, "execute"):
-        push_chain(plan, remote=args.remote, dry_run=args.dry_run)
-        return
     if not args.execute:
         print(
             manifest_to_json(
@@ -1653,19 +1629,7 @@ def cmd_push_chain(args: argparse.Namespace) -> None:
     _finish_transition(result)
 
 
-def cmd_propagate(args: argparse.Namespace) -> None:
-    if not hasattr(args, "execute"):
-        propagate_from_live(
-            source=args.source,
-            base=args.base,
-            pr_number=args.pr,
-            index=args.index,
-            strategy=args.strategy,
-            remote=args.remote,
-            dry_run=args.dry_run,
-            authority_acknowledged=args.ack_merge_and_propagate,
-        )
-        return
+def cmd_repair(args: argparse.Namespace) -> None:
     if not args.execute:
         print(manifest_to_json(_repair_manifest(args)), end="")
         return
@@ -1681,19 +1645,7 @@ def cmd_propagate(args: argparse.Namespace) -> None:
         approved,
         profile=profile,
         reread=lambda: _repair_manifest(args),
-        executor=lambda manifest: propagate_from_live(
-            source=args.source,
-            base=args.base,
-            pr_number=args.pr,
-            index=args.index,
-            strategy=args.strategy,
-            remote=args.remote,
-            dry_run=False,
-            authority_acknowledged=True,
-            approved_pr_text=_approved_pr_text(manifest),
-            approved_ref_transitions=_approved_ref_transitions(manifest),
-            approved_local_ref_transitions=(_approved_local_ref_transitions(manifest)),
-        ),
+        executor=_execute_repair_manifest,
         readback=lambda: _live_observation(
             approved,
             source=args.source,
@@ -1705,19 +1657,6 @@ def cmd_propagate(args: argparse.Namespace) -> None:
 
 
 def cmd_merge_propagate(args: argparse.Namespace) -> None:
-    if not hasattr(args, "execute"):
-        merge_propagate_from_live(
-            source=args.source,
-            base=args.base,
-            pr_number=args.pr,
-            index=args.index,
-            strategy=args.strategy,
-            method=args.method,
-            remote=args.remote,
-            dry_run=args.dry_run,
-            authority_acknowledged=args.ack_merge_and_propagate,
-        )
-        return
     mode = MergeMode(args.merge_mode)
     acknowledgement = (
         args.ack_queue_merge if mode is MergeMode.QUEUE else args.ack_direct_merge
@@ -1758,18 +1697,6 @@ def cmd_merge_propagate(args: argparse.Namespace) -> None:
 
 
 def cmd_recover_suffix(args: argparse.Namespace) -> None:
-    if not hasattr(args, "execute"):
-        recover_suffix_from_live(
-            source=args.source,
-            base=args.base,
-            from_index=args.from_index,
-            successor_branch=args.successor_source,
-            successor_sha=args.successor_sha,
-            remote=args.remote,
-            dry_run=args.dry_run,
-            authority_acknowledged=args.ack_suffix_recovery,
-        )
-        return
     if not args.execute:
         print(manifest_to_json(_recovery_manifest(args)), end="")
         return
@@ -1785,26 +1712,7 @@ def cmd_recover_suffix(args: argparse.Namespace) -> None:
         approved,
         profile=profile,
         reread=lambda: _recovery_manifest(args),
-        executor=lambda manifest: recover_suffix_from_live(
-            source=args.source,
-            base=args.base,
-            from_index=args.from_index,
-            successor_branch=args.successor_source,
-            successor_sha=args.successor_sha,
-            remote=args.remote,
-            dry_run=False,
-            authority_acknowledged=True,
-            approved_pr_text=_approved_pr_text(manifest),
-            approved_ref_transitions=_approved_ref_transitions(manifest),
-            approved_local_ref_transitions=_approved_local_ref_transitions(
-                manifest,
-                always_project_local=True,
-            ),
-            approved_lineage=tuple(
-                SourceIdentity(item.remote, item.branch, item.sha)
-                for item in manifest.expected_lineage
-            ),
-        ),
+        executor=_execute_recovery_manifest,
         readback=lambda: _live_observation(
             approved,
             source=args.successor_source,
@@ -1999,11 +1907,6 @@ def _add_propagation_options(parser: argparse.ArgumentParser) -> None:
         "--strategy", choices=("rebase", "cherry-pick"), default="rebase"
     )
     parser.add_argument("--remote", default="origin")
-    parser.add_argument(
-        "--ack-merge-and-propagate",
-        action="store_true",
-        help="Acknowledge explicit merge-and-propagate authority",
-    )
     _add_remote_dry_run(parser)
 
 
@@ -2069,6 +1972,21 @@ def build_parser() -> argparse.ArgumentParser:
     )
     item.set_defaults(func=cmd_create_chain)
 
+    item = _command(
+        sub,
+        "adopt",
+        "Prove a legacy v1/v2 chain and adopt its open layers as a native stack.",
+    )
+    item.add_argument("--source", required=True, help="Legacy chain-root source")
+    item.add_argument("--base", required=True, help="Native trunk branch")
+    item.add_argument("--remote", default="origin")
+    item.add_argument(
+        "--ack-local-stack-state",
+        action="store_true",
+        help="Authorize rerere, local stack-state, and checkout effects for adoption",
+    )
+    item.set_defaults(func=cmd_adopt)
+
     item = _command(sub, "compare", "Compare reconstructed chain output with source.")
     _add_plan(item)
     item.set_defaults(func=cmd_compare)
@@ -2089,7 +2007,9 @@ def build_parser() -> argparse.ArgumentParser:
     item.add_argument("--local-only", action="store_true")
     item.set_defaults(func=cmd_validate_chain)
 
-    item = _command(sub, "pr-create", "Publish correctly based changeset PRs.")
+    item = _command(
+        sub, "pr-create", "Preview or execute a fenced native gh stack submit."
+    )
     _add_plan(item)
     item.add_argument("--index", type=int)
     item.add_argument("--remote", default="origin")
@@ -2105,28 +2025,30 @@ def build_parser() -> argparse.ArgumentParser:
     )
     _add_remote_dry_run(item)
     _add_transition_options(item, ("--ack-submit", "ack_submit"))
-    item.set_defaults(func=cmd_pr_create)
+    item.set_defaults(func=cmd_submit)
 
-    item = _command(sub, "push-chain", "Push changeset branches with exact leases.")
+    item = _command(
+        sub, "push-chain", "Preview or execute a fenced native gh stack push."
+    )
     _add_plan(item)
     item.add_argument("--remote", default="origin")
     _add_remote_dry_run(item)
     _add_transition_options(item, ("--ack-push", "ack_push"))
-    item.set_defaults(func=cmd_push_chain)
+    item.set_defaults(func=cmd_push)
 
     item = _command(
         sub,
-        "propagate",
-        "Verify a merged changeset and propagate its downstream suffix.",
+        "repair",
+        "Preview or execute native suffix repair after a merged changeset.",
     )
     _add_propagation_options(item)
     _add_transition_options(item, ("--ack-repair", "ack_repair"))
-    item.set_defaults(func=cmd_propagate)
+    item.set_defaults(func=cmd_repair)
 
     item = _command(
         sub,
         "merge-propagate",
-        "Merge one changeset PR, verify it, and propagate downstream.",
+        "Preview or execute a native exact-prefix or queued merge.",
     )
     _add_propagation_options(item)
     item.add_argument(
@@ -2143,7 +2065,7 @@ def build_parser() -> argparse.ArgumentParser:
     item = _command(
         sub,
         "recover-suffix",
-        "Restamp an owned unmerged suffix onto an immutable successor source.",
+        "Preview or execute native recovery of an owned suffix onto a successor.",
     )
     item.add_argument("--source", required=True, help="Original chain-root source")
     item.add_argument("--base", required=True, help="Current mainline base branch")
@@ -2245,7 +2167,10 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
     parser = build_parser()
-    args = parser.parse_args(argv)
+    arguments = list(sys.argv[1:] if argv is None else argv)
+    if arguments and arguments[0] in RETIRED_COMMANDS:
+        parser.error(RETIRED_COMMANDS[arguments[0]])
+    args = parser.parse_args(arguments)
     try:
         if args.mutation_class == REMOTE_MUTATING:
             ensure_clean_tree()
