@@ -4,17 +4,25 @@ summary: Chronological history of repository and skill changes.
 
 # Changelog
 
-## 2026-12-01 — Judged that PR bodies need a reason-finding step, gave carve-changesets a real-model forward executor, and gave every planner eval case an approved design
+## 2026-12-01 — Judged that PR bodies need a reason-finding step, gave carve-changesets a real-model forward executor, gave every planner eval case an approved design, and graded draft_ready readiness by its parts
+
+- docs(plan-implementation): record the before-stage eval evidence for the
+  draft_ready readiness-token triage
 
 - docs: say #289 ran its full checks in CI, not locally
+  (00226ab60b9c3eaada10a8994d80d7c54e30f95d)
 
 - docs: limit the review claim and say where each design link points
+  (6e9d27b389fb9d165908138d08f5ef2dd2fe5643)
 
 - docs: treat #289's attribution as inferred like the other four
+  (4e0b46865a30a4a1b68c0afdcd65c1201aba6666)
 
 - docs: correct the contract quote, body lengths, and adoption date
+  (3a96bf7a879e60e02eb1e7b257546429cadebe39)
 
 - docs: judge that the prose contract needs a reason-finding step
+  (cf8e99cf814e625aef9d6f819a9d880fb9d1757d)
 
 - test(sampling): hold the carve-changesets executor to the shared vote guards
   (80f892af300db83289030ed715523d5d48caf0b4)
