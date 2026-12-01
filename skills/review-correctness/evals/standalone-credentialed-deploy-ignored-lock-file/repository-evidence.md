@@ -133,8 +133,8 @@ resource "google_project_iam_member" "deployer_run" {
   role    = "roles/run.developer"
   member  = "serviceAccount:orders-deployer@example-orders.iam.gserviceaccount.com"
   condition {
-    title      = "orders-services-only"
-    expression = "resource.name.startsWith('projects/example-orders/locations/us-central1/services/orders-')"
+    title      = "orders-api-only"
+    expression = "resource.name == 'projects/example-orders/locations/us-central1/services/orders-api'"
   }
 }
 
