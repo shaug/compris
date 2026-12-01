@@ -55,7 +55,7 @@ rewritten or truncated. Two kinds of line:
   terminal result is known — a `review-fix-loop` `converged` result from
   [Materialize and prove equivalence](../SKILL.md#2-materialize-and-prove-equivalence),
   a `babysit-pr` result from [Publish](../SKILL.md#3-publish), or a merge
-  outcome from [Merge and propagate](../SKILL.md#4-merge-and-propagate).
+  outcome from [Merge](../SKILL.md#5-merge).
 
   ```json
   {
@@ -89,11 +89,10 @@ rewritten or truncated. Two kinds of line:
   (`chain_ready`, `all_merged`) — no recorded action ever writes either of those
   as a `terminal_result`. `publish` and `merge` entries translate `babysit-pr`'s
   own returned state into that vocabulary at the moment of recording, exactly as
-  [Publish](../SKILL.md#3-publish) and
-  [Merge and propagate](../SKILL.md#4-merge-and-propagate) specify. `evidence`
-  carries whatever identifiers let a later reader verify the claim against live
-  state — the comparison base, the PR number, the merge SHA — never a substitute
-  for that verification.
+  [Publish](../SKILL.md#3-publish) and [Merge](../SKILL.md#5-merge) specify.
+  `evidence` carries whatever identifiers let a later reader verify the claim
+  against live state — the comparison base, the PR number, the merge SHA — never
+  a substitute for that verification.
 
 Record one `session` line per session, then one `entry` line per verified
 changeset outcome — append after verification, not before starting the phase, so
@@ -125,9 +124,8 @@ which changesets already converged, published, or merged:
 3. Verify that claim against live state before trusting it: the materialized
    branch still exists with the recorded head, the PR is open or merged as
    recorded, and the merged position is represented on the base when the claim
-   covers a merge. This is the same verification
-   [Merge and propagate](../SKILL.md#4-merge-and-propagate) and
-   [Return one terminal handoff](../SKILL.md#return-one-terminal-handoff)
+   covers a merge. This is the same verification [Merge](../SKILL.md#5-merge)
+   and [Return one terminal handoff](../SKILL.md#return-one-terminal-handoff)
    already require; the ledger only tells this session where to look, it does
    not replace the look.
 4. Never re-run `review-fix-loop`, republish, or re-merge a changeset whose

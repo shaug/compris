@@ -3,15 +3,15 @@
 The proposal phase stores one ephemeral JSON plan at
 `.carve-changesets/plan.json`. Keep `.carve-changesets/` ignored and out of git.
 The plan is authoritative only for changesets that have not been materialized;
-live commit trailers, native PR topology, and mainline replace it in later
-phases.
+live commit trailers, native stack topology, GitHub PR state, and mainline
+replace it in later phases.
 
 Successor sources and suffix recovery are deliberately absent from this schema.
 They can exist only after materialization and publication, so their authority is
-the exact live source refs, v3 commit trailers, native PR topology, remote
-heads, and current mainline. Historical v1/v2 PR blocks are read-only adoption
-evidence. A plan edit cannot create lineage, restamp a suffix, replace a
-published candidate, or override a merged prefix.
+the exact live source refs on the selected remote, v3 commit trailers, native
+stack topology, remote heads, and current mainline. Historical v1/v2 PR blocks
+are read-only adoption evidence. A plan edit cannot create lineage, restamp a
+suffix, replace a published candidate, or override a merged prefix.
 
 ## Minimal example
 
@@ -56,11 +56,29 @@ published candidate, or override a merged prefix.
 }
 ```
 
+## Source identity, remote, and position
+
+The plan names the source by branch only. The immutable source identity is the
+selected remote plus that branch plus its exact commit, and it is read from live
+git when a command runs, never stored in the plan. The remote defaults to
+`origin`; the commands that stamp or verify a remote source identity accept
+`--remote` to select another. Verify that the selected remote resolves to the
+intended GitHub repository. Materialization stamps the identity into v3 commit
+trailers as `Changeset-Source: <remote> <branch> @ <full-sha>`, and no later
+plan edit can change it.
+
+The order of `changesets` is the proposed order and nothing more. The plan
+persists no position, index, predecessor, base branch per changeset, stack
+number, trunk SHA, branch head, or PR identity. After materialization those
+values come only from native stack order, git ancestry, and live GitHub state.
+
 ## Top-level fields
 
 - `feature_title` (required string): shared title stem for the changeset PRs.
-- `base_branch` (required string): mainline branch that precedes changeset 1.
+- `base_branch` (required string): mainline branch that becomes the native
+  stack's trunk and precedes changeset 1.
 - `source_branch` (required string): immutable review-ready branch to recompose.
+  Its exact commit and the selected remote complete the source identity.
 - `test_argv` (optional string array): separately approved validation argv.
   Arguments are executed directly without implicit shell parsing. Use
   `["sh", "-lc", "<approved shell command>"]` only when shell semantics are
@@ -114,6 +132,8 @@ Pure renames should use `paths` or `patch` so rename intent is preserved.
   array; the validator never applies shell-style splitting.
 - Make changesets append-only once validated; do not reorder or renumber an
   existing materialized position.
+- Do not add `remote`, `position`, `index`, `predecessor`, `stack`, or PR fields
+  to the plan or a changeset; those come from the command line and live state.
 - Document temporary flags and incomplete states in `pr_notes`, including the
   later changeset that removes them.
 - Use `validate --strict` before materialization. Placeholder warnings, missing

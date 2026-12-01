@@ -7,11 +7,23 @@ covered by the sibling modules in this directory.
 
 from __future__ import annotations
 
+import json
 import re
+import sys
 import unittest
 from pathlib import Path
 
 SKILL_ROOT = Path(__file__).resolve().parents[2]
+SCRIPTS_DIR = SKILL_ROOT / "scripts"
+if str(SCRIPTS_DIR) not in sys.path:
+    sys.path.insert(0, str(SCRIPTS_DIR))
+
+from cli import build_parser  # noqa: E402
+from rehydrate import (  # noqa: E402
+    RehydrationError,
+    parse_stack_fix_handback,
+    render_stack_fix_handback,
+)
 
 DOCTRINE_NAME = "cognitive-shaping-doctrine.md"
 
@@ -252,6 +264,217 @@ class CarveChangesetsContractTests(unittest.TestCase):
             "against a different current base",
             self.skill,
         )
+
+
+# Obligations the native-stack cutover makes normative. Matched against the
+# skill and its contract with backticks removed, so code spans and prose read
+# the same.
+REQUIRED_NATIVE_CONTRACT = (
+    "gh stack is the sole stack engine",
+    "chain_ready",
+    "operation-scoped authority",
+    "current trunk",
+    "open suffix",
+    "successor source",
+    "stack_fix_handback",
+)
+
+# Language that would describe a second stack manager or an escape hatch to
+# one. Each was true of the retired custom path and must not return.
+FORBIDDEN_FALLBACK_LANGUAGE = (
+    "use gh pr create",
+    "run propagate.py",
+    "run recovery.py",
+    "fall back to the custom stack manager",
+    "dual-mode",
+    "dual mode",
+    "--force-with-lease",
+    "exact-lease",
+    "exact lease",
+    "propagate.py",
+    "recovery.py",
+)
+
+NORMATIVE_DOCUMENTS = (
+    "SKILL.md",
+    "references/SPEC.md",
+    "references/cli.md",
+    "references/plan-schema.md",
+    "references/suite-handoffs.md",
+    "references/review-fix-loop-handoff.md",
+    "references/ledger.md",
+)
+
+# Every operation acknowledgement the authority prose names, each of which the
+# command surface must actually accept.
+OPERATION_ACKNOWLEDGEMENTS = (
+    "--ack-local-stack-state",
+    "--ack-push",
+    "--ack-submit",
+    "--ack-ready-for-review",
+    "--ack-repair",
+    "--ack-direct-merge",
+    "--ack-queue-merge",
+    "--ack-suffix-recovery",
+)
+
+
+def plain(value: str) -> str:
+    return compact(value.replace("`", "")).lower()
+
+
+def read(relative: str) -> str:
+    return (SKILL_ROOT / relative).read_text()
+
+
+def section(text: str, heading: str) -> str:
+    """Return one Markdown section, from its heading to the next of its level."""
+
+    level = heading.split(" ", 1)[0]
+    start = text.index(heading + "\n")
+    rest = text[start + len(heading) + 1 :]
+    match = re.search(rf"^{re.escape(level)} ", rest, flags=re.MULTILINE)
+    return rest[: match.start()] if match else rest
+
+
+class NativeStackContractTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.skill_text = read("SKILL.md")
+        cls.spec_text = read("references/SPEC.md")
+        cls.handoffs_text = read("references/suite-handoffs.md")
+        cls.contract = plain(cls.skill_text + "\n" + cls.spec_text)
+
+    def test_native_engine_obligations_are_normative(self):
+        for fragment in REQUIRED_NATIVE_CONTRACT:
+            with self.subTest(fragment=fragment):
+                self.assertIn(fragment, self.contract)
+
+    def test_no_document_describes_a_fallback_stack_manager(self):
+        for relative in NORMATIVE_DOCUMENTS:
+            text = plain(read(relative))
+            for phrase in FORBIDDEN_FALLBACK_LANGUAGE:
+                with self.subTest(document=relative, phrase=phrase):
+                    self.assertNotIn(phrase, text)
+
+    def test_unavailable_capability_blocks_instead_of_reviving_the_manager(self):
+        for name, text in (
+            ("SKILL.md", plain(self.skill_text)),
+            ("SPEC.md", plain(self.spec_text)),
+        ):
+            for fragment in (
+                "reviewed public-preview profile grants only",
+                "returns blocked before any effect",
+                "chain_ready is the furthest",
+                "from a command name",
+            ):
+                with self.subTest(document=name, fragment=fragment):
+                    self.assertIn(fragment, text)
+
+    def test_every_named_acknowledgement_is_a_real_flag(self):
+        authority = plain(section(self.skill_text, "### Authority levels"))
+        self.assertIn("operation-scoped authority", authority)
+        parser_flags = set()
+        stack = [build_parser()]
+        while stack:
+            parser = stack.pop()
+            for action in parser._actions:
+                parser_flags.update(action.option_strings)
+                choices = getattr(action, "choices", None)
+                if isinstance(choices, dict):
+                    stack.extend(choices.values())
+        for flag in OPERATION_ACKNOWLEDGEMENTS:
+            with self.subTest(flag=flag):
+                self.assertIn(flag, authority)
+                self.assertIn(flag, parser_flags)
+
+    def test_live_equivalence_runs_from_current_trunk_over_the_open_suffix(self):
+        live = plain(section(self.spec_text, "#### Live chain validation"))
+        for fragment in (
+            "exact current trunk must represent the merged prefix",
+            "every open suffix layer in native stack order",
+            "reproduce the active immutable source",
+            "current trunk equaling the active source",
+            "distinct immutable successor source",
+            "exists only locally fails the proof",
+        ):
+            with self.subTest(fragment=fragment):
+                self.assertIn(fragment, live)
+
+    def test_source_identity_is_remote_branch_and_exact_sha(self):
+        schema = plain(read("references/plan-schema.md"))
+        for fragment in (
+            "the remote defaults to origin",
+            "selected remote plus that branch plus its exact commit",
+            "persists no position, index, predecessor",
+            "do not add remote, position, index, predecessor",
+        ):
+            with self.subTest(fragment=fragment):
+                self.assertIn(fragment, schema)
+
+    def test_terminal_states_require_native_evidence(self):
+        terminal = section(self.skill_text, "## Return one terminal handoff")
+        expectations = {
+            "chain_ready": (
+                "native topology readback",
+                "live equivalence",
+                "materialization alone never earns it",
+            ),
+            "prs_open": ("one verified native github stack",),
+            "all_merged": (
+                "empty open suffix",
+                "native synchronization complete",
+                "current trunk equivalent",
+            ),
+            "blocked": (
+                "missing gh stack capability",
+                "authority still required",
+            ),
+        }
+        for state, fragments in expectations.items():
+            body = plain(terminal.split(f"- `{state}`:", 1)[1].split("\n- `", 1)[0])
+            for fragment in fragments:
+                with self.subTest(state=state, fragment=fragment):
+                    self.assertIn(fragment, body)
+
+    def test_handback_example_is_the_payload_the_parser_accepts(self):
+        handback = section(self.handoffs_text, "## Stack-fix handback")
+        example = re.search(r"```json\n(.*?)\n```", handback, flags=re.DOTALL)
+        self.assertIsNotNone(example, "the handback section shows no payload")
+        payload = json.loads(example.group(1))
+        parsed = parse_stack_fix_handback(json.dumps(payload))
+        self.assertEqual(payload, json.loads(render_stack_fix_handback(parsed)))
+
+    def test_handback_prose_names_every_field_the_parser_requires(self):
+        handback = section(self.handoffs_text, "## Stack-fix handback")
+        example = re.search(r"```json\n(.*?)\n```", handback, flags=re.DOTALL)
+        payload = json.loads(example.group(1))
+        rules = handback[example.end() :]
+        for field in (*payload, *payload["invalidated_suffix"]):
+            with self.subTest(field=field):
+                self.assertIn(f"`{field}`", rules)
+        self.assertIn(
+            "`python3 skills/carve-changesets/scripts/cli.py repair --pr <reviewed_pr>`",
+            compact(rules),
+        )
+
+    def test_handback_requests_only_repair(self):
+        handback = section(self.handoffs_text, "## Stack-fix handback")
+        example = re.search(r"```json\n(.*?)\n```", handback, flags=re.DOTALL)
+        payload = json.loads(example.group(1))
+        payload["requested_phase"] = "merge"
+        with self.assertRaises(RehydrationError):
+            parse_stack_fix_handback(json.dumps(payload))
+        self.assertIn("the only phase a handback may request", plain(handback))
+
+    def test_babysit_pr_returns_a_handback_instead_of_pushing(self):
+        handoffs = plain(self.handoffs_text)
+        self.assertIn(
+            "returns a stack_fix_handback instead of pushing, whether or not a "
+            "prefix has merged",
+            handoffs,
+        )
+        self.assertNotIn("recovery handback", handoffs)
 
 
 if __name__ == "__main__":

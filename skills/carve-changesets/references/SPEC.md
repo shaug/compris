@@ -9,6 +9,14 @@ recomposes its work into an ordered sequence of intentional, independently
 reviewable changesets. The sequence preserves behavior, remains incrementally
 mergeable, and produces the same final result as the source branch.
 
+Its primary purpose is semantic: finding the reviewable boundaries in the work,
+keeping indivisible work together, and building safe intermediate states.
+`gh stack` is the sole stack engine. GitHub's native stacked pull requests and
+the `gh stack` extension own stack topology, publication, cascading rebase,
+synchronization, retargeting, and merge mechanics. `carve-changesets` owns the
+decomposition, source identity, authority, and proof around those mechanics. It
+keeps no second stack manager and never falls back to one.
+
 This document defines the required behavior for every implementation and
 workflow exposed by `carve-changesets`. Supporting scripts, prompts, and
 guidance may add detail, but may not weaken or contradict this contract.
@@ -31,9 +39,15 @@ identities form the **source lineage**. The final entry is the **active
 source**. The **base branch** is the mainline branch against which the active
 source result and changeset sequence are compared.
 
-The **changeset chain** is the ordered sequence of changeset branches. Each
+The **changeset chain** is the ordered sequence of changeset branches,
+registered as one **native stack** whose **trunk** is the base branch. Each
 branch is based on its immediate predecessor, except the first, which is based
-on the base branch.
+on the trunk. A changeset's position comes from live native stack order, never
+from durable metadata.
+
+Once a prefix of the chain has merged, the **merged prefix** is the changesets
+already represented on trunk and the **open suffix** is every changeset still
+open, in native stack order.
 
 ### Inputs and preconditions
 
@@ -164,14 +178,34 @@ local, must not mutate the source branch, and must not become a truth source.
 
 #### Live chain validation
 
-Validation derives every invariant from the rehydrated chain and current git
-objects. It must prove that the first unmerged changeset descends from the
-current base or its immediate unmerged predecessor, every merged prefix position
-is represented on current base, and the reconstructed base-plus-suffix tree
-equals the active source commit. Every position must carry either the one-entry
-root lineage or a continuous prefix of the same ordered lineage. The first
-recovered suffix position and every later recovered position carry the complete
-active lineage.
+At every materialized or later phase, the exact current trunk must represent the
+merged prefix in order, and applying every open suffix layer in native stack
+order to that trunk must reproduce the active immutable source. Before any merge
+the merged prefix is empty. When the open suffix is empty, the invariant reduces
+to current trunk equaling the active source. The proof runs in a disposable
+local ref that starts at exact current remote trunk and is deleted on exit.
+
+Validation derives every invariant from the rehydrated chain, native topology,
+and current git objects. It must prove that the first open changeset descends
+from current trunk or its immediate open predecessor, every merged prefix
+position is represented on current trunk, and the reconstructed trunk-plus-
+suffix tree equals the active source commit. Every position must carry either
+the one-entry root lineage or a continuous prefix of the same ordered lineage.
+The first recovered suffix position and every later recovered position carry the
+complete active lineage.
+
+Any head, base, trunk, membership, or lineage change invalidates this proof.
+Re-establish it after every repair, recovery, native merge, and synchronization,
+and before returning candidates to lifecycle owners or claiming a terminal
+state.
+
+A changed trunk is not a new comparison base for the same source. Before
+accepting it, construct and verify a distinct immutable successor source: the
+exact new trunk plus the preserved intended effect of the prior active source,
+published at an exact ref and SHA on the selected remote and appended to the
+lineage. A successor source that exists only locally fails the proof. A
+conflict, missing authority, or unprovable transition blocks before any
+candidate rewrite.
 
 Every source ref is classified against its stamped exact commit. An unchanged
 ref is clean. Every native v3 lineage is immutable publication provenance,
@@ -181,21 +215,25 @@ from the stamp, and a missing ref is a `source_lineage_ref_missing` error. The
 `source_advanced` warning remains valid only for a normalized one-entry legacy
 v1/v2 ordinary root that has no durable remote-aware lineage. A legacy ref whose
 history does not contain its stamped commit is a `source_history_mismatch`
-error. Legitimate downstream rebase propagation therefore validates cleanly:
-validation compares live changeset ancestry and trees without requiring a native
-source ref to move.
+error. A legitimate native suffix rebase therefore validates cleanly: validation
+compares live changeset ancestry and trees without requiring a native source ref
+to move.
 
-### Plain git and GitHub stack shape
+### Native stack shape
 
-Every materialized and published chain must remain ordinary git and GitHub:
+Every materialized and published chain is ordinary git registered as one native
+GitHub stack:
 
 - changeset branches are named `<root-source>-N`, where `N` is the stable
-  one-based sequence position;
-- changeset 1 is based on the base branch;
-- every later changeset branch is based on its predecessor branch;
-- every PR is based on its predecessor changeset branch, except the first PR,
-  which is based on the base branch;
-- no synthetic refs or tool-specific metadata stores are required; and
+  one-based materialization position;
+- `gh stack init --base <trunk> <branches...>` registers the branches in order,
+  and `gh stack view --json` must then agree with git about trunk, order, and
+  heads;
+- changeset 1 is based on the trunk, and every later changeset branch and PR is
+  based on its predecessor changeset branch;
+- no synthetic refs or `carve-changesets`-specific metadata stores are required;
+  the dependency's own stack state is operational state the skill reads only
+  through documented `gh stack` commands, never by parsing its files; and
 - native skill metadata is carried only by commit trailers. PR bodies remain
   human-readable prose; historical v1/v2 metadata blocks are read-only
   compatibility evidence, never the native write format.
@@ -204,14 +242,14 @@ Materialized changesets are append-only: they are not silently reordered or
 renumbered. PR titles may report `(N of M)`, with `M` updated when changesets
 are appended, but the stable position `N` does not change.
 
-Suffix recovery retains those branch names, PR identities, slugs, and stable
-positions. It may replace commits only on the exact owned unmerged suffix under
-an exact lease. It never creates a second position 1, rewrites a merged commit,
-or makes successor-source naming determine chain positions.
+Suffix recovery retains those branch names, PR identities, slugs, and stack
+positions. It may replace commits only on the exact owned open suffix, through a
+fenced native operation bound to each expected-old head. It never creates a
+second position 1, rewrites a merged commit, or makes successor-source naming
+determine chain positions.
 
-This stack shape must remain adoptable by external stacking tools such as
-Graphite or git-spice. `carve-changesets` does not depend on those tools and
-must not make their private state part of its operating contract.
+`carve-changesets` depends on no stacking tool other than `gh stack` and does
+not make any other tool's private state part of its operating contract.
 
 ### Truth-promotion state model
 
@@ -219,16 +257,21 @@ Truth moves forward through four phases:
 
 ```text
 proposed (plan file)
-  -> materialized (branch and commit trailers)
-  -> published (live remote branch and PR topology)
-  -> recovered (successor lineage on owned unmerged suffix)
-  -> merged (mainline)
+  -> materialized (branches, commit trailers, verified local gh stack)
+  -> published (native GitHub stack, remote refs, and PRs)
+  -> merged (GitHub merge state and mainline)
 ```
 
 Each promotion replaces weaker authority with stronger live evidence. A later
 phase may use earlier records for orientation, but must derive execution state
 from its own authoritative sources. Later phases never require an earlier,
 weaker record to exist and never let one override stronger state.
+
+`gh stack view --json` is topology evidence, not complete safety proof. It may
+refresh saved local stack state, so reading it is a bounded local mutation that
+needs explicit refresh authority; without that authority native topology is
+reported unavailable. Every phase cross-checks its trunk, order, heads, bases,
+and PRs against git, remote refs, commit trailers, and GitHub.
 
 #### Proposed
 
@@ -241,21 +284,22 @@ Proposed changesets exist only in `.carve-changesets/plan.json`.
 - Must not write: git branches, commits, refs, remotes, PRs, issue state, or
   merge state.
 
-The plan file is an ephemeral authoring document. It is load-bearing only for
+The plan file is an ephemeral authoring document. It is authoritative only for
 proposals that have not been materialized. Losing it loses those proposals and
 nothing stronger.
 
 #### Materialized
 
 A changeset becomes materialized only when a local branch exists at a validated
-commit whose trailers identify its semantic slug and source lineage. Its
-position comes from the live branch chain, not durable positional metadata.
+commit whose trailers identify its semantic slug and source lineage, and the
+local native stack lists that branch at the position git ancestry shows. Its
+position comes from live native stack order, not durable positional metadata.
 
-- May read: live git refs, commit ancestry, commit trailers, source and base
-  trees, approved validation results, and plan entries for proposals not yet
-  materialized.
-- Must write: the changeset branch, its commits and required trailers, and local
-  validation evidence.
+- May read: live git refs, commit ancestry, commit trailers, `gh stack view`
+  output, source and base trees, approved validation results, and plan entries
+  for proposals not yet materialized.
+- Must write: the changeset branch, its commits and required trailers, the
+  native local stack registration, and local validation evidence.
 - Must not depend on: the plan entry for any already-materialized changeset.
 
 Once materialized and validated, a changeset cannot be retroactively edited,
@@ -269,19 +313,23 @@ requires an explicit new git commit and renewed validation.
 body content required below; read it before `push-chain` opens or updates any
 changeset PR. Native chain metadata does not belong in the body.
 
-A changeset becomes published only when its branch is pushed and an open PR
-represents its exact current commit and intended predecessor base.
+A changeset becomes published only when its branch is pushed, an open PR
+represents its exact current commit and intended predecessor base, and the
+native GitHub stack lists that PR at its position.
 
-- May read: live remote branches, git ancestry, commit trailers, PR head and
-  base identities, reviews, checks, and mergeability. Historical v1/v2 PR blocks
-  may be normalized as read-only compatibility evidence.
-- Must write: the pushed changeset branch and one PR with ordinary title and
-  human-readable body content, without a native machine metadata block.
+- May read: live remote branches, native GitHub stack membership, git ancestry,
+  commit trailers, PR head and base identities, reviews, checks, and
+  mergeability. Historical v1/v2 PR blocks may be normalized as read-only
+  compatibility evidence.
+- Must write, only through fenced native push and submit: the pushed changeset
+  branch and one PR with ordinary title and human-readable body content, without
+  a native machine metadata block.
 - Must not depend on: `.carve-changesets/plan.json` or any cached local chain
   record.
 
 Deleting `.carve-changesets/` after publication must not prevent the chain from
-being reconstructed, reviewed, merged, or propagated from git and GitHub.
+being reconstructed, reviewed, repaired, or merged from git, the native stack,
+and GitHub.
 
 #### Merged
 
@@ -292,8 +340,9 @@ branch.
 - May read: live GitHub PR state, remote branch and base refs, merge commits or
   patch-equivalent mainline trees, and commit trailers. Historical v1/v2 PR
   blocks may remain additional read-only evidence.
-- Must write: only the authorized GitHub merge and authorized downstream chain
-  propagation needed to preserve the stack after that merge.
+- Must write, only through fenced native merge and synchronization: the
+  authorized merge and the open-suffix rebase and retargeting needed to preserve
+  the stack after that merge.
 - Must not depend on: the plan file, cached head SHAs, deleted local branches,
   or stale PR snapshots.
 
@@ -302,7 +351,8 @@ edit cannot revoke or redefine a merged changeset.
 
 #### Recovered suffix
 
-A published suffix is recovered only when a distinct immutable successor source
+Recovery is a transition within published truth, not a separate phase. A
+published suffix is recovered only when a distinct immutable successor source
 contains all accepted corrections and live evidence proves that the preceding
 prefix is already represented on current base.
 
@@ -310,7 +360,7 @@ prefix is already represented on current base.
   PR heads and bases, immutable GitHub head-force-push before/after commit OIDs,
   remote branch heads, and merged PR evidence. Historical v1/v2 PR blocks may be
   normalized as read-only compatibility evidence.
-- Must write: new suffix commits carrying continuous lineage, exact-lease
+- Must write: new suffix commits carrying continuous lineage, fenced native
   updates to exclusively owned suffix branches, human-readable PR bodies, and
   freshly rebuilt candidate-bound evidence.
 - Must preserve: merged prefix commits and PRs, root source identity, live
@@ -342,8 +392,9 @@ Native `carve-changesets` metadata outside the ephemeral plan file is carried
 only by commit trailers.
 
 - Commit trailers identify materialized changesets in local and remote git.
-- Live branch ancestry and PR head/base relationships establish current chain
-  topology and publication state.
+- Native stack membership and order, cross-checked with live branch ancestry and
+  PR head/base relationships, establish current chain topology and publication
+  state.
 - Mainline representation and merged PR state establish merged truth.
 - Historical v1/v2 PR blocks remain readable compatibility evidence and are
   never created or rewritten merely to convert them to the native form.
@@ -387,20 +438,89 @@ Every lineage identity must be unique, and a remote/branch pair must not recur
 with a different SHA. Every stamped source must exist at that exact SHA on its
 named remote before publication. Missing, duplicate, repeated-branch,
 discontinuous, unverifiable, or conflicting lineage fails closed. Version 3 has
-no durable predecessor, index, stack number, base, or PR-body metadata field:
-those positional relationships come only from live branch ancestry and PR
-head/base topology.
+no durable predecessor, index, position, stack number, trunk, base, or PR-body
+metadata field: those relationships come only from native stack order, live
+branch ancestry, and PR head/base topology.
 
 Versions 1 and 2 are normalized in memory for read-only compatibility. Their
 original commit messages and PR bodies remain untouched unless an independently
 authorized behavior change requires a new commit; compatibility alone never
 rewrites them into version 3.
 
+### Native stack engine
+
+`gh stack` is the sole stack engine. Every native operation runs through the
+skill's single CLI, which builds exact `gh stack` argv; no other module invokes
+`gh stack`, and the skill invokes other `gh` commands only for read-only GitHub
+evidence.
+
+#### Capability profile
+
+A capability is granted by a repository-tested profile that matches the
+installed extension's version and command help, never inferred from a command
+name. Each operation requires its complete capability set before any effect:
+
+- local materialization and adoption require local `gh stack init` and
+  `gh stack view --json`;
+- publication requires a fenced push and, to open or update PRs, a fenced submit
+  that preserves every explicit per-layer PR title and body;
+- repair requires the local no-trunk rebase, a fenced push, and a fenced
+  synchronization;
+- recovery requires everything repair requires plus a phased trunk refresh that
+  can stop after reading a new trunk and before rewriting any candidate;
+- a direct merge requires a fenced merge of the exact prefix and every
+  automatically affected suffix resource, plus fenced synchronization when the
+  manifest enables it; and
+- a queued merge requires a fenced merge plus a fence held from admission
+  through merge.
+
+A fenced operation accepts the operation's expected-old manifest and rejects
+atomically, before any effect, when any ref, PR, trunk, membership, or queue
+field it binds has changed. A preliminary read followed by an unfenced request
+is not a fence, and post-command readback cannot substitute for one because it
+observes an unauthorized write only after it happened.
+
+The reviewed public-preview profile grants only local initialization, the JSON
+view, and the local no-trunk rebase. Under it, every remote operation returns
+`blocked` before any effect, and `chain_ready` is the furthest reachable
+boundary. A missing or incompatible capability blocks; it never downloads a
+substitute tool and never revives the retired custom stack manager.
+
+#### Operation manifests
+
+Every operation with remote effects has two steps. Preview prints a manifest of
+the exact repository, remote, trunk, ordered branches, expected-old and proposed
+heads, PR identities or expected absence, PR states, lineage refs, enabled
+phases, and every direct and automatic effect. Preview never invokes the
+mutating `gh stack` command.
+
+Execute requires the exact approved manifest, `--execute`, and the operation's
+acknowledgement. It checks the acknowledgement and the profile first, so a
+missing capability blocks before any refresh. It then re-derives the manifest
+from fresh state, refuses when the two differ, invokes the exact command, and
+reads back every declared target as changed as expected, unchanged, or changed
+unexpectedly. An exit code alone never proves an effect. A partial or
+conflicting result names the advanced and rejected targets and stops the
+workflow as `blocked`; a retry starts from a fresh manifest and never replays a
+stale one.
+
+#### Interruption and divergence
+
+In unattended execution, a prompt requirement, a native rebase conflict, a held
+stack lock, local and remote divergence, or an interrupted native modify returns
+`blocked`. The dependency's recovery state is preserved, never discarded, and
+the result names its documented continuation or abort command. A merged queued
+PR blocks the next admission until synchronization and fresh exact-head gates
+complete.
+
 ### Authority matrix
 
-Authority is explicit and must be resolved before mutation. Words such as
-"prepare," "split," "carve," "finish," or "complete" do not grant publish or
-merge authority.
+Authority is explicit, operation-scoped authority, and must be resolved before
+mutation. Each level below names which operations may run; each operation also
+needs its own acknowledgement of the exact manifest it executes, and that
+authority covers only the effects the manifest lists, including effects
+`gh stack` performs automatically. Words such as "prepare," "split," "carve,"
+"finish," or "complete" do not grant publish or merge authority.
 
 #### Decompose-only
 
@@ -408,29 +528,36 @@ Permits:
 
 - writing `.carve-changesets/plan.json`;
 - creating local changeset branches and commits;
-- adding the required commit trailers; and
+- adding the required commit trailers;
+- the bounded local stack-state effects of native materialization or adoption:
+  rerere configuration, `gh stack init`, and checkout; and
 - running only validation commands separately approved for execution.
 
 Forbids all remote writes, including branch pushes, PR creation or edits,
-reviews, merges, issue changes, and propagation pushes.
+reviews, merges, issue changes, and stack synchronization.
+
+Reading native topology through `gh stack view --json` refreshes saved local
+stack state, so it needs its own bounded refresh grant at every level.
 
 #### Publish
 
 Includes decompose-only authority and additionally permits:
 
-- pushing changeset branches;
-- opening one correctly based PR per changeset; and
-- updating changeset PR titles and human-readable bodies to keep the published
-  chain accurate.
+- the native push of the exact changeset branches;
+- the native submit that opens one correctly based PR per changeset, as a draft
+  unless a separate ready-for-review grant covers that transition; and
+- updating changeset PR titles and human-readable bodies through that submit to
+  keep the published chain accurate.
 
-Publish authority does not permit merging, force-pushing any branch, changing
-the source or base branch, or speaking in review threads unless separately
-authorized.
+Publish authority does not permit merging, rewriting any published branch,
+changing the source or base branch, or speaking in review threads unless
+separately authorized.
 
 After publication, it permits delegating each exact changeset PR to `babysit-pr`
-with the `ready_to_merge` completion policy. Existing changeset candidate
-mutation and push authority may be passed through, but merge authority must be
-withheld and reply or thread-resolution authority remains separate.
+with the `ready_to_merge` completion policy. Candidate head changes, stack
+mutation, and merge authority are withheld, because a head-changing fix returns
+through a `stack_fix_handback`; reply or thread-resolution authority remains
+separate.
 
 #### Merge-and-propagate
 
@@ -438,27 +565,29 @@ Includes publish authority and additionally permits:
 
 - delegating each PR lifecycle to `babysit-pr` with `merge_when_ready` and
   passing through explicit merge authority without expansion;
-- merging a changeset PR only after every applicable gate passes;
-- updating downstream PR bases after an upstream merge; and
-- force-pushing with `--force-with-lease` only to downstream changeset branches
-  whose exact live identity and exclusive ownership have been verified.
+- a native direct merge of one exact contiguous prefix, or a native queue
+  admission of one exact bottom PR, only after every applicable gate passes;
+- native synchronization after a merge; and
+- native repair of an exactly owned open suffix: a no-trunk rebase of that
+  suffix followed by a fenced push and synchronization.
 
-Merge-and-propagate authority never permits force-pushing the base branch, the
-source branch, an upstream merged branch, or a branch not owned by the current
-chain. It does not imply issue mutation, deployment, production mutation, or
-destructive data operations.
+The grant covers the complete affected set its manifest lists: the merged prefix
+plus every suffix branch and PR the native merge may rebase or retarget.
+Merge-and-propagate authority never permits rewriting the base branch, a source,
+a merged layer, or a branch not owned by the current chain. It does not imply
+issue mutation, deployment, production mutation, or destructive data operations.
 
 Recovering a published suffix additionally requires explicit suffix-recovery
 acknowledgement. Under that acknowledgement, merge-and-propagate authority
-permits replacing only the exact owned unmerged suffix through
-`--force-with-lease`, updating its existing PR prose when needed, and rebuilding
-the stack onto current base. It never permits changing a root or successor
-source, rewriting a merged position, renumbering a materialized changeset,
-replacing an unowned or forked PR, or treating recovery as merge authority.
+permits replacing only the exact owned open suffix through the fenced native
+operation, updating its existing PR prose when needed, and rebuilding the stack
+onto current trunk. It never permits changing a root or successor source,
+rewriting a merged position, renumbering a materialized changeset, replacing an
+unowned or forked PR, or treating recovery as merge authority.
 
 The base branch must never be force-pushed under any authority.
 
-### Suite seams
+### Suite boundaries
 
 The per-changeset review-fix-loop invocation is defined in
 [review-fix-loop-handoff.md](review-fix-loop-handoff.md). The PR-lifecycle
@@ -471,9 +600,14 @@ protocol are defined in [suite-handoffs.md](suite-handoffs.md).
 - plan authoring and truth promotion;
 - chain branch creation and ordering;
 - native commit-trailer stamping and human-readable PR authoring;
-- whole-chain equivalence verification; and
-- downstream base updates and branch propagation after an upstream merge; and
-- successor-source lineage and corrected unmerged-suffix recovery.
+- capability, authority, and manifest checks before every native operation, and
+  readback after it;
+- live equivalence verification;
+- placing an accepted fix in the layer that owns it; and
+- successor-source lineage and corrected open-suffix recovery.
+
+`gh stack` and GitHub own stack mechanics: native membership and order,
+cascading rebase, push, PR creation and retargeting, synchronization, and merge.
 
 `review-fix-loop` is the repository-owned per-changeset review-and-fix
 mechanism. Each invocation receives a raw candidate-bound change contract for
@@ -491,15 +625,18 @@ ticket-scoped fixes, post-fix repository review (itself delegated to
 `review-fix-loop` under `update_pr`), base drift, mergeability, and optional
 merge under passed-through authority. `carve-changesets` must not run a
 competing watcher or feedback loop during that delegation. After a verified
-merge result returns, `carve-changesets` resumes ownership for chain rehydration
-and downstream propagation. When a ticket-scoped fix changes the head after an
-earlier prefix merged and breaks root-source equivalence, `babysit-pr` instead
-returns the exact corrected candidate through the recovery handback.
-`carve-changesets` then exclusively owns successor creation or verification,
-suffix recovery, whole-chain equivalence, and fresh review before re-delegation.
+merge result returns, `carve-changesets` resumes ownership for native
+synchronization, rehydration, and live equivalence. `babysit-pr` never rebases
+or pushes another layer: when a fix would change a layer's head inside a stack,
+it returns a `stack_fix_handback` naming the exact PR, head, invalidated open
+suffix, invalidated evidence, authority still required, and resume command, as
+defined in [suite-handoffs.md](suite-handoffs.md#stack-fix-handback).
+`carve-changesets` then exclusively owns fix placement, native repair, any
+successor source and suffix recovery, live equivalence, and fresh review before
+re-delegation.
 
-Neither delegated skill owns decomposition decisions, plan mutation, whole-chain
-equivalence, or propagation mechanics. Authority passed to either skill must not
+Neither delegated skill owns decomposition decisions, plan mutation, live
+equivalence, or stack mechanics. Authority passed to either skill must not
 exceed the active `carve-changesets` authority level.
 
 ### Validation and safety
@@ -512,9 +649,10 @@ because it was discovered.
 
 Every mutation must support dry-run behavior unless the operation is inherently
 read-only. Mutation targets must be resolved to exact repositories, refs,
-commits, PRs, and worktrees before execution. Remote updates must use explicit
-refspecs. Permitted downstream force pushes must use `--force-with-lease`
-against a verified expected remote head.
+commits, PRs, and worktrees before execution, never inferred from the
+checked-out branch alone. Every remote write goes through a fenced native
+operation bound to its verified expected-old state; no direct `git push`,
+`gh pr create`, `gh pr edit`, `gh pr merge`, or `gh stack link` write remains.
 
 Destructive git commands are forbidden, including `git reset --hard` and any
 operation that discards uncommitted or untracked work. The implementation must
@@ -554,10 +692,17 @@ Requires:
 - exact root, active source, lineage, and base commit identities;
 - every planned changeset materialized as a local `<source>-N` branch;
 - required commit trailers and verified predecessor ancestry for every branch;
-- approved per-changeset validation and repository-owned review evidence;
-- whole-chain equivalence evidence against the active immutable source; and
+- a local native stack whose `gh stack view --json` readback agrees with git
+  about trunk, order, and heads;
+- approved per-changeset validation bound to each exact head, and a current
+  clean repository-owned review result for every changeset;
+- live equivalence: current trunk plus every open layer reproduces the active
+  immutable source; and
 - no published branch or PR created by the invocation unless it pre-existed and
   is reported without mutation.
+
+Materialization alone never earns `chain_ready`; the first stale or missing gate
+returns `blocked` naming it.
 
 #### `prs_open`
 
@@ -570,6 +715,7 @@ Requires:
 - whole-chain equivalence evidence against the active immutable source;
 - exact remote head and predecessor base identity for every changeset PR;
 - one open PR per changeset whose live topology matches its commit identity;
+- one native GitHub stack whose membership and order match the chain;
 - every applicable non-merge gate required at the requested boundary; and
 - merge explicitly withheld or not authorized.
 
@@ -579,11 +725,10 @@ An open PR alone is insufficient evidence for `prs_open`.
 
 Requires:
 
-- every changeset PR verified merged in sequence;
+- every changeset PR in the chain verified merged in sequence;
 - each merged result verified on the live base branch;
-- every downstream base update and propagation verified against live git and
-  GitHub state;
-- final whole-chain tree and behavioral equivalence with the active immutable
+- an empty open suffix and completed native synchronization;
+- current trunk equivalent, in tree and behavior, to the active immutable
   source;
 - exact root and successor-source identities and continuous lineage;
 - required validation passing on the resulting base; and
@@ -597,6 +742,8 @@ Requires:
 - one concrete condition that prevents safe progress;
 - the exact phase, source, base, changeset, branch, PR, and candidate identities
   reached when applicable;
+- the evidence read, any missing `gh stack` capability, and the authority still
+  required;
 - preserved partial artifacts and the last trustworthy validation or review
   evidence; and
 - one specific action or decision needed to resume.
@@ -613,11 +760,13 @@ Return `blocked` without widening scope when:
 - a proposed boundary cannot remain independently understandable or mergeable;
 - required database, equivalence, validation, or review evidence is missing;
 - live git or GitHub state conflicts with weaker plan or metadata records;
-- mutation, publish, merge, propagation, communication, or cleanup authority is
-  missing;
+- mutation, publish, merge, repair, recovery, communication, or cleanup
+  authority is missing;
 - a branch or PR is owned by another active context;
-- safe propagation would require rewriting the base, source, or an unowned
-  branch;
+- safe repair or synchronization would require rewriting the base, a source, a
+  merged layer, or an unowned branch;
+- the installed `gh stack` lacks the capability an operation needs, or a native
+  operation is interrupted, locked, or diverged;
 - suffix recovery would require rewriting a merged position, mutating a source,
   renumbering a materialized position, accepting discontinuous lineage, or
   updating an unexpectedly advanced suffix branch;
@@ -628,14 +777,20 @@ Return `blocked` without widening scope when:
 ### Compatibility
 
 Existing v1/v2 chains remain readable historical input for native adoption and
-require no metadata-only migration. Adoption requires exact live commit and PR
-evidence to agree, a represented merged prefix, and unambiguous same-repository
-ownership of every suffix branch and PR. The implementation normalizes their
-semantic slug, source lineage, recovery provenance, and legacy position in
-memory, then derives post-adoption topology from the live native stack. It does
-not amend an unchanged head merely to replace v1/v2 metadata; a later head that
+require no metadata-only migration. An unregistered legacy chain must be adopted
+with `adopt` before any further publication, repair, or merge. Adoption requires
+a clean worktree, a fresh trunk ref, exact live commit and PR evidence that
+agree, a represented merged prefix with trunk ancestry, live remote heads, and
+unambiguous same-repository ownership of every suffix branch and PR. It
+normalizes their semantic slug, source lineage, recovery provenance, and legacy
+position in memory, proves the chain against the active source, then runs
+`gh stack init` over the unchanged open layers. Post-adoption topology comes
+from the live native stack. Adoption never amends an unchanged head merely to
+replace v1/v2 metadata and never invokes `gh stack link`; a later head that
 changes for an independently required semantic or recovery reason is stamped in
-the native v3 format.
+the native v3 format. A legacy chain with open PRs returns `blocked` before any
+effect until a tested profile provides the fenced native submit that would
+register those PRs.
 
 No backwards compatibility is provided for cached predecessor-skill chain
 snapshots, old plan files, metadata predating v1, or predecessor-skill chain
@@ -652,8 +807,10 @@ for adoption or recovery.
 - mutate or rewrite any root or successor source;
 - optimize for the fewest possible changesets;
 - support non-git version-control systems or PR hosts other than GitHub;
-- replace a general-purpose stacked-PR tool;
-- depend on Graphite, git-spice, or another stacking tool;
+- replace a general-purpose stacked-PR tool or reimplement `gh stack` mechanics;
+- replace semantic decomposition with `gh stack modify`;
+- widen remote capability beyond what a repository-tested profile grants;
+- depend on Graphite, git-spice, or any stacking tool other than `gh stack`;
 - migrate legacy predecessor-skill artifacts;
 - own generic post-publication PR lifecycle mechanics; or
 - weaken repository validation, review, rollout, or merge policy.

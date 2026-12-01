@@ -5,17 +5,24 @@ description: 'Use when a large but coherent review-ready branch must be recompos
 
 # Carve Changesets
 
-Turn one existing review-ready source branch into a plain-git, plain-GitHub
-changeset chain. Preserve every immutable source identity, keep each
-intermediate result safe and reviewable, and prove that the fully merged chain
-is equivalent to the active intended result. When an accepted post-publication
-fix changes an unmerged suffix after a prefix has merged, recover that suffix
-onto a distinct immutable successor source without rewriting the prefix.
+Turn one existing review-ready source branch into an ordered stack of
+independently reviewable changesets. This skill decides where the work divides:
+it finds the reviewable boundaries, keeps indivisible work together, builds safe
+intermediate states, materializes the layers, and proves that the complete stack
+reproduces the active immutable source.
 
-This skill owns decomposition, truth promotion, chain mechanics, whole-chain
-equivalence, and downstream propagation. It delegates each changeset's review
-and fix loop to `review-fix-loop` and a published PR's lifecycle to `babysit-pr`
-without copying either skill's workflow.
+`gh stack` is the sole stack engine. GitHub's native stacked pull requests and
+the `gh stack` extension own stack topology, publication, cascading rebase,
+synchronization, retargeting, and merge mechanics. This skill wraps exact
+`gh stack` argv behind its own CLI, checks capability and authority before each
+operation, and reads back every effect. No custom push, pull-request,
+propagation, recovery, or merge path remains, and an unavailable native
+capability returns `blocked` rather than reviving one.
+
+This skill owns decomposition, truth promotion, source lineage, live
+equivalence, and fix placement inside the stack. It delegates each changeset's
+review and fix loop to `review-fix-loop` and a published PR's lifecycle to
+`babysit-pr` without copying either skill's workflow.
 
 ## Load the references
 
@@ -38,7 +45,8 @@ without copying either skill's workflow.
   reviewing a changeset. It requires validating every `review-fix-loop` terminal
   result against its own bundled contract and schemas before consuming it.
 - Read [the suite handoffs](references/suite-handoffs.md) before publishing PRs,
-  delegating a PR lifecycle, or recovering a successor suffix.
+  delegating a PR lifecycle, consuming a `stack_fix_handback`, or recovering a
+  successor suffix.
 - Always read [the compaction ledger](references/ledger.md) before the first
   changeset action of a session and again before resuming, so a session resumed
   after a compaction recovers prior changeset outcomes from the ledger and live
@@ -55,8 +63,10 @@ Require a runtime that can:
 - resolve exact git refs, inspect ancestry and trees, and create isolated local
   branches or worktrees without mutating the source branch;
 - run Python 3 and separately approved repository validation commands;
+- run a `gh stack` extension whose version and command help match a
+  repository-tested profile, from local materialization onward;
 - reach GitHub over the network and use an authenticated `gh` session whenever
-  publication, live PR state, review, merge, or propagation is in scope;
+  live PR state, publication, review, merge, or recovery is in scope;
 - load repository-owned `review-fix-loop` for required per-changeset review and
   fix; its own dependency gate covers `review-code-change` and its lenses, so
   this skill does not separately require it;
@@ -65,16 +75,29 @@ Require a runtime that can:
 - read current checks, reviews, comments, reactions, and resolved-thread state
   before a readiness or merge claim.
 
-Return `blocked` before the affected mutation when a required capability is
-missing. Do not download a substitute workflow, bypass review, publish a PR that
-has no lifecycle owner, or treat partial GitHub data as clean.
+Check each capability at the operation that first needs it. Proposal needs only
+git and Python. Materialization needs the tested profile's local `gh stack init`
+and `gh stack view --json`. Every remote operation needs the fenced native
+capability for its own phases: a push, submit, sync, or merge that accepts the
+operation's expected-old manifest and rejects before any effect when that
+manifest no longer holds. Never infer a capability from a command name; the
+profile decides.
+
+The reviewed public-preview profile grants only local initialization, the JSON
+view, and the local no-trunk rebase. Under it, every remote operation previews
+its manifest and then returns `blocked` before any effect, so `chain_ready` is
+the furthest boundary this skill can reach today. Return `blocked` before the
+affected mutation when a required capability is missing. Do not download a
+substitute workflow, bypass review, publish a PR that has no lifecycle owner, or
+treat partial GitHub data as clean.
 
 ## Resolve the operating contract
 
 Before mutation, discover or receive and verify:
 
-- repository identity, current checkout, worktree state, and applicable
-  repository instructions;
+- repository identity, the selected remote (`origin` unless `--remote` names
+  another), current checkout, worktree state, and applicable repository
+  instructions;
 - exact root source, any successor-source lineage, and base branches and SHAs,
   their merge bases, source freshness, and the complete active candidate diff;
 - the immutable source outcome and the behavior, schema, constraints, public
@@ -86,8 +109,8 @@ Before mutation, discover or receive and verify:
   requirements from the normative contract;
 - the requested terminal boundary: proposal only, local chain, published PRs, or
   fully merged chain; and
-- authority for local decomposition, validation execution, publication,
-  candidate repair, review communication, merge, propagation, and cleanup.
+- authority for local decomposition, validation execution, publication, stack
+  repair, suffix recovery, review communication, merge, and cleanup.
 
 Review communication runs on
 [the consumption disciplines](references/review-suite/consumption-disciplines.md):
@@ -104,25 +127,36 @@ override and confirmation are both present.
 
 ### Authority levels
 
+Authority is operation-scoped authority: each level names which operations may
+run, and each operation additionally needs its own explicit acknowledgement for
+the exact manifest it executes. A level never grants an effect that the
+operation's manifest does not list.
+
 - **Decompose-only** permits the ephemeral plan, local changeset branches and
-  commits, required trailers, and separately approved validation. It forbids
-  every remote write.
-- **Publish** additionally permits pushing exact changeset branches, opening or
-  updating their correctly based PRs, and delegating each PR to `babysit-pr`
-  with `ready_to_merge`. Merge and force-push authority remain withheld.
-- **Merge-and-propagate** additionally permits `merge_when_ready`, sequential
-  changeset merges after all gates pass, and exact-lease downstream propagation.
-  It never permits force-pushing the base, source, merged upstream, or an
+  commits, required trailers, separately approved validation, and the bounded
+  local stack-state effects of materialization (`--ack-local-stack-state`). It
+  forbids every remote write.
+- **Publish** additionally permits the native push and submit operations for the
+  exact changeset branches (`--ack-push`, `--ack-submit`), opening those PRs as
+  drafts, and delegating each PR to `babysit-pr` with `ready_to_merge`. Moving a
+  draft to ready needs the separate `--ack-ready-for-review` grant. Merge
+  authority remains withheld.
+- **Merge-and-propagate** additionally permits `merge_when_ready`, the native
+  repair of an open suffix after a merged PR (`--ack-repair`), and a native
+  exact-prefix or queued merge (`--ack-direct-merge` or `--ack-queue-merge`).
+  Its authority covers the complete affected set the manifest lists: the merged
+  prefix plus every suffix branch and PR the native merge may rebase or
+  retarget. It never permits rewriting the base, a source, a merged layer, or an
   unowned branch.
 
 Suffix recovery is a separate acknowledgement within merge-and-propagate
-authority. It permits `recover-suffix` to restamp and exact-lease update only an
-owned, unmerged suffix onto a verified successor source. It does not permit
-changing the root source, a merged position, the established live topology
-order, or another owner's branch.
+authority (`--ack-suffix-recovery`). It permits `recover-suffix` to move only an
+owned, unmerged suffix onto a verified successor source through the fenced
+native operation. It does not permit changing the root source, a merged layer,
+the live stack order, or another owner's branch.
 
 Pass authority to delegated skills without expansion. Reply and thread
-resolution authority remain separate from branch mutation and merge authority.
+resolution authority remain separate from stack mutation and merge authority.
 
 ## Execute the phase workflow
 
@@ -147,11 +181,19 @@ boundary.
 
 ### 2. Materialize and prove equivalence
 
-Use `create-chain` to create append-only `<source>-N` branches and stamped
-commits. Run `validate-chain` with approved validation, `compare` for the
-reconstructed tree, and the applicable `squash-check` or `db-compare` evidence.
-Use `status --local-only` to inspect passive local evidence without GitHub. It
-does not reconstruct authoritative native topology.
+Use `create-chain --ack-local-stack-state` to create append-only `<source>-N`
+branches and commits stamped with v3 trailers. It then registers them with
+`gh stack init --base <base> <branches...>`, reads `gh stack view --json`, and
+cross-checks trunk, order, heads, and git ancestry; any disagreement blocks. Run
+`validate-chain` with approved validation, `compare` for the reconstructed tree,
+and the applicable `squash-check` or `db-compare` evidence. Use
+`status --local-only` to inspect passive local evidence without GitHub. It does
+not reconstruct authoritative native topology.
+
+Prove live equivalence before claiming `chain_ready`: starting from the exact
+current trunk, applying every open suffix layer in native stack order must
+reproduce the active immutable source. Before any merge the merged prefix is
+empty, so the whole stack must reproduce the source.
 
 Before constructing changeset *i*'s invocation, check
 [the compaction ledger's recovery rule](references/ledger.md#recovery-rule) for
@@ -184,60 +226,116 @@ its exact head and stacked base, and the full chain satisfies the contract.
 
 ### 3. Publish
 
-Require publish authority before any remote mutation. `push-chain` and
-`pr-create` are dry-run by default; use their execution flag only after
-reverifying the exact remote, branches, heads, predecessor bases, metadata, and
-exclusive ownership. Use `status` to reconstruct published truth from live git
-and GitHub rather than a local cache. Authoritative native reconciliation
-requires explicit bounded local-refresh authority and
-`status --allow-stack-state-refresh`; plain `status` is side-effect-free passive
-evidence with native topology unavailable, and `--local-only` cannot be combined
-with the refresh flag.
+Require publish authority before any remote mutation. Before initial
+publication, verify that every entry in the source lineage exists at its stamped
+SHA on the selected remote; a source branch is never pushed implicitly, and a
+missing remote source blocks with the prerequisite named.
+
+`push-chain` and `pr-create` print an operation manifest by default: the exact
+remote, trunk, ordered branches, expected-old and proposed heads, PR identities
+or expected absence, draft or ready state, lineage refs, and the human-readable
+title and body for every layer. Executing a manifest needs `--execute`, the
+exact approved manifest, and the operation's acknowledgement, and it re-derives
+the manifest from fresh state before invoking `gh stack push` or
+`gh stack submit`. Under a profile without fenced push or submit, execution
+returns `blocked` before any effect. Use `status --allow-stack-state-refresh` to
+reconstruct published truth from native topology, live git, and GitHub rather
+than a local cache; plain `status` is side-effect-free passive evidence with
+native topology unavailable, and `--local-only` cannot be combined with the
+refresh flag.
 
 Delegate each exact PR to `babysit-pr` using the policy and evidence in the
-suite handoff reference. While delegated, do not run a competing CI, feedback,
-review, or mutation loop. Record one ledger entry per changeset
-(`action: publish`) once its `babysit-pr` result is known, translating that
-result into this skill's own vocabulary rather than babysit-pr's: record
-`terminal_result: prs_open` for a `ready_to_merge` babysit-pr result (this phase
-always requests `ready_to_merge`, never `merge_when_ready`), or
-`terminal_result: blocked` for `blocked`/`closed`. Return `prs_open` only when
-every applicable non-merge gate at the requested boundary passes and merge is
-withheld.
+suite handoff reference, with stack mutation and merge authority withheld from
+it. While delegated, do not run a competing CI, feedback, review, or mutation
+loop. Record one ledger entry per changeset (`action: publish`) once its
+`babysit-pr` result is known, translating that result into this skill's own
+vocabulary rather than babysit-pr's: record `terminal_result: prs_open` for a
+`ready_to_merge` babysit-pr result (this phase always requests `ready_to_merge`,
+never `merge_when_ready`), or `terminal_result: blocked` for `blocked`/`closed`.
+Return `prs_open` only when every applicable non-merge gate at the requested
+boundary passes and merge is withheld.
 
-### 4. Merge and propagate
+### 4. Repair a stack after a head-changing fix
+
+When a PR fix would change a layer's head, `babysit-pr` does not rebase the
+stack itself. It returns a `stack_fix_handback` naming the reviewed PR and exact
+head, the invalidated open suffix, the evidence that suffix invalidates, the
+authority still required, and the resume command; the payload is defined in
+[the suite handoffs](references/suite-handoffs.md#stack-fix-handback).
+
+Accept a handback only after a fresh native and GitHub readback agrees with it.
+Then reclaim exclusive stack ownership, place the fix in the layer that owns it,
+and preview `repair`. The native repair runs
+`gh stack rebase --no-trunk --upstack <owning-layer>` followed by a fenced push
+and synchronization, so it never fetches or moves trunk. Under a profile without
+those fences it returns `blocked` before the local cascading rebase, because a
+rebased suffix that cannot be published safely is worse than none. After a
+completed repair, re-prove live equivalence, rebuild every invalidated
+validation, review, CI, and feedback result, and return each corrected PR to
+`babysit-pr`.
+
+### 5. Merge
 
 Require merge-and-propagate authority. When `babysit-pr` returns `merged`,
-independently verify the exact merged candidate on the live base, rehydrate the
-chain, use `repair` to rewrite only the downstream suffix through its fenced
-native manifest, then hand the next exact PR back to `babysit-pr`. Record one
-ledger entry per changeset (`action: merge`, `terminal_result: merged`, the
-merge SHA as `head_sha`) immediately after this independent verification — never
-before it, since the ledger must never claim a merge the live base does not yet
-show.
-
-When `babysit-pr` instead returns a ticket-scoped head-changing fix after an
-earlier prefix has merged, reclaim ownership only through the recovery handback
-in the suite reference. Create or receive a distinct immutable successor source
-containing the accepted result. Preview, then run `recover-suffix` with the
-explicit recovery acknowledgement. The command must verify the merged prefix on
-current base, preserve stable positions and PRs, restamp only the exact owned
-suffix with ordered lineage, and prove current base plus that suffix equals the
-successor source. Rebuild all candidate-bound validation, review, CI, and
-feedback evidence before returning the corrected exact PR to `babysit-pr`.
+independently verify the exact merged candidate on the live base, synchronize
+the native stack, verify the remaining open suffix's new heads and bases, and
+re-prove live equivalence before handing the next exact PR back to `babysit-pr`.
+Record one ledger entry per changeset (`action: merge`,
+`terminal_result: merged`, the merge SHA as `head_sha`) immediately after this
+independent verification — never before it, since the ledger must never claim a
+merge the live base does not yet show.
 
 Use `merge-propagate` only when the resolved workflow explicitly assigns the
-direct merge to this CLI and no delegated owner controls that PR. Both execution
-paths are dry-run by default and require the merge-and-propagate acknowledgement
-before mutation. Resume interrupted work from live git and GitHub state, not
-from the plan or a cache.
+merge to this CLI and no delegated owner controls that PR. A direct merge
+selects one exact contiguous prefix through its boundary PR. A queued merge
+admits only the current bottom PR, waits for it to merge, and rebuilds the
+rebased suffix's gates before admitting the next. Both previews list the
+complete affected set, and both executions block before any effect unless the
+profile can fence that set from request through merge. Resume interrupted work
+from live git, native, and GitHub state, not from the plan or a cache.
 
-Return `all_merged` only after every PR, propagation step, final equivalence
-check against the active source, required validation, and authorized cleanup has
-been verified.
+Return `all_merged` only after every chain PR is verified merged, the open
+suffix is empty, native synchronization is complete, current trunk equals the
+active source, required validation passes, and authorized cleanup is verified.
 
-Do not skip a propagation's own equivalence proof because an earlier one passed.
-Recognize the excuse and answer it with the rule that already applies:
+### 6. Recover onto a successor source
+
+An accepted fix after a prefix merge may change the intended final result.
+Create or receive a distinct immutable successor source containing the accepted
+result, and publish it at an exact ref and SHA on the selected remote before any
+recovery write; a local-only successor blocks. A changed trunk is handled the
+same way: a moved trunk is not a new comparison base for the old source but a
+reason to build and verify a successor source.
+
+Preview, then run `recover-suffix` with the explicit recovery acknowledgement.
+It verifies the merged prefix on current trunk, preserves merged layers and PR
+identities, stamps only the exact owned open suffix with the continued lineage,
+delegates the suffix mechanics to a phased trunk refresh, the native no-trunk
+rebase, and a fenced push and synchronization, and proves current trunk plus
+that suffix equals the successor source. Under a profile without those fences it
+returns `blocked` before any effect. Rebuild all candidate-bound evidence before
+returning the corrected exact PR to `babysit-pr`.
+
+### Adopt a legacy chain
+
+A chain created before the native cutover has v1 or v2 metadata and has no
+native stack. Run `adopt --ack-local-stack-state` before any further
+publication, repair, or merge. It proves ownership, ancestry, trailer and PR
+agreement, live remote heads, and source equivalence, then runs `gh stack init`
+over the unchanged open layers. It never rewrites a head to normalize metadata
+and never invokes `gh stack link`. A legacy chain with open PRs returns
+`blocked` until a tested profile provides fenced native submit.
+
+### Report interrupted native operations
+
+A native rebase conflict, a held stack lock, local and remote divergence, or an
+interrupted `gh stack modify` returns `blocked`. Preserve the dependency's own
+recovery state and report its documented continuation or abort command. Never
+parse `.git/gh-stack` or other dependency files to manufacture recovery.
+
+Do not skip the equivalence proof after a repair, synchronization, recovery, or
+merge because an earlier one passed. Recognize the excuse and answer it with the
+rule that already applies:
 
 | Rationalization                          | Why it still applies                                                                                                                                                                                                                                                                                |
 | ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -254,8 +352,9 @@ Recognize the excuse and answer it with the rule that already applies:
   bound terminal diagnostics without transforming comparison inputs.
 - Resolve every mutation target to an exact repository, ref, SHA, PR, and
   worktree immediately before acting.
-- Keep remote mutation dry-run by default and use explicit refspecs and exact
-  leases where the contract permits force-push.
+- Keep remote mutation dry-run by default. Rewrite a remote branch only through
+  a fenced native operation bound to its expected-old head, never through a
+  direct `git push` or `gh pr` write.
 - Preserve the exact root and successor-source identities and reconstruct their
   ordered lineage from native commit trailers. Normalize historical v1/v2 PR
   blocks only as read-only adoption evidence.
@@ -264,6 +363,9 @@ Recognize the excuse and answer it with the rule that already applies:
   state, never a source of truth in its own right.
 - Never reset away, overwrite, or delete user work, credentials, environment
   files, databases, or non-reproducible artifacts.
+- Treat `gh stack view --json` as topology evidence, not complete safety proof:
+  cross-check its trunk, order, heads, bases, and PRs against git, remote refs,
+  commit trailers, and GitHub before accepting them.
 - Rebuild candidate-bound validation, review, CI, and feedback evidence after a
   head change; retain evidence across base-only drift only with the documented
   proof.
@@ -285,8 +387,9 @@ Return `blocked` without widening scope when:
   unowned branch;
 - recovery lineage is missing, conflicting, repeated, discontinuous, mutable, or
   cannot be proved from live refs, PR topology, and commit trailers;
-- required authority, capability, infrastructure, or exclusive ownership is
-  absent; or
+- required authority, `gh stack` capability, infrastructure, or exclusive
+  ownership is absent;
+- a native operation is interrupted, locked, or diverged; or
 - a material product, data, architecture, migration, or rollout decision is
   unresolved.
 
@@ -301,22 +404,26 @@ source, complete lineage, base, chain, and PR candidates:
 - `plan_ready`: exact source/base identity, complete validated plan and proposed
   validation, with no materialized branch or remote mutation, and
   `lifecycle_observations: []` because no PR was published.
-- `chain_ready`: exact local branch heads, trailers, ancestry, per-changeset
-  validation and clean review, whole-chain equivalence, no new publication, and
-  `lifecycle_observations: []` because no PR was published.
-- `prs_open`: all `chain_ready` evidence plus exact remote heads, correctly
-  based open PRs, native commit identity, applicable non-merge gates, and merge
-  withheld. The required `lifecycle_observations` slot contains one
-  `lifecycle_observation` per published PR, each bound to its exact current PR
-  head and explicitly non-gating with `non_gating: true`.
-- `all_merged`: every exact PR verified merged on the base, propagation and
-  final equivalence with the active immutable source verified, required
-  validation passing, and cleanup complete or precisely limited. The required
-  `lifecycle_observations` slot contains one exact-current-head, non-gating
-  observation per published PR.
-- `blocked`: one concrete blocker, exact phase and identities reached, preserved
-  partial artifacts and last trustworthy evidence, and one action or decision
-  needed to resume. The required `lifecycle_observations` slot contains one
+- `chain_ready`: exact local branch heads, trailers, ancestry, native topology
+  readback that agrees with git, per-changeset validation and clean review, live
+  equivalence against the active source, no new publication, and
+  `lifecycle_observations: []` because no PR was published. Materialization
+  alone never earns it.
+- `prs_open`: all `chain_ready` evidence plus one verified native GitHub stack,
+  exact remote heads, correctly based open PRs, native commit identity,
+  applicable non-merge gates, and merge withheld. The required
+  `lifecycle_observations` slot contains one `lifecycle_observation` per
+  published PR, each bound to its exact current PR head and explicitly
+  non-gating with `non_gating: true`.
+- `all_merged`: every exact chain PR verified merged on the base, an empty open
+  suffix, native synchronization complete, current trunk equivalent to the
+  active immutable source, required validation passing, and cleanup complete or
+  precisely limited. The required `lifecycle_observations` slot contains one
+  exact-current-head, non-gating observation per published PR.
+- `blocked`: one concrete blocker, exact phase and identities reached, any
+  missing `gh stack` capability, the authority still required, preserved partial
+  artifacts and last trustworthy evidence, and one action or decision needed to
+  resume. The required `lifecycle_observations` slot contains one
   exact-current-head, non-gating observation per published PR when publication
   occurred, or exactly `lifecycle_observations: []` when no PR was published.
 
