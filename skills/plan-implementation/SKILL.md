@@ -508,7 +508,10 @@ is unconditional house doctrine and runs identically with or without any peer.
    exceptions.
 2. **Contradiction check.** Read `Scope` against `Non-goals` and each acceptance
    criterion against `Preserved behavior`. A criterion that requires changing
-   behavior the body promises to preserve is a contradiction, not a nuance.
+   behavior the body promises to preserve is a contradiction, not a nuance. A
+   post-merge proof of a setting that limits who can start what the merge
+   triggers, with no matching before-merge prerequisite under `Dependencies`, is
+   a contradiction too.
 3. **Scope check.** Confirm every criterion traces to the stated outcome. Remove
    what the requester did not ask for.
 4. **Ambiguity check.** For each criterion, ask what evidence would show it

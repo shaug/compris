@@ -4,7 +4,10 @@ summary: Chronological history of repository and skill changes.
 
 # Changelog
 
-## 2026-12-01 — Completed the merge-trigger cases' designs, restored scan 2, and recorded a passing after-stage run for #288
+## 2026-12-01 — Gave every planner eval case an approved design and kept the merge-trigger contradiction for #288
+
+- fix(plan-implementation): restore the merge-trigger contradiction in the final
+  scan
 
 - test(plan-implementation): record the final after-stage forward eval for #288
 
