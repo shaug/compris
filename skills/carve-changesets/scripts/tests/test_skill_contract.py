@@ -7,18 +7,23 @@ covered by the sibling modules in this directory.
 
 from __future__ import annotations
 
+import argparse
 import json
 import re
 import sys
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
+from unittest import mock
 
 SKILL_ROOT = Path(__file__).resolve().parents[2]
 SCRIPTS_DIR = SKILL_ROOT / "scripts"
 if str(SCRIPTS_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPTS_DIR))
 
+import cli  # noqa: E402
 from cli import build_parser  # noqa: E402
+from common import CommandError  # noqa: E402
 from rehydrate import (  # noqa: E402
     RehydrationError,
     parse_stack_fix_handback,
@@ -475,6 +480,55 @@ class NativeStackContractTests(unittest.TestCase):
             handoffs,
         )
         self.assertNotIn("recovery handback", handoffs)
+
+    def test_handback_consumption_claim_matches_the_code(self):
+        """The prose must say no command consumes a handback for exactly as
+        long as no production module parses one."""
+        production = [
+            path
+            for path in SCRIPTS_DIR.glob("*.py")
+            if path.name != "rehydrate.py"
+            and re.search(r"\b(parse|validate)_stack_fix_handback\(", path.read_text())
+        ]
+        claim = "no command consumes a handback yet"
+        for name, text in (
+            ("SKILL.md", self.skill_text),
+            ("suite-handoffs.md", self.handoffs_text),
+            ("cli.md", read("references/cli.md")),
+        ):
+            with self.subTest(document=name):
+                self.assertEqual(claim in plain(text), not production)
+
+    def test_repair_refuses_an_open_target_as_the_prose_says(self):
+        for name, text in (
+            ("SKILL.md", self.skill_text),
+            ("suite-handoffs.md", self.handoffs_text),
+            ("cli.md", read("references/cli.md")),
+        ):
+            with self.subTest(document=name):
+                self.assertRegex(
+                    plain(text),
+                    r"must name a verified merged pr|accepts only a verified merged pr",
+                )
+        args = argparse.Namespace(
+            allow_stack_state_refresh=True,
+            source="feature",
+            base="main",
+            remote="origin",
+            pr=102,
+            index=None,
+        )
+        open_pr = SimpleNamespace(number=102, state="OPEN")
+        with (
+            mock.patch.object(cli, "_rehydrate_live", return_value=(object(), ())),
+            mock.patch.object(cli, "_target", return_value=(object(), open_pr)),
+        ):
+            with self.assertRaisesRegex(CommandError, "not MERGED"):
+                cli._repair_manifest(args)
+
+    def test_strategy_is_described_only_where_it_is_read(self):
+        reference = plain(read("references/cli.md"))
+        self.assertIn("merge-propagate accepts the option but ignores it", reference)
 
 
 if __name__ == "__main__":

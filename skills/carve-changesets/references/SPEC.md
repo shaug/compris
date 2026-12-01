@@ -568,8 +568,8 @@ Includes publish authority and additionally permits:
 - a native direct merge of one exact contiguous prefix, or a native queue
   admission of one exact bottom PR, only after every applicable gate passes;
 - native synchronization after a merge; and
-- native repair of an exactly owned open suffix: a no-trunk rebase of that
-  suffix followed by a fenced push and synchronization.
+- native repair of the exactly owned open suffix above a verified merged PR: a
+  no-trunk rebase of that suffix followed by a fenced push and synchronization.
 
 The grant covers the complete affected set its manifest lists: the merged prefix
 plus every suffix branch and PR the native merge may rebase or retarget.
@@ -633,7 +633,10 @@ suffix, invalidated evidence, authority still required, and resume command, as
 defined in [suite-handoffs.md](suite-handoffs.md#stack-fix-handback).
 `carve-changesets` then exclusively owns fix placement, native repair, any
 successor source and suffix recovery, live equivalence, and fresh review before
-re-delegation.
+re-delegation. No command consumes a handback yet and `repair` accepts only a
+merged target, so a handback for an open layer currently ends in `blocked`.
+`babysit-pr`'s own contract does not yet define the handback; until it does, a
+head-changing fix reaches `carve-changesets` as a `babysit-pr` `blocked` result.
 
 Neither delegated skill owns decomposition decisions, plan mutation, live
 equivalence, or stack mechanics. Authority passed to either skill must not

@@ -140,7 +140,9 @@ prefix has merged.
 
 `babysit-pr` returns exactly this payload when an accepted fix would change a
 layer's head. It is a handback, not a terminal success, and it grants no
-authority of its own.
+authority of its own. `babysit-pr`'s own contract does not define the handback
+yet; until it does, a head-changing fix reaches `carve-changesets` as a
+`babysit-pr` `blocked` result, mapped below.
 
 ```json
 {
@@ -192,15 +194,17 @@ repair grant:
    when the predecessor merged.
 
 Any disagreement rejects the handback. After acceptance, reclaim exclusive stack
-ownership, place the fix in the layer that owns it, and run `repair`. The resume
-command names only the PR; add the chain's `--source` and `--base`, which
-`repair` also requires, plus the preview and execution flags in
-[the CLI reference](cli.md#repair-and-merge-walkthrough). Under the reviewed
-profile, `repair` returns `blocked` before the local cascading rebase. A
-completed repair invalidates every evidence identifier the handback named and
-every result bound to a changed head; rebuild them through a fresh
-`review-fix-loop` invocation per changed layer, re-prove live equivalence, and
-return each corrected PR to `babysit-pr` under the original bounded authority.
+ownership. No command consumes a handback yet, and `repair` accepts only a
+verified merged PR as its target: it rejects an open target before building a
+manifest. An accepted handback for an open layer therefore returns `blocked`,
+naming the missing open-layer native repair and the fenced push and
+synchronization it would need. The resume command also names only the PR, while
+`repair` requires `--source` too. Never rebase, push, or edit the layer by hand
+instead. Once an open-layer repair exists, a completed repair invalidates every
+evidence identifier the handback named and every result bound to a changed head;
+rebuild them through a fresh `review-fix-loop` invocation per changed layer,
+re-prove live equivalence, and return each corrected PR to `babysit-pr` under
+the original bounded authority.
 
 ## Successor-source recovery
 
@@ -251,7 +255,7 @@ progress.
 | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `ready_to_merge`     | Accept only for the exact open, mergeable candidate after every applicable non-merge gate passes. With publish authority, this contributes to `prs_open`; merge remains withheld.                                                                                                                                                                                                                                                    |
 | `merged`             | Independently verify the exact PR merged and its result is represented on the live base. Synchronize the native stack under merge-and-propagate authority, verify the open suffix's new heads and bases, re-prove live equivalence, then hand the next exact PR to `babysit-pr`. Claim `all_merged` only after the final PR, empty suffix, synchronization, equivalence, validation, and cleanup requirements in `SPEC.md` all pass. |
-| `stack_fix_handback` | Validate the payload and then fresh state and repair authority as above, reclaim exclusive stack ownership, and run repair, or successor-source recovery when a prefix has merged. Rebuild all invalidated evidence before re-delegating.                                                                                                                                                                                            |
+| `stack_fix_handback` | Validate the payload and then fresh state and repair authority as above, and reclaim exclusive stack ownership. With no open-layer native repair yet, return `blocked` naming it; use successor-source recovery only when a prefix has merged and its own gates pass.                                                                                                                                                                |
 | `closed`             | Return `blocked` with `PR closed without merge` unless a canonical replacement is independently verified; preserve partial artifacts.                                                                                                                                                                                                                                                                                                |
 | `blocked`            | Return `blocked` with the concrete reason, exact candidate reached, preserved artifacts, and one action required to resume.                                                                                                                                                                                                                                                                                                          |
 

@@ -263,27 +263,31 @@ head, the invalidated open suffix, the evidence that suffix invalidates, the
 authority still required, and the resume command; the payload is defined in
 [the suite handoffs](references/suite-handoffs.md#stack-fix-handback).
 
-Accept a handback only after a fresh native and GitHub readback agrees with it.
-Then reclaim exclusive stack ownership, place the fix in the layer that owns it,
-and preview `repair`. The native repair runs
-`gh stack rebase --no-trunk --upstack <owning-layer>` followed by a fenced push
-and synchronization, so it never fetches or moves trunk. Under a profile without
-those fences it returns `blocked` before the local cascading rebase, because a
-rebased suffix that cannot be published safely is worse than none. After a
-completed repair, re-prove live equivalence, rebuild every invalidated
-validation, review, CI, and feedback result, and return each corrected PR to
-`babysit-pr`.
+Accept a handback only after a fresh native and GitHub readback agrees with it,
+then reclaim exclusive stack ownership. No command consumes a handback yet, and
+`repair` accepts only a verified merged PR as its target, so an open layer has
+no native repair path today. Return `blocked`, naming the missing open-layer
+native repair and the fenced push and synchronization it would need. Never
+rebase, push, or edit the layer by hand instead. Once an open-layer repair
+exists, it places the fix in the owning layer, rebuilds every invalidated
+validation, review, CI, and feedback result, re-proves live equivalence, and
+returns each corrected PR to `babysit-pr`.
 
 ### 5. Merge
 
 Require merge-and-propagate authority. When `babysit-pr` returns `merged`,
-independently verify the exact merged candidate on the live base, synchronize
-the native stack, verify the remaining open suffix's new heads and bases, and
-re-prove live equivalence before handing the next exact PR back to `babysit-pr`.
-Record one ledger entry per changeset (`action: merge`,
-`terminal_result: merged`, the merge SHA as `head_sha`) immediately after this
-independent verification — never before it, since the ledger must never claim a
-merge the live base does not yet show.
+independently verify the exact merged candidate on the live base, then preview
+`repair` on that merged PR. It rebases the open suffix above it with
+`gh stack rebase --no-trunk --upstack`, then runs a fenced push and
+synchronization, so it never fetches or moves trunk. Under a profile without
+those fences it returns `blocked` before the local rebase, because a rebased
+suffix that cannot be published safely is worse than none. After a completed
+repair, verify the open suffix's new heads and bases and re-prove live
+equivalence before handing the next exact PR back to `babysit-pr`. Record one
+ledger entry per changeset (`action: merge`, `terminal_result: merged`, the
+merge SHA as `head_sha`) immediately after this independent verification — never
+before it, since the ledger must never claim a merge the live base does not yet
+show.
 
 Use `merge-propagate` only when the resolved workflow explicitly assigns the
 merge to this CLI and no delegated owner controls that PR. A direct merge

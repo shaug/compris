@@ -81,13 +81,14 @@ are intentional, make that boundary explicit with an argv such as
 - `recover-suffix` additionally requires `--ack-suffix-recovery`, the stable
   `--from-index` of the first unmerged position, and exact `--successor-source`
   and `--successor-sha` identity.
-- `repair` and `merge-propagate` accept `--strategy rebase` (the default) or
+- `repair` accepts `--strategy rebase` (the default) or
   `--strategy cherry-pick`, which selects only how the preview projects the
-  suffix's proposed heads. Use `rebase`: the native `gh stack rebase --no-trunk`
-  that a repair executes cannot produce the heads a `cherry-pick` projection
-  proposes. The option remains until native repair execution exists. Direct
-  merge supports `--method merge`, `squash`, or `rebase`; a queued merge
-  (`--merge-mode queue`) omits the method because the queue chooses it.
+  suffix's proposed heads. `merge-propagate` accepts the option but ignores it.
+  Use `rebase`: the native `gh stack rebase --no-trunk` that a repair executes
+  cannot produce the heads a `cherry-pick` projection proposes. The option
+  remains until native repair execution exists. Direct merge supports
+  `--method merge`, `squash`, or `rebase`; a queued merge (`--merge-mode queue`)
+  omits the method because the queue chooses it.
 - `preflight` and `run` require `--base` and `--source`. Pass the approved test
   with `--test-argv`, or explicitly resolve `--skip-tests` before execution.
 - `--test-argv`, `--source-argv`, and `--chain-argv` accept non-empty JSON
@@ -230,10 +231,10 @@ in [the suite handoffs](suite-handoffs.md).
 
 `repair` rebases an open suffix with `gh stack rebase --no-trunk --upstack`,
 publishes it with a fenced `gh stack push`, and synchronizes the native stack.
-Use it after a verified merged PR, or after a `babysit-pr` stack-fix handback
-once a fresh readback agrees with the handback;
-[the suite handoffs](suite-handoffs.md#stack-fix-handback) define that payload.
-Preview the repair from live state:
+Its `--pr` or `--index` must name a verified merged PR; an open target fails
+before any manifest is built. No command consumes a handback yet, so a
+`babysit-pr` [stack-fix handback](suite-handoffs.md#stack-fix-handback) for an
+open layer has no repair path here. Preview the repair from live state:
 
 ```bash
 python3 scripts/cli.py repair \
