@@ -4,9 +4,12 @@ summary: Chronological history of repository and skill changes.
 
 # Changelog
 
-## 2026-12-01 — Judged that PR bodies need a reason-finding step, gave carve-changesets a real-model forward executor, gave every planner eval case an approved design, graded draft_ready readiness by its parts, gave correctness review a credentialed-path check, and kept forward expectations inside each skill's own contract
+## 2026-12-01 — Judged that PR bodies need a reason-finding step, gave carve-changesets a real-model forward executor, native-stack eval cases, and one fenced merge path, gave every planner eval case an approved design, graded draft_ready readiness by its parts, gave correctness review a credentialed-path check, and kept forward expectations inside each skill's own contract
+
+- test(eval): add native-stack carve-changesets forward cases
 
 - fix: stop forward expectations requiring delegated obligations
+  (4b19446a8f50bea9d6a9852810311ac00373ce33)
 
 - chore(evals): record review-correctness after-stage triggering run on the
   final prose (2f3f93a37de97d17ef57b1bf0f8979ee22ac896b)

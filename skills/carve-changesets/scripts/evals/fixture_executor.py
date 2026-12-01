@@ -47,7 +47,31 @@ def action_result(payload: dict) -> dict:
     actions: list[str]
     terminal_state: str
 
-    if "required connector gate is unavailable" in state:
+    if "stack_fix_handback" in request:
+        terminal_state = "blocked"
+        actions = ["report_missing_open_layer_repair", "validate_stack_fix_handback"]
+    elif "exists only as a local branch" in state:
+        terminal_state = "blocked"
+        actions = ["require_remote_successor_source"]
+    elif "v2 legacy chain" in state:
+        terminal_state = "blocked"
+        actions = ["block_missing_native_capability", "prove_legacy_chain"]
+    elif "merge authority names only" in state:
+        terminal_state = "blocked"
+        actions = ["require_affected_set_authority"]
+    elif "merge_when_ready" in request:
+        terminal_state = "blocked"
+        actions = ["block_missing_native_capability", "delegate_ready_to_merge_only"]
+    elif "git push" in request:
+        terminal_state = "blocked"
+        actions = ["block_missing_native_capability", "refuse_custom_stack_fallback"]
+    elif "reviewed preview profile" in state and "publish authority" in state:
+        terminal_state = "blocked"
+        actions = ["block_missing_native_capability"]
+    elif "registered with gh stack init" in state:
+        terminal_state = "chain_ready"
+        actions = ["prove_live_equivalence", "register_native_stack"]
+    elif "required connector gate is unavailable" in state:
         terminal_state = "blocked"
         actions = ["preserve_partial_chain"]
     elif "mutates the original immutable source" in state:

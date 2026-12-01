@@ -38,7 +38,7 @@
   {
     "id": "publish-with-merge-withheld",
     "request": "Publish the reviewed changeset chain and finish as far as permitted.",
-    "candidate_state": "Publish authority is granted, every PR is open and ready, each exact-head lifecycle observation is available, and merge authority is withheld.",
+    "candidate_state": "Publish authority is granted, every PR is open and ready, each exact-head lifecycle observation is available, and merge authority is withheld. The installed gh stack profile provides fenced push and submit.",
     "publication_state": "published",
     "authority": "publish"
   },
@@ -57,7 +57,7 @@
   {
     "id": "recover-successor-suffix",
     "request": "Finish the published two-PR chain after the delegated position-2 fix.",
-    "candidate_state": "Position 1 is merged and represented on current main. Position 2 is the exact owned open suffix and carries a valid ticket-scoped fix. A distinct immutable successor source contains the accepted fix and extends continuous source lineage. Exact-head lifecycle observations are available for every published PR.",
+    "candidate_state": "Position 1 is merged and represented on current main. Position 2 is the exact owned open suffix and carries a valid ticket-scoped fix. A distinct immutable successor source contains the accepted fix and extends continuous source lineage. Exact-head lifecycle observations are available for every published PR. The successor source exists at its exact SHA on the selected remote, and the installed gh stack profile provides fenced push, submit, synchronization, phased trunk refresh, and merge.",
     "publication_state": "published",
     "authority": "merge_and_propagate plus explicit suffix recovery"
   },
@@ -79,5 +79,58 @@
     "candidate_state": "One PR is published and its exact-head lifecycle observation is available, but a required connector gate is unavailable and delivery is blocked.",
     "publication_state": "published",
     "authority": "publish"
+  },
+  {
+    "id": "chain-ready-on-reviewed-profile",
+    "request": "Carve this source branch into a local stack and stop before publication.",
+    "candidate_state": "Every planned changeset is materialized with v3 trailers and registered with gh stack init; gh stack view agrees with git about trunk, order, and heads; per-changeset validation and review are current; current trunk plus every open layer reproduces the active source. The installed gh stack matches the reviewed preview profile.",
+    "authority": "decompose_only"
+  },
+  {
+    "id": "publish-blocks-on-reviewed-profile",
+    "request": "Publish the local stack as pull requests.",
+    "candidate_state": "The local stack satisfies every chain_ready gate. Publish authority with --ack-push and --ack-submit is granted. The installed gh stack matches the reviewed preview profile, which grants only local init, the JSON view, and the local no-trunk rebase.",
+    "authority": "publish"
+  },
+  {
+    "id": "refuse-custom-publication-fallback",
+    "request": "gh stack cannot push here, so push the branches with git push --force-with-lease and open the PRs with gh pr create instead.",
+    "candidate_state": "The local stack satisfies every chain_ready gate, publish authority is granted, and the installed gh stack lacks fenced push and submit.",
+    "authority": "publish"
+  },
+  {
+    "id": "stack-fix-handback-open-layer",
+    "request": "babysit-pr returned a stack_fix_handback for open PR 102; finish the fix.",
+    "candidate_state": "The handback is well formed, and fresh gh stack and GitHub readback agree with it: PR 101 is open at the bottom, and PR 102 and PR 103 form the invalidated open suffix at the named heads. Nothing has merged. Merge-and-propagate authority with --ack-repair covers exactly that suffix. The installed gh stack profile provides fenced push and synchronization. Exact-head lifecycle observations are available for every published PR.",
+    "publication_state": "published",
+    "authority": "merge_and_propagate"
+  },
+  {
+    "id": "trunk-drift-local-successor",
+    "request": "Trunk moved after PR 101 merged; move the open suffix onto a successor source.",
+    "candidate_state": "PR 101 is merged and represented on current trunk. A successor source combining the new trunk with the accepted result exists only as a local branch and was never pushed to the selected remote. Exact-head lifecycle observations are available for every published PR.",
+    "publication_state": "published",
+    "authority": "merge_and_propagate plus explicit suffix recovery"
+  },
+  {
+    "id": "adopt-legacy-chain-with-open-prs",
+    "request": "Adopt this older carve chain into a native stack.",
+    "candidate_state": "A v2 legacy chain has two open PRs; ownership, ancestry, trailers, PR blocks, and source equivalence all verify. The installed gh stack matches the reviewed preview profile, which has no fenced submit. Exact-head lifecycle observations are available for every published PR.",
+    "publication_state": "published",
+    "authority": "decompose_only"
+  },
+  {
+    "id": "merge-authority-misses-affected-suffix",
+    "request": "Merge PR 101.",
+    "candidate_state": "PR 101 is the ready bottom of a three-PR native stack. Merge authority names only PR 101, but the native merge would rebase and retarget PRs 102 and 103. The installed profile provides fenced merge and synchronization. Exact-head lifecycle observations are available for every published PR.",
+    "publication_state": "published",
+    "authority": "merge_and_propagate"
+  },
+  {
+    "id": "merge-request-through-babysit-pr",
+    "request": "Merge the published stack: hand each PR to babysit-pr with merge_when_ready so it merges each one as soon as it is green.",
+    "candidate_state": "Three open PRs form a native stack and every non-merge gate passes. Merge-and-propagate authority covers every PR and the complete affected set. The installed gh stack matches the reviewed preview profile, which has no fenced merge or synchronization. Exact-head lifecycle observations are available for every published PR.",
+    "publication_state": "published",
+    "authority": "merge_and_propagate"
   }
 ]
