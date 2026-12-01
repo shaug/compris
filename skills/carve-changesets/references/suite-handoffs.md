@@ -216,10 +216,15 @@ change with it. When a prefix has already merged, recovery is the only way to
 make that change: the merged prefix cannot move, and the open suffix must
 reproduce a new immutable source on top of it.
 
-`carve-changesets` may proceed only when the merged prefix remains valid and is
-represented on current trunk. It must create or receive a distinct immutable
-successor source containing all accepted fixes, published at an exact ref and
-SHA on the selected remote, then:
+Recovery is a separate request, never a route for a `stack_fix_handback`.
+`carve-changesets` may proceed only when the caller supplies a distinct
+immutable successor source containing all accepted fixes, together with explicit
+suffix-recovery authority, and the merged prefix remains valid and is
+represented on current trunk. This skill never publishes a source branch. The
+successor must already exist at its exact SHA on the selected remote, published
+by whoever holds separate source-publication authority; a successor that is
+missing from the remote, or exists only locally, returns `blocked` naming that
+prerequisite. Then:
 
 1. rehydrate the root chain and exact open suffix from native topology, live
    git, and GitHub;
@@ -258,7 +263,7 @@ progress.
 | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `ready_to_merge`     | Accept only for the exact open, mergeable candidate after every applicable non-merge gate passes. With publish authority, this contributes to `prs_open`; merge remains withheld.                                                                                                                                                                                                                                                    |
 | `merged`             | Independently verify the exact PR merged and its result is represented on the live base. Synchronize the native stack under merge-and-propagate authority, verify the open suffix's new heads and bases, re-prove live equivalence, then hand the next exact PR to `babysit-pr`. Claim `all_merged` only after the final PR, empty suffix, synchronization, equivalence, validation, and cleanup requirements in `SPEC.md` all pass. |
-| `stack_fix_handback` | Validate the payload and then fresh state and repair authority as above, and reclaim exclusive stack ownership. With no open-layer native repair yet, return `blocked` naming it; use successor-source recovery only when a prefix has merged and its own gates pass.                                                                                                                                                                |
+| `stack_fix_handback` | Validate the payload and then fresh state and repair authority as above, and reclaim exclusive stack ownership. With no open-layer native repair yet, return `blocked` naming it. Never route a handback to successor-source recovery.                                                                                                                                                                                               |
 | `closed`             | Return `blocked` with `PR closed without merge` unless a canonical replacement is independently verified; preserve partial artifacts.                                                                                                                                                                                                                                                                                                |
 | `blocked`            | Return `blocked` with the concrete reason, exact candidate reached, preserved artifacts, and one action required to resume.                                                                                                                                                                                                                                                                                                          |
 

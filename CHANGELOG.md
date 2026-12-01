@@ -6,6 +6,8 @@ summary: Chronological history of repository and skill changes.
 
 ## 2026-12-01 — Judged that PR bodies need a reason-finding step, gave carve-changesets a real-model forward executor, native-stack eval cases, and one fenced merge path, gave every planner eval case an approved design, graded draft_ready readiness by its parts, gave correctness review a credentialed-path check, and kept forward expectations inside each skill's own contract
 
+- docs: require a published successor source and keep handbacks out of recovery
+
 - docs: match carve CLI and handback prose to current behavior
 
 - docs: state that carve repair accepts only a merged target

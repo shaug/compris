@@ -288,10 +288,12 @@ python3 scripts/cli.py merge-propagate \
 
 ## Successor-source suffix recovery
 
-Use recovery only after a delegated, ticket-scoped suffix fix changes behavior
-after an earlier prefix has merged. First create or receive a distinct immutable
-successor source containing the accepted result. Verify the merged prefix on
-current base and preview the live suffix transition:
+Use recovery only when an accepted fix has changed the intended result after an
+earlier prefix merged, and the caller supplies a distinct immutable successor
+source containing that result plus explicit suffix-recovery authority. This CLI
+never publishes the successor: it must already exist at its exact SHA on the
+selected remote. Verify the merged prefix on current base and preview the live
+suffix transition:
 
 ```bash
 python3 scripts/cli.py recover-suffix \

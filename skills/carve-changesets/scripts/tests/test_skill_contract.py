@@ -333,12 +333,13 @@ def read(relative: str) -> str:
 
 
 def section(text: str, heading: str) -> str:
-    """Return one Markdown section, from its heading to the next of its level."""
+    """Return one Markdown section, up to the next heading of its level or
+    higher."""
 
-    level = heading.split(" ", 1)[0]
+    depth = len(heading.split(" ", 1)[0])
     start = text.index(heading + "\n")
     rest = text[start + len(heading) + 1 :]
-    match = re.search(rf"^{re.escape(level)} ", rest, flags=re.MULTILINE)
+    match = re.search(rf"^#{{1,{depth}}} ", rest, flags=re.MULTILINE)
     return rest[: match.start()] if match else rest
 
 
@@ -401,7 +402,7 @@ class NativeStackContractTests(unittest.TestCase):
             "reproduce the active immutable source",
             "current trunk equaling the active source",
             "distinct immutable successor source",
-            "exists only locally fails the proof",
+            "or exists only locally, returns blocked",
         ):
             with self.subTest(fragment=fragment):
                 self.assertIn(fragment, live)
@@ -551,7 +552,51 @@ class NativeStackContractTests(unittest.TestCase):
             with self.assertRaisesRegex(CommandError, "not MERGED"):
                 cli._repair_manifest(args)
 
-    def test_strategy_is_described_only_where_it_is_read(self):
+    def test_the_skill_never_publishes_a_source(self):
+        """No authority level grants publishing a source branch, so recovery
+        must require a successor that already exists on the remote."""
+        for name, text in (
+            ("SKILL.md", self.skill_text),
+            ("SPEC.md", self.spec_text),
+            ("suite-handoffs.md", self.handoffs_text),
+        ):
+            with self.subTest(document=name):
+                self.assertIn("never publishes a source branch", plain(text))
+                self.assertNotIn("publish it at an exact ref", plain(text))
+        self.assertIn("never publishes the successor", plain(read("references/cli.md")))
+
+    def test_a_handback_is_never_routed_to_recovery(self):
+        for name, text, phrase in (
+            ("SKILL.md", self.skill_text, "never a route for a stack_fix_handback"),
+            ("SPEC.md", self.spec_text, "never a handback route"),
+            (
+                "suite-handoffs.md",
+                self.handoffs_text,
+                "never route a handback to successor-source recovery",
+            ),
+        ):
+            with self.subTest(document=name):
+                self.assertIn(phrase, plain(text))
+
+    def test_babysit_pr_owns_no_head_change_inside_a_stack(self):
+        boundaries = plain(section(self.spec_text, "### Suite boundaries"))
+        self.assertNotIn("post-fix repository review", boundaries)
+        self.assertIn("inside a stack it pushes no head change", boundaries)
+
+    def test_equivalence_proof_claim_matches_the_code(self):
+        """The contract must admit the replay is missing for exactly as long as
+        no production module runs it."""
+        production = [
+            path
+            for path in SCRIPTS_DIR.glob("*.py")
+            if path.name != "validate.py"
+            and re.search(r"\bvalidate_live_equivalence\(", path.read_text())
+        ]
+        live = plain(section(self.spec_text, "#### Live chain validation"))
+        self.assertEqual(
+            "no command proves this full invariant yet" in live, not production
+        )
+
         reference = plain(read("references/cli.md"))
         self.assertIn("merge-propagate accepts the option but ignores it", reference)
 

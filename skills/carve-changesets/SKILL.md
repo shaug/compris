@@ -310,12 +310,15 @@ active source, required validation passes, and authorized cleanup is verified.
 
 ### 6. Recover onto a successor source
 
-An accepted fix after a prefix merge may change the intended final result.
-Create or receive a distinct immutable successor source containing the accepted
-result, and publish it at an exact ref and SHA on the selected remote before any
-recovery write; a local-only successor blocks. A changed trunk is handled the
-same way: a moved trunk is not a new comparison base for the old source but a
-reason to build and verify a successor source.
+Recovery starts only when the caller supplies a distinct immutable successor
+source containing the accepted result, together with explicit suffix-recovery
+authority. It is never a route for a `stack_fix_handback`, which always ends in
+`blocked` today. This skill never publishes a source branch. The successor must
+already exist at its exact SHA on the selected remote, published by whoever
+holds separate source-publication authority; a successor that is missing from
+the remote, or exists only locally, returns `blocked` naming that prerequisite.
+A changed trunk is handled the same way: a moved trunk is not a new comparison
+base for the old source but a reason to require and verify a successor source.
 
 Preview, then run `recover-suffix` with the explicit recovery acknowledgement.
 It verifies the merged prefix on current trunk, preserves merged layers and PR

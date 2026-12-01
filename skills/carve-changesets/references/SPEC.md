@@ -182,8 +182,14 @@ At every materialized or later phase, the exact current trunk must represent the
 merged prefix in order, and applying every open suffix layer in native stack
 order to that trunk must reproduce the active immutable source. Before any merge
 the merged prefix is empty. When the open suffix is empty, the invariant reduces
-to current trunk equaling the active source. The proof runs in a disposable
-local ref that starts at exact current remote trunk and is deleted on exit.
+to current trunk equaling the active source. No command proves this full
+invariant yet. `validate-chain` compares the open tip's tree with the active
+source and checks ancestry, and `compare` merges the layers onto the local base
+branch; neither replays the open suffix onto exact current remote trunk. Before
+any merge those checks suffice. Once a prefix has merged, and above all after a
+squash merge, their pass does not prove the invariant, so a claim that needs it
+returns `blocked` until a command replays the open suffix in a disposable ref
+that starts at exact current remote trunk.
 
 Validation derives every invariant from the rehydrated chain and current git
 objects. Local chain validation orders layers by their `<root-source>-N` names,
@@ -191,7 +197,7 @@ which materialization has already proved match native stack order; transition
 previews additionally reconcile native topology. It must prove that the first
 open changeset descends from current trunk or its immediate open predecessor,
 every merged prefix position is represented on current trunk, and the
-reconstructed trunk-plus- suffix tree equals the active source commit. Every
+reconstructed trunk-plus-suffix tree equals the active source commit. Every
 position must carry either the one-entry root lineage or a continuous prefix of
 the same ordered lineage. The first recovered suffix position and every later
 recovered position carry the complete active lineage.
@@ -202,12 +208,14 @@ and before returning candidates to lifecycle owners or claiming a terminal
 state.
 
 A changed trunk is not a new comparison base for the same source. Before
-accepting it, construct and verify a distinct immutable successor source: the
+accepting it, require and verify a distinct immutable successor source: the
 exact new trunk plus the preserved intended effect of the prior active source,
-published at an exact ref and SHA on the selected remote and appended to the
-lineage. A successor source that exists only locally fails the proof. A
-conflict, missing authority, or unprovable transition blocks before any
-candidate rewrite.
+appended to the lineage. This skill never publishes a source branch. The
+successor must already exist at its exact SHA on the selected remote, published
+by whoever holds separate source-publication authority; a successor that is
+missing from the remote, or exists only locally, returns `blocked` naming that
+prerequisite. A conflict, missing authority, or unprovable transition blocks
+before any candidate rewrite.
 
 Every source ref is classified against its stamped exact commit. An unchanged
 ref is clean. Every native v3 lineage is immutable publication provenance,
@@ -626,19 +634,20 @@ underlying review suite remains read-only throughout.
 
 `babysit-pr` owns a published changeset PR's post-publication lifecycle when
 delegated. Its ownership includes current-head CI, published feedback,
-ticket-scoped fixes, post-fix repository review (itself delegated to
-`review-fix-loop` under `update_pr`), base drift, mergeability, and optional
-merge under passed-through authority. `carve-changesets` must not run a
-competing watcher or feedback loop during that delegation. After a verified
-merge result returns, `carve-changesets` resumes ownership for native
+ticket-scoped fix decisions, base drift, mergeability, and optional merge under
+passed-through authority. Inside a stack it pushes no head change; a fix that
+would change a head returns through the handback below. `carve-changesets` must
+not run a competing watcher or feedback loop during that delegation. After a
+verified merge result returns, `carve-changesets` resumes ownership for native
 synchronization, rehydration, and live equivalence. `babysit-pr` never rebases
 or pushes another layer: when a fix would change a layer's head inside a stack,
 it returns a `stack_fix_handback` naming the exact PR, head, invalidated open
 suffix, invalidated evidence, authority still required, and resume command, as
 defined in [suite-handoffs.md](suite-handoffs.md#stack-fix-handback).
-`carve-changesets` then exclusively owns fix placement, native repair, any
-successor source and suffix recovery, live equivalence, and fresh review before
-re-delegation. No command consumes a handback yet and `repair` accepts only a
+`carve-changesets` then exclusively owns fix placement, native repair, live
+equivalence, and fresh review before re-delegation. Suffix recovery is a
+separate request with its own successor source and acknowledgement, never a
+handback route. No command consumes a handback yet and `repair` accepts only a
 merged target, so a handback for an open layer currently ends in `blocked`.
 `babysit-pr`'s own contract does not define the handback yet; until it does, a
 head-changing fix reaches `carve-changesets` as a `babysit-pr` `blocked` result.
@@ -658,9 +667,10 @@ because it was discovered.
 Every mutation must support dry-run behavior unless the operation is inherently
 read-only. Mutation targets must be resolved to exact repositories, refs,
 commits, PRs, and worktrees before execution, never inferred from the
-checked-out branch alone. Every remote write goes through a fenced native
-operation bound to its verified expected-old state; no direct `git push`,
-`gh pr create`, `gh pr edit`, `gh pr merge`, or `gh stack link` write remains.
+checked-out branch alone. This skill never publishes a root or successor source.
+Every remote write goes through a fenced native operation bound to its verified
+expected-old state; no direct `git push`, `gh pr create`, `gh pr edit`,
+`gh pr merge`, or `gh stack link` write remains.
 
 Destructive git commands are forbidden, including `git reset --hard` and any
 operation that discards uncommitted or untracked work. The implementation must
