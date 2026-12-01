@@ -232,6 +232,23 @@ def adopt_legacy_native_stack(
             )
         heads[record.branch] = record.head
 
+    # Live validation checks an unpublished layer that follows a merged prefix
+    # only against its merged predecessor, so prove here that the first open
+    # layer already descends from the trunk head native init will stack it on.
+    first_open = open_layers[0]
+    descends = git(
+        "merge-base", "--is-ancestor", trunk_head, first_open.head, check=False
+    )
+    if descends.returncode != 0:
+        return blocked(
+            f"open layer {first_open.branch} does not descend from {remote}/{base} "
+            f"at {trunk_head}",
+            f"rebase the unpublished open layers onto {remote}/{base} in order, "
+            f"or re-carve the source with create-chain, then rerun adopt; "
+            f"{unchanged}",
+            merged_prefix=merged_prefix,
+        )
+
     branches = tuple(heads)
     native = client or GhStackClient(cwd=Path.cwd())
     try:

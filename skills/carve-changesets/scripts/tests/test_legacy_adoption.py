@@ -320,6 +320,58 @@ class LegacyAdoptionTests(unittest.TestCase):
         self.assertIn("fetch origin", result.next_action)
         self.assertEqual([], self.client.init_calls)
 
+    def _merge_first_layer(self) -> list[PullRequestRecord]:
+        helpers.run(self.repo, "git", "checkout", "main")
+        helpers.run(self.repo, "git", "merge", "--no-ff", "--no-edit", LAYERS[0])
+        merge_sha = helpers.run(self.repo, "git", "rev-parse", "HEAD")
+        helpers.run(self.repo, "git", "push", "origin", "main")
+        helpers.run(self.repo, "git", "checkout", SOURCE)
+        return [
+            PullRequestRecord(
+                number=201,
+                head_branch=LAYERS[0],
+                head_sha=self.heads[LAYERS[0]],
+                base_branch="main",
+                state="MERGED",
+                body=embed_pr_metadata(
+                    "## This Changeset (1 of 2)\n", self.metadata[LAYERS[0]]
+                ),
+                merge_sha=merge_sha,
+            )
+        ]
+
+    def test_open_layer_not_on_trunk_after_merged_prefix_blocks_before_init(
+        self,
+    ) -> None:
+        pull_requests = self._merge_first_layer()
+
+        result = self._adopt(pull_requests=pull_requests)
+
+        self.assertEqual(BLOCKED, result.state, result.blocker)
+        self.assertIn(LAYERS[1], result.blocker)
+        self.assertIn("create-chain", result.next_action)
+        self.assertIn("no local or remote state changed", result.next_action)
+        self.assertEqual((LAYERS[0],), result.merged_prefix)
+        self.assertEqual([], self.client.init_calls)
+        self.assertEqual(self.heads, self._current_heads())
+
+    def test_open_layer_rebased_onto_trunk_after_merged_prefix_adopts(
+        self,
+    ) -> None:
+        pull_requests = self._merge_first_layer()
+        helpers.run(self.repo, "git", "checkout", LAYERS[1])
+        helpers.run(self.repo, "git", "rebase", "--onto", "main", LAYERS[0])
+        helpers.run(
+            self.repo, "git", "push", "--force", "origin", f"HEAD:{LAYERS[1]}"
+        )
+        helpers.run(self.repo, "git", "checkout", SOURCE)
+
+        result = self._adopt(pull_requests=pull_requests)
+
+        self.assertEqual(ADOPTED, result.state, result.blocker)
+        self.assertEqual([("main", (LAYERS[1],))], self.client.init_calls)
+        self.assertEqual((LAYERS[0],), result.merged_prefix)
+
     def test_native_v3_chain_is_not_adopted_as_legacy(self) -> None:
         helpers.run(self.repo, "git", "checkout", LAYERS[1])
         message = helpers.run(self.repo, "git", "show", "-s", "--format=%B", "HEAD")
