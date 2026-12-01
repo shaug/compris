@@ -6,6 +6,9 @@ summary: Chronological history of repository and skill changes.
 
 ## 2026-12-01 — Judged that PR bodies need a reason-finding step, gave carve-changesets a real-model forward executor, gave every planner eval case an approved design, and graded draft_ready readiness by its parts
 
+- test(plan-implementation): grade the draft_ready readiness case by the tokens
+  a draft_ready run emits
+
 - docs(plan-implementation): record the before-stage eval evidence for the
   draft_ready readiness-token triage
 
