@@ -29,8 +29,8 @@ rather than to the diff?
 ## The evidence
 
 The adoption leaf, #224, merged as [#264][pr264] at
-`22ded5ccb9565ede7a2b103c81be2ad4e70b91dc` on 2026-09-19. From that point,
-`implement-ticket` read the contract before writing a pull request body.
+`22ded5ccb9565ede7a2b103c81be2ad4e70b91dc` on 2026-09-18 Pacific time. From that
+point, `implement-ticket` read the contract before writing a pull request body.
 
 Twenty-one pull requests merged after it, through 2026-11-30 Pacific time: #266
 through #286 except #273, which was closed without merging, and #289. Five
@@ -142,8 +142,8 @@ would otherwise hit.
 what was deleted. It never says what was wrong with the custom stack manager, or
 why one engine is better than two. The rest of the body does not say either. Its
 first section is "What changed", a bullet per module, which is the diff
-restated. This is #20's failure in the form the contract forbids by name: "Do
-not open on what was added. Open on what was wrong."
+restated. This is #20's failure. The contract's "Do not" table lists both
+"Restate the diff." and "Open on what was added."
 
 The reason existed. The design ticket #169 links,
 `design/carve-changesets-on-gh-stack.md`, gives it under "Context": the skill
@@ -212,9 +212,9 @@ artifact with diagrams or comprehension checks.
 The design left that form open. The gap found here is a missing reason, and a
 reason belongs in the body's opening, where the contract already puts it. None
 of the five bodies left a reviewer needing a picture or a quiz: each states its
-change and how it was verified in under 3,000 characters. A standalone artifact
-would also be a second document per change, which is the opposite of what the
-contract asks of a reviewer's attention.
+change and how it was verified, four in under 2,800 characters and #289 in about
+5,900. A standalone artifact would also be a second document per change, which
+is the opposite of what the contract asks of a reviewer's attention.
 
 Comprehension checks inside an emitted artifact remain open, as the design left
 them. This judgment finds no evidence that forces the question.

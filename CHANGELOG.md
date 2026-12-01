@@ -6,6 +6,8 @@ summary: Chronological history of repository and skill changes.
 
 ## 2026-12-01 — Judged that PR bodies need a reason-finding step, gave carve-changesets a real-model forward executor, and gave every planner eval case an approved design
 
+- docs: correct the contract quote, body lengths, and adoption date
+
 - docs: judge that the prose contract needs a reason-finding step
 
 - test(sampling): hold the carve-changesets executor to the shared vote guards
