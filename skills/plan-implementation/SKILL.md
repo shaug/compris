@@ -161,6 +161,17 @@ That is the whole of it. A question that would settle a design-owned decision is
 out of bounds here, however naturally it follows from the last answer; return
 `requires_brainstorming` instead.
 
+One answer to the third item is fixed rather than elicited. When merging the
+ticket's PR starts something that runs by itself afterward, such as a deploy on
+every push to the base branch, each setting the design names to limit who can
+start it is a before-merge prerequisite. List it under `Dependencies`, naming
+where it applies and what it requires, even when the design states it only as a
+criterion proved after merge. Any post-merge proof of that setting stays under
+`Required verification`. The design decides which settings those are; this rule
+decides only where they go. The order matters: `implement-ticket` stops on a
+missing prerequisite before the PR is marked ready, while a post-merge proof
+runs only after the merge has started what the setting was meant to guard.
+
 Ask exactly one question per turn, and establish intent before construction:
 which observable behavior a criterion names, before which command would
 demonstrate it. Take the requester's answer as the decision; do not resolve an
@@ -421,7 +432,8 @@ them.
 
 ## Dependencies
 
-- <native blocker or prerequisite outcome> — or `None`
+- <native blocker, prerequisite outcome, or setting that limits who can start
+  what the merge triggers> — or `None`
 
 ## Acceptance criteria
 
@@ -496,7 +508,10 @@ is unconditional house doctrine and runs identically with or without any peer.
    exceptions.
 2. **Contradiction check.** Read `Scope` against `Non-goals` and each acceptance
    criterion against `Preserved behavior`. A criterion that requires changing
-   behavior the body promises to preserve is a contradiction, not a nuance.
+   behavior the body promises to preserve is a contradiction, not a nuance. A
+   post-merge proof of a setting that limits who can start what the merge
+   triggers, with no matching before-merge prerequisite under `Dependencies`, is
+   a contradiction too.
 3. **Scope check.** Confirm every criterion traces to the stated outcome. Remove
    what the requester did not ask for.
 4. **Ambiguity check.** For each criterion, ask what evidence would show it

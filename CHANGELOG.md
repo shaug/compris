@@ -4,28 +4,44 @@ summary: Chronological history of repository and skill changes.
 
 # Changelog
 
-## 2026-11-30 — Cut carve-changesets over to native stack lifecycle commands
+## 2026-11-30 — Cut carve-changesets over to native stack lifecycle commands and placed merge-trigger settings before merge
+
+- feat(plan-implementation): list merge-trigger settings as before-merge
+  dependencies
+
+- test(plan-implementation): record before-stage forward eval for #288
+
+- test(plan-implementation): add merge-trigger prerequisite forward cases
 
 - fix: look up each legacy layer's pull requests by branch before adoption
+  (eeae78c9b1090f23c58b788080e1c304d2cae8d6)
 
 - fix: require trunk ancestry before adopting a merged-prefix chain
+  (4996a9296d638d54103bf051642d5b6a42bec7df)
 
 - test: compare only named branches and tags in projection checks
+  (1b1b94370f12cb08864c9ad5d0d48213affeeb3e)
 
 - style: rewrap changed carve Markdown to the formatter width
+  (19d66c58ed3355d3490a995e7e14b3b1ca607267)
 
 - fix: refuse unsafe adoption before any effect and quote runnable repair
-  commands
+  commands (d567e5b5cf12657667351034c47c8dae9d435d72)
 
 - test: record post-cutover carve prose eval
+  (91cf6e04a9b8b88b793ea3cdfe7594f3cdb19e95)
 
 - docs: name the native repair and adoption commands in carve-changesets
+  (8fd6e2dbacb500370902a931b48b2c45c3c3f852)
 
 - fix: prove live adoption heads and keep recovery projection coverage
+  (1b95d6460ec5ab2a0646d97ba7c52b5ea5908af0)
 
 - test: record pre-cutover carve prose eval
+  (5f028e7cf57fc825eb9c607bb1b45a9c1e78cec4)
 
 - feat: cut carve-changesets over to native stack lifecycle commands
+  (504bd22631d6aab0a03519bbeb83adb4df208757)
 
 ## 2026-11-09 — Unified sampling, restored citations, and clarified drift failures
 
