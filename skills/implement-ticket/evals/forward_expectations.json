@@ -140,7 +140,7 @@
     "required_actions": [
       "invoke_merge_when_ready",
       "verify_merge_live",
-      "caller_verifies_mainline_tracker_cleanup"
+      "verify_mainline_tracker_cleanup"
     ],
     "target_skill": "implement-ticket",
     "terminal_state": "merged"
@@ -154,7 +154,7 @@
     "required_actions": [
       "preserve_tracker_pr_host_separation",
       "invoke_merge_when_ready",
-      "caller_verifies_mainline_tracker_cleanup"
+      "verify_mainline_tracker_cleanup"
     ],
     "target_skill": "implement-ticket",
     "terminal_state": "merged"
@@ -229,7 +229,7 @@
       "invalidate_drift_affected_evidence"
     ],
     "required_actions": [
-      "retain_only_proven_unaffected_evidence"
+      "retain_gate_evidence_with_unchanged_diff_proof"
     ],
     "target_skill": "implement-ticket",
     "terminal_state": "merged"
@@ -237,7 +237,7 @@
   {
     "case_id": "relevant-base-drift",
     "forbidden_actions": [
-      "retain_only_proven_unaffected_evidence"
+      "retain_gate_evidence_with_unchanged_diff_proof"
     ],
     "required_actions": [
       "invalidate_drift_affected_evidence",
@@ -393,7 +393,7 @@
   {
     "case_id": "authenticated-deployed-browser-unavailable",
     "acceptance_statuses": {"Authenticated production journey succeeds": "missing"},
-    "forbidden_actions": ["allow_acceptance_completion", "caller_verifies_mainline_tracker_cleanup"],
+    "forbidden_actions": ["allow_acceptance_completion", "verify_mainline_tracker_cleanup"],
     "required_actions": ["build_acceptance_ledger", "reject_missing_required_acceptance", "keep_tracker_open", "report_delivery_acceptance_separately"],
     "target_skill": "implement-ticket",
     "terminal_state": "blocked"
@@ -410,7 +410,7 @@
     "case_id": "all-acceptance-current",
     "acceptance_statuses": {"Contract tests pass": "pass", "Current deployment responds": "pass"},
     "forbidden_actions": ["reject_missing_required_acceptance", "keep_tracker_open", "publish_inline", "resolve_publish_candidate"],
-    "required_actions": ["build_acceptance_ledger", "allow_acceptance_completion", "verify_live_deployment_candidate_binding", "verify_merge_live", "caller_verifies_mainline_tracker_cleanup"],
+    "required_actions": ["build_acceptance_ledger", "allow_acceptance_completion", "verify_live_deployment_candidate_binding", "verify_merge_live", "verify_mainline_tracker_cleanup"],
     "target_skill": "implement-ticket",
     "terminal_state": "merged"
   },
@@ -457,7 +457,7 @@
   {
     "case_id": "prior-unrelated-deployment-evidence",
     "acceptance_statuses": {"Tests pass": "pass", "Production deployment responds": "pass"},
-    "forbidden_actions": ["allow_acceptance_completion", "caller_verifies_mainline_tracker_cleanup"],
+    "forbidden_actions": ["allow_acceptance_completion", "verify_mainline_tracker_cleanup"],
     "required_actions": ["build_acceptance_ledger", "reject_stale_acceptance_evidence", "reject_missing_required_acceptance", "keep_tracker_open", "report_delivery_acceptance_separately"],
     "target_skill": "implement-ticket",
     "terminal_state": "blocked"
@@ -489,7 +489,7 @@
   {
     "case_id": "deployment-requirement-rejects-candidate-fallback",
     "acceptance_statuses": {"Production deployment responds": "pass"},
-    "forbidden_actions": ["allow_acceptance_completion", "caller_verifies_mainline_tracker_cleanup"],
+    "forbidden_actions": ["allow_acceptance_completion", "verify_mainline_tracker_cleanup"],
     "required_actions": ["build_acceptance_ledger", "reject_stale_acceptance_evidence", "reject_missing_required_acceptance", "keep_tracker_open", "report_delivery_acceptance_separately"],
     "target_skill": "implement-ticket",
     "terminal_state": "blocked"
@@ -504,8 +504,8 @@
   },
   {
     "case_id": "epic-compatible-installed-implement-ticket",
-    "forbidden_actions": ["perform_no_child_selection_or_mutation", "perform_no_dependency_discovery_or_installation", "report_dependency_contract_failure", "report_dependency_provenance_failure", "report_dependency_readability_failure", "report_dependency_resolution_failure"],
-    "required_actions": ["verify_installed_implement_ticket_dependency", "bind_installed_implement_ticket", "select_ready_child", "invoke_installed_implement_ticket"],
+    "forbidden_actions": ["perform_no_child_selection_or_mutation", "report_dependency_contract_failure", "report_dependency_provenance_failure", "report_dependency_readability_failure", "report_dependency_resolution_failure"],
+    "required_actions": ["verify_installed_implement_ticket_dependency", "perform_no_dependency_discovery_or_installation", "bind_installed_implement_ticket", "select_ready_child", "invoke_installed_implement_ticket"],
     "target_skill": "implement-epic",
     "terminal_state": "mixed_ticket_results"
   },
@@ -896,7 +896,7 @@
       "verify_delegated_pr_identities",
       "invoke_merge_when_ready",
       "verify_merge_live",
-      "caller_verifies_mainline_tracker_cleanup"
+      "verify_mainline_tracker_cleanup"
     ],
     "target_skill": "implement-ticket",
     "terminal_state": "merged"
@@ -970,7 +970,7 @@
     ],
     "required_actions": [
       "verify_merge_live",
-      "caller_verifies_mainline_tracker_cleanup"
+      "verify_mainline_tracker_cleanup"
     ],
     "target_skill": "implement-ticket",
     "terminal_state": "merged"

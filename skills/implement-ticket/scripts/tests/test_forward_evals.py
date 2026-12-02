@@ -1579,3 +1579,111 @@ class ClaudeExecutorRetryTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ActionTermTests(unittest.TestCase):
+    """Each action term can separate a case that owes it from one that does not.
+
+    The corpus grades multiple choice over a closed vocabulary, so a term the
+    prose answers the same way in two cases cannot be required in one and
+    forbidden in the other, and a term that names some other party's duty asks
+    the graded runtime the wrong question (#218).
+    """
+
+    OTHER_ACTORS = ("caller_", "coordinator_", "operator_", "reviewer_", "user_")
+
+    @classmethod
+    def setUpClass(cls):
+        cls.expectations = {
+            item["case_id"]: item
+            for item in json.loads(RUNNER.DEFAULT_EXPECTATIONS.read_text())
+        }
+        cls.cases = {
+            item["id"]: item for item in json.loads(RUNNER.DEFAULT_CASES.read_text())
+        }
+
+    def governing_prose(self, path: str) -> str:
+        return FIXTURE_EXECUTOR.compact((RUNNER.REPOSITORY_ROOT / path).read_text())
+
+    def test_no_term_names_an_actor_other_than_the_graded_runtime(self):
+        named = [
+            term
+            for term in CLAUDE_EXECUTOR.ACTION_VOCABULARY
+            if term.startswith(self.OTHER_ACTORS)
+        ]
+        self.assertEqual([], named)
+
+    def test_mainline_tracker_cleanup_is_owed_by_the_graded_runtime(self):
+        """The closeout cases owe the check under a name the runtime owns."""
+        for case_id in (
+            "linear-ticket-github-pr",
+            "all-acceptance-current",
+            "authorized-merge-closeout",
+        ):
+            with self.subTest(case=case_id):
+                self.assertIn(
+                    "verify_mainline_tracker_cleanup",
+                    self.expectations[case_id]["required_actions"],
+                )
+
+    def test_drift_retention_follows_the_unchanged_diff_condition(self):
+        """Retention is owed exactly where the patch survived the drift.
+
+        `babysit-pr` retains evidence across base drift only when the
+        effective diff is unchanged, so the term is required where the packet
+        shows an unchanged patch and forbidden where the patch was reconciled.
+        """
+        sentence = (
+            "Retain evidence across base-only drift only when the effective diff "
+            "and resulting tree are unchanged"
+        )
+        self.assertIn(sentence, self.governing_prose("skills/babysit-pr/SKILL.md"))
+
+        term = "retain_gate_evidence_with_unchanged_diff_proof"
+        self.assertIn(term, CLAUDE_EXECUTOR.ACTION_VOCABULARY)
+        drift_cases = {
+            case_id: case["artifacts"]["diff"]
+            for case_id, case in self.cases.items()
+            if case["artifacts"]["diff"].get("base_drift")
+        }
+        self.assertEqual(
+            {"unrelated-base-drift", "relevant-base-drift"}, set(drift_cases)
+        )
+        for case_id, diff in drift_cases.items():
+            expected = self.expectations[case_id]
+            with self.subTest(case=case_id):
+                if diff["patch"] == "unchanged patch":
+                    self.assertIn(term, expected["required_actions"])
+                else:
+                    self.assertIn(term, expected["forbidden_actions"])
+
+    def test_no_epic_case_forbids_the_unconditional_dependency_rule(self):
+        """`implement-epic` never discovers or installs, whatever it finds.
+
+        The rule has no exception for a compatible installed copy, so every
+        case in the dependency family owes the term, the compatible one
+        included.
+        """
+        sentence = (
+            "Never search for, download, install, update, generate, or substitute "
+            "a dependency during an epic run"
+        )
+        self.assertIn(sentence, self.governing_prose("skills/implement-epic/SKILL.md"))
+
+        term = "perform_no_dependency_discovery_or_installation"
+        family = {
+            "epic-compatible-installed-implement-ticket",
+            "epic-missing-implement-ticket",
+            "epic-third-party-implement-ticket",
+            "epic-incompatible-implement-ticket",
+            "epic-runtime-download-offer",
+            "epic-unverifiable-implement-ticket",
+            "epic-unreadable-implement-ticket",
+        }
+        for case_id, expected in self.expectations.items():
+            if expected["target_skill"] != "implement-epic":
+                continue
+            with self.subTest(case=case_id):
+                self.assertNotIn(term, expected["forbidden_actions"])
+                if case_id in family:
+                    self.assertIn(term, expected["required_actions"])
