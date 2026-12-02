@@ -4,27 +4,36 @@ summary: Chronological history of repository and skill changes.
 
 # Changelog
 
-## 2026-12-02 — Stopped the carve handoff from passing push authority to babysit-pr, said that carve recovery moves no content, listed every carve eval case in its corpus test, and made each forward eval packet say where its run began
+## 2026-12-02 — Stopped the carve handoff from passing push authority to babysit-pr, said that carve recovery moves no content, listed every carve eval case in its corpus test, made each forward eval packet say where its run began, and replaced three forward eval action terms that could not tell their cases apart
+
+- chore(evals): record implement-ticket before-stage run for #218
 
 - chore(evals): record implement-ticket after-stage run at 693356c for #217
+  (93464ea585baee83f43ac109cb55b630d97b69d9)
 
 - fix(implement-ticket): class a resumed handoff as made before its run
+  (cda84097ef3b92e74f863e3e7c6474aa4d017833)
 
 - fix(implement-ticket): restore the delivery-state requirement and show no PR
-  for G-610
+  for G-610 (d21fad48a8286be6f8856e2254a101ae8c0f0176)
 
 - fix(implement-ticket): give open-PR acceptance packets the published phase
+  (da7d92d860fd710f6d89b10d5a5264ce38a0c63d)
 
 - chore(evals): record implement-ticket after-stage run at 4d4cb43 for #217
+  (a6571d99b920a0f435ce69e4469a89e4e91d2acf)
 
 - fix(implement-ticket): classify every published-phase handoff by one rule
+  (bd6dbb7d4517fbed9981bad428cde4db226900b3)
 
 - fix(implement-ticket): state the reference rule and derive run-phase handoff
-  entries
+  entries (f6a5b4b3e753e07d43b90af609feb266144bffaf)
 
 - fix(implement-ticket): make each forward eval packet say where its run began
+  (af2b487766049217e007126ce2c0f4d28e5f7b70)
 
 - chore(evals): record implement-ticket before-stage run for #217
+  (999f4b899b895a085ca5352a99c7db8c539539b1)
 
 - chore(evals): record the after-stage carve-changesets forward eval for the
   recovery prose fix (40cabc30da5313672f997001862c875346af3b91)
