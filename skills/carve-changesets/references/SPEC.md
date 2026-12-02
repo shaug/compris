@@ -366,6 +366,13 @@ published suffix is recovered only when a distinct immutable successor source
 contains all accepted corrections and live evidence proves that the preceding
 prefix is already represented on current base.
 
+Recovery moves no content today. It restamps lineage on each open layer and
+replays each later layer onto its restamped predecessor, and it refuses unless
+the first open layer already descends from current trunk and the suffix tip
+already has the successor's tree. No command brings a new fix or a moved trunk
+into an open layer yet, so recovering either returns `blocked`, naming the
+missing open-layer native repair.
+
 - May read: current base and source refs, exact commit trailers, same-repository
   PR heads and bases, immutable GitHub head-force-push before/after commit OIDs,
   remote branch heads, and merged PR evidence. Historical v1/v2 PR blocks may be

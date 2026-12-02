@@ -324,8 +324,11 @@ authority. It is never a route for a `stack_fix_handback`, which always ends in
 already exist at its exact SHA on the selected remote, published by whoever
 holds separate source-publication authority; a successor that is missing from
 the remote, or exists only locally, returns `blocked` naming that prerequisite.
-A changed trunk is handled the same way: a moved trunk is not a new comparison
-base for the old source but a reason to require and verify a successor source.
+A moved trunk is not a new comparison base for the old source. Recovery moves no
+content today: it restamps lineage on an open suffix that already sits on
+current trunk and already reproduces the successor. Bringing a new fix or a
+moved trunk into an open layer returns `blocked`, naming the missing open-layer
+native repair.
 
 Preview, then run `recover-suffix` with the explicit recovery acknowledgement.
 It verifies the merged prefix on current trunk, preserves merged layers and PR

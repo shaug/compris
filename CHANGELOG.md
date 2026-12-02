@@ -4,7 +4,9 @@ summary: Chronological history of repository and skill changes.
 
 # Changelog
 
-## 2026-12-02 — Stopped the carve handoff from passing push authority to babysit-pr and listed every carve eval case in its corpus test
+## 2026-12-02 — Stopped the carve handoff from passing push authority to babysit-pr, said that carve recovery moves no content, and listed every carve eval case in its corpus test
+
+- docs: say that carve suffix recovery moves no content
 
 - test(eval): list the native-stack cases in the carve corpus shape test
 

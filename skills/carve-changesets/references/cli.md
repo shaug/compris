@@ -311,7 +311,11 @@ python3 scripts/cli.py recover-suffix \
 The preview rehydrates live branches and PRs, requires every lineage source at
 its exact SHA on the selected remote, verifies same-repository ownership, builds
 the corrected suffix locally, and proves base-plus-suffix equivalence without a
-remote write. A local-only successor is rejected. After every identity and the
+remote write. A local-only successor is rejected. The preview moves no content:
+it restamps lineage and replays each later layer onto its restamped predecessor.
+It rejects a suffix whose first open layer is not already on current trunk or
+whose tip tree does not already equal the successor's, because no command brings
+a new fix or a moved trunk into an open layer yet. After every identity and the
 separate recovery authority are confirmed, execute:
 
 ```bash

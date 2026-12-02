@@ -214,9 +214,12 @@ the original bounded authority.
 ## Successor-source recovery
 
 An accepted fix changes the intended final result, so the active source must
-change with it. When a prefix has already merged, recovery is the only way to
-make that change: the merged prefix cannot move, and the open suffix must
-reproduce a new immutable source on top of it.
+change with it. When a prefix has already merged, the merged prefix cannot move,
+so the open suffix must reproduce a new immutable source on top of it. Recovery
+moves no content today: it restamps lineage on an open suffix that already sits
+on current trunk and already reproduces the successor. No command brings an
+accepted fix or a moved trunk into an open layer yet, so that change returns
+`blocked`, naming the missing open-layer native repair.
 
 Recovery is a separate request, never a route for a `stack_fix_handback`.
 `carve-changesets` may proceed only when the caller supplies a distinct

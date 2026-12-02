@@ -580,6 +580,29 @@ class NativeStackContractTests(unittest.TestCase):
             with self.subTest(document=name):
                 self.assertIn(phrase, plain(text))
 
+    def test_recovery_prose_admits_it_moves_no_content(self):
+        """The recovery projection only restamps lineage: it refuses a suffix
+        that is not already on current trunk or does not already reproduce the
+        successor. The prose must say so while those refusals exist."""
+        projection = (SCRIPTS_DIR / "projection.py").read_text()
+        refuses_content_move = (
+            "does not recompose to the exact successor-source tree" in projection
+            and "is not propagated" in projection
+        )
+        for name, text in (
+            ("SKILL.md", self.skill_text),
+            ("SPEC.md", self.spec_text),
+            ("suite-handoffs.md", self.handoffs_text),
+            ("cli.md", read("references/cli.md")),
+        ):
+            with self.subTest(document=name):
+                self.assertEqual(
+                    "moves no content" in plain(text), refuses_content_move
+                )
+        self.assertNotIn(
+            "recovery is the only way to make that change", plain(self.handoffs_text)
+        )
+
     def test_babysit_pr_owns_no_head_change_inside_a_stack(self):
         boundaries = plain(section(self.spec_text, "### Suite boundaries"))
         self.assertNotIn("post-fix repository review", boundaries)
