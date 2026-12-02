@@ -23,6 +23,59 @@ report.
 
 Do not request generalized hardening without a reachable current risk.
 
+## Credentialed paths
+
+Apply this section when the diff adds or widens a path that runs with a
+credential: a workflow job with `id-token: write`, a secret, or a protected
+environment; a deploy workflow; or an IAM grant. For such a path, the reachable
+current risk the security section asks for is that anyone with push access can
+start it, or that an input can change without a commit. Paths that run without a
+credential are outside this section.
+
+For each credentialed path, check:
+
+- **Who can start it.** Read the events and refs that trigger it, the base
+  branch's rules (required approvals and approval of the latest push), the
+  environment's branch policy and required reviewers, and any trust condition on
+  the identity, such as a workload identity provider's attribute condition.
+  These live outside the diff, so read them from the host with read-only
+  commands. On GitHub, rulesets and classic branch protection are separate
+  settings and either can require approvals, so read both:
+  `gh api repos/<owner>/<repo>/rules/branches/<branch>` and
+  `gh api repos/<owner>/<repo>/branches/<branch>/protection`. The protection
+  endpoint needs admin access, and only its `Branch not protected` message shows
+  that the branch has no classic protection. On any other error, read
+  `protected` from `gh api repos/<owner>/<repo>/branches/<branch>`; when it is
+  `true` and the rules stay unreadable, list the unread setting in
+  `validation_limitations` instead of reporting a missing approval rule. Read
+  the environment with `gh api repos/<owner>/<repo>/environments/<name>`. Its
+  required reviewers count as an approval rule only when `prevent_self_review`
+  is `true`; otherwise a reviewer with push access can approve their own run.
+  Report the approval rule that applies to everyone; do not judge which accounts
+  a ruleset lets bypass it.
+- **What it can reach.** Identify the identity the path runs as and read the
+  grants you can reach, wherever they are defined. Compare them with the
+  resources the path deploys.
+- **What it runs.** List each action, image, provider, and dependency the path
+  runs, and check whether a commit SHA, an image digest, or a committed lock
+  file fixes it. Include unchanged files the path depends on: an ignore rule
+  that excludes a lock file leaves the path's inputs unfixed even though the
+  diff never touches it.
+
+Assign severity this way:
+
+- A path that anyone with push access can start without another person's
+  approval is `blocking`. Name the job and the missing approval rule.
+- An input that is not fixed by a commit SHA, a digest, or a committed lock file
+  is `strong_recommendation`. Name the input; for an excluded lock file, name
+  the ignore rule's file and line.
+- A grant that reaches resources the path does not deploy is `defer`, because
+  the grant usually lives in another repository. Name the role or permission.
+
+When the grants live where you cannot read them, list the unread source in
+`validation_limitations`. An unread grant source does not by itself change the
+verdict.
+
 ## Failure and data integrity
 
 - Follow error propagation, cleanup, partial failure, and recovery behavior.
@@ -77,7 +130,10 @@ Omit a concern when:
 
 - repository instructions or a named contract explicitly establish the candidate
   behavior;
-- representative nearby code uses the same pattern for the same boundary;
+- representative nearby code uses the same pattern for the same boundary. Code
+  that runs without a credential is a different boundary from code that runs
+  with one, so an uncredentialed job's pattern never excuses a credentialed
+  path;
 - existing tests already prove the claimed missing behavior;
 - the impact is aesthetic, hypothetical, or outside any current requirement;
 - the proposed correction merely substitutes a preferred pattern; or

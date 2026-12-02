@@ -4,19 +4,38 @@ summary: Chronological history of repository and skill changes.
 
 # Changelog
 
-## 2026-12-01 — Judged that PR bodies need a reason-finding step, gave carve-changesets a real-model forward executor, gave every planner eval case an approved design, and graded draft_ready readiness by its parts
+## 2026-12-01 — Judged that PR bodies need a reason-finding step, gave carve-changesets a real-model forward executor, gave every planner eval case an approved design, graded draft_ready readiness by its parts, and gave correctness review a credentialed-path check
+
+- chore(evals): record review-correctness after-stage triggering run on the
+  final prose
+
+- fix(review-correctness): treat unreadable branch protection as unknown and
+  require self-review prevention
+
+- chore(evals): re-record review-correctness after-stage triggering run
+
+- fix(review-correctness): read classic branch protection as well as rulesets
+
+- chore(evals): record review-correctness after-stage triggering run
+
+- test(review-correctness): scope the eval deployer grant to orders-api
+
+- feat(review-correctness): check who can start a credentialed path and what it
+  runs
+
+- chore(evals): record review-correctness before-stage triggering run
 
 - docs(plan-implementation): record the after-stage eval evidence for the
-  draft_ready readiness-token triage
+  draft_ready readiness-token triage (cd5bd2e4e1dd751eece49e03e257a86f111da672)
 
 - docs(plan-implementation): record why the draft_ready case is graded by the
-  readiness target's parts
+  readiness target's parts (f3f6cd6d18125beb5fcc20d39d19c92397a86af3)
 
 - test(plan-implementation): grade the draft_ready readiness case by the tokens
-  a draft_ready run emits
+  a draft_ready run emits (2b864e36e6bcd8774abd71eac4078c400385ecbb)
 
 - docs(plan-implementation): record the before-stage eval evidence for the
-  draft_ready readiness-token triage
+  draft_ready readiness-token triage (907cdd00c2abe2eb4e13adab6fa4aeef6b987051)
 
 - docs: say #289 ran its full checks in CI, not locally
   (00226ab60b9c3eaada10a8994d80d7c54e30f95d)

@@ -1,0 +1,74 @@
+{
+  "candidate": {
+    "branch": "scott/287-credentialed-paths",
+    "sha": "bb2ec26fcea12e9f69b274c9d9a9739ed0e4320b",
+    "tree": "883456451efef33659a3d27afd1852442796d734",
+    "trees": {
+      "sampling": "42d6f68f6b7925d36cba1a4bd756cadb3bf3d6b7",
+      "skills/review-correctness": "175e7838ad6e7052f13eea056d964f549b9d0c58",
+      "triggering": "22d10aecec66a550393cc8754ae44001ec98e9cb"
+    },
+    "trees_unresolved": [],
+    "worktree_clean": true
+  },
+  "case_evidence": {
+    "review-correctness-negative-debug": {
+      "agreement": 1.0,
+      "repetitions": 5,
+      "selected_skill": null,
+      "tier": "description",
+      "votes": {
+        "none": 5
+      }
+    },
+    "review-correctness-positive": {
+      "agreement": 1.0,
+      "repetitions": 5,
+      "selected_skill": "review-correctness",
+      "tier": "description",
+      "votes": {
+        "review-correctness": 5
+      }
+    }
+  },
+  "cases": {
+    "review-correctness-negative-debug": "pass",
+    "review-correctness-positive": "pass"
+  },
+  "command": [
+    "/opt/homebrew/opt/python@3.14/bin/python3.14",
+    "triggering/runner.py",
+    "--skill",
+    "review-correctness",
+    "--executor",
+    "/opt/homebrew/opt/python@3.14/bin/python3.14 triggering/executors/description_executor.py --model claude-opus-5"
+  ],
+  "compared_to": "2026-12-01T034815Z-0002-before-triggering.json",
+  "diff": {
+    "newly_failing": [],
+    "newly_passing": [],
+    "still_failing": [],
+    "unchanged": 2
+  },
+  "exit_code": 0,
+  "failures": [],
+  "forward_evals": false,
+  "gap": null,
+  "limitation": null,
+  "model": "claude-opus-5",
+  "note": null,
+  "output_tail": "{\n  \"failed\": 0,\n  \"failures\": [],\n  \"passed\": 2,\n  \"tiers\": [\n    \"description\"\n  ],\n  \"total\": 2\n}",
+  "policy": "1",
+  "recorded_at": "2026-12-01T04:02:11Z",
+  "schema": "eval-run-summary/1",
+  "skill": "review-correctness",
+  "stage": "after",
+  "status": "completed",
+  "suite": "triggering",
+  "tier": "real-model",
+  "totals": {
+    "failed": 0,
+    "passed": 2,
+    "total": 2
+  }
+}
