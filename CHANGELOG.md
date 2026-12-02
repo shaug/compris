@@ -4,26 +4,33 @@ summary: Chronological history of repository and skill changes.
 
 # Changelog
 
-## 2026-12-01 — Judged that PR bodies need a reason-finding step, gave carve-changesets a real-model forward executor, gave every planner eval case an approved design, graded draft_ready readiness by its parts, and gave correctness review a credentialed-path check
+## 2026-12-01 — Judged that PR bodies need a reason-finding step, gave carve-changesets a real-model forward executor, gave every planner eval case an approved design, graded draft_ready readiness by its parts, gave correctness review a credentialed-path check, and kept forward expectations inside each skill's own contract
+
+- fix: stop forward expectations requiring delegated obligations
 
 - chore(evals): record review-correctness after-stage triggering run on the
-  final prose
+  final prose (2f3f93a37de97d17ef57b1bf0f8979ee22ac896b)
 
 - fix(review-correctness): treat unreadable branch protection as unknown and
-  require self-review prevention
+  require self-review prevention (4431b23de5590da37a236a3ab27c225b58959a8b)
 
 - chore(evals): re-record review-correctness after-stage triggering run
+  (45462de97c838168feb6b6a51c0576f8348a07cd)
 
 - fix(review-correctness): read classic branch protection as well as rulesets
+  (4bf628b4c474716347fa1b71c87c29292a38cf3d)
 
 - chore(evals): record review-correctness after-stage triggering run
+  (a0599bbb854cdbd3282218dc9e08786aec8b3955)
 
 - test(review-correctness): scope the eval deployer grant to orders-api
+  (1314ea12335804d3196aea0fcd1f9a07dd204a2e)
 
 - feat(review-correctness): check who can start a credentialed path and what it
-  runs
+  runs (6316484ce1d54afa1a96c604ce3ebffcefa49f1d)
 
 - chore(evals): record review-correctness before-stage triggering run
+  (04364f3562185cee67aa5b92544d1aaae548e135)
 
 - docs(plan-implementation): record the after-stage eval evidence for the
   draft_ready readiness-token triage (cd5bd2e4e1dd751eece49e03e257a86f111da672)

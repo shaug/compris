@@ -11,6 +11,12 @@
   of a compliant runtime, not a model; pass `--executor` to grade a real agent
   runtime such as `scripts/evals/claude_executor.py`. Every expectation defines
   `forbidden_actions`, so emitting the whole action vocabulary fails.
+- An expectation requires only what its `target_skill`'s own `SKILL.md` owes.
+  The model sees that file alone, so an expectation that requires an action the
+  skill hands to another skill grades a model wrong for reading the boundary
+  correctly. `test_forward_evals.py` lists such actions, each with the sentence
+  that hands it off, and fails when an expectation requires one of its own
+  skill.
 
 Give an evaluated agent only the case artifacts; never show it any expectations
 file.
