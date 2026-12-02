@@ -41,7 +41,8 @@ run's whole action set from that point to its terminal state.
   The file is grader data and never reaches the model, because it names the
   handoff policy the corpus grades.
 - `RunPhaseTests` in `test_forward_evals.py` checks the corpus against these
-  rules.
+  rules. It derives each case's handoff-policy and child-dispatch entries from
+  the packet, so those entries cannot drift from what the packet shows.
 
 [`triage/2026-12-02-run-phase-reconciliation.md`](triage/2026-12-02-run-phase-reconciliation.md)
 records why #217 changed the expectations it did.

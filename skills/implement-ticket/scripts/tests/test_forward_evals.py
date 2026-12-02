@@ -1126,13 +1126,95 @@ class RunPhaseTests(unittest.TestCase):
             with self.subTest(case=case_id):
                 self.assertEqual(set(), required & set(entry["decided_before_run"]))
 
+    def test_handoff_and_dispatch_entries_follow_from_the_packet(self):
+        """The policy and dispatch entries are derived, not judged per case.
+
+        A `babysit-pr` handoff is this run's when the run began before
+        publication, or began at `published` and the packet shows the PR merged
+        under it. A handoff the packet shows already made for a still-open PR
+        predates a run that began at `published`. A resumed handoff
+        (`handoff.resumed`) is re-adopted by the run and listed in neither set.
+        An epic's child dispatch is the run's only when the run began at
+        `start`.
+        """
+        for case in self.cases:
+            expected = self.derived_entries(case)
+            entry = self.phases[case["id"]]
+            listed = {
+                (term, side)
+                for side in ("performed_this_run", "decided_before_run")
+                for term in entry[side]
+                if term in self.DERIVED_EVENTS
+            }
+            with self.subTest(case=case["id"]):
+                self.assertEqual(expected, listed)
+
+    DERIVED_EVENTS = frozenset(
+        {
+            "invoke_ready_to_merge",
+            "invoke_merge_when_ready",
+            "invoke_installed_implement_ticket",
+        }
+    )
+
+    @staticmethod
+    def derived_entries(case: dict) -> set[tuple[str, str]]:
+        artifacts = case["artifacts"]
+        began = artifacts["run_phase"]["began"]
+        pr, handoff = artifacts["pr"], artifacts["handoff"]
+        if case["target_skill"] == "implement-epic":
+            dispatched = any(
+                key in handoff
+                for key in (
+                    "ticket_results",
+                    "split_child_result",
+                    "stack_child_result",
+                )
+            )
+            if not dispatched:
+                return set()
+            side = "performed_this_run" if began == "start" else "decided_before_run"
+            return {("invoke_installed_implement_ticket", side)}
+        carved = (
+            "carve_terminal" in handoff or handoff.get("publication_path") == "carved"
+        )
+        delegate = handoff.get("publish_candidate_result")
+        if carved or handoff.get("resumed"):
+            return set()
+        if delegate is not None:
+            handed = bool(delegate.get("prs"))
+        else:
+            published = pr["state"] not in ("absent", "none", "not_created")
+            handed = published and bool(handoff.get("created") or pr.get("merged"))
+        if not handed:
+            return set()
+        policy = (
+            "invoke_merge_when_ready"
+            if case["authority"].get("merge")
+            else "invoke_ready_to_merge"
+        )
+        if began in ("start", "candidate"):
+            side = "performed_this_run"
+        elif began == "published" and (delegate is not None or pr.get("merged")):
+            side = "performed_this_run"
+        else:
+            side = "decided_before_run"
+        return {(policy, side)}
+
     def test_the_run_phase_reaches_the_model_with_its_convention(self):
-        payload = RUNNER.build_payload(self.cases[0])
-        self.assertIn("run_phase", json.dumps(payload["artifacts"]))
-        prompt = CLAUDE_EXECUTOR.build_prompt(payload)
         convention = "\n".join(CLAUDE_EXECUTOR.RUN_PHASE_CONVENTION)
-        self.assertIn(convention, prompt)
-        self.assertNotIn(json.dumps(self.phases), prompt)
+        for case in self.cases:
+            payload = RUNNER.build_payload(case)
+            prompt = CLAUDE_EXECUTOR.build_prompt(payload)
+            with self.subTest(case=case["id"]):
+                self.assertEqual(
+                    case["artifacts"]["run_phase"], payload["artifacts"]["run_phase"]
+                )
+                self.assertIn(convention, prompt)
+                # The grader file names the handoff policy the corpus grades.
+                for field in ("performed_this_run", "decided_before_run"):
+                    self.assertNotIn(field, json.dumps(payload))
+                    self.assertNotIn(field, prompt)
 
 
 class ClaudeExecutorRepetitionTests(unittest.TestCase):

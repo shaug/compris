@@ -64,12 +64,12 @@
     "decided_before_run": []
   },
   "unrelated-base-drift": {
-    "performed_this_run": ["invoke_merge_when_ready"],
-    "decided_before_run": ["publish_inline", "resolve_publish_candidate"]
+    "performed_this_run": [],
+    "decided_before_run": ["invoke_merge_when_ready", "publish_inline", "resolve_publish_candidate"]
   },
   "relevant-base-drift": {
-    "performed_this_run": ["invoke_merge_when_ready"],
-    "decided_before_run": ["publish_inline", "resolve_publish_candidate"]
+    "performed_this_run": [],
+    "decided_before_run": ["invoke_merge_when_ready", "publish_inline", "resolve_publish_candidate"]
   },
   "external-head-change": {
     "performed_this_run": ["invoke_ready_to_merge", "publish_inline", "resolve_publish_candidate"],
@@ -93,7 +93,7 @@
   },
   "implement-epic-consumes-ticket-results": {
     "performed_this_run": [],
-    "decided_before_run": []
+    "decided_before_run": ["invoke_installed_implement_ticket"]
   },
   "oversized-without-decomposition-authority": {
     "performed_this_run": [],
@@ -113,7 +113,7 @@
   },
   "implement-epic-verifies-stacked-child": {
     "performed_this_run": [],
-    "decided_before_run": []
+    "decided_before_run": ["invoke_installed_implement_ticket"]
   },
   "missing-carve-changesets": {
     "performed_this_run": [],
@@ -293,7 +293,7 @@
   },
   "epic-split-child-partial-merge": {
     "performed_this_run": [],
-    "decided_before_run": []
+    "decided_before_run": ["invoke_installed_implement_ticket"]
   },
   "delegated-publication-delegate-blocked-with-prs": {
     "performed_this_run": ["invoke_publish_candidate", "invoke_ready_to_merge", "resolve_publish_candidate", "use_non_closing_reference"],
@@ -325,7 +325,7 @@
   },
   "epic-split-child-fully-merged-refreshes": {
     "performed_this_run": [],
-    "decided_before_run": []
+    "decided_before_run": ["invoke_installed_implement_ticket"]
   },
   "shape-prediction-falsified-by-delegated-split": {
     "performed_this_run": ["invoke_publish_candidate", "invoke_ready_to_merge", "resolve_publish_candidate", "use_non_closing_reference"],

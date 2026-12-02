@@ -213,6 +213,8 @@ RUN_PHASE_CONVENTION = (
     "`merged` (after its delivery merged). Answer for the run's whole action",
     "set, from that point to its terminal state: include what the artifacts",
     "show this run already did, and leave out what happened before it began.",
+    "A pull request's tracker reference stays this run's choice until that",
+    "pull request merges, even when the run began after it opened.",
 )
 
 
