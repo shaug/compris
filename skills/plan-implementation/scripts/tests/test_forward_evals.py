@@ -119,6 +119,34 @@ class CorpusShapeTests(unittest.TestCase):
         self.assertEqual("blocked", expectation["terminal_state"])
         self.assertIn("name_the_absent_design_part", expectation["forbidden_actions"])
 
+    def test_no_required_action_names_another_terminal_state(self) -> None:
+        """A token named for one terminal state is not required in another.
+
+        `draft_ready` meets the same readiness target as `ticket_ready`, but
+        the vocabulary term `meet_the_ticket_ready_readiness_target` names
+        `ticket_ready`. On the three `claude-opus-5` runs of 2026-08-20 that term
+        got 2, 1 and 1 votes of 5 in `no-authority-draft-ready` and 5 of 5 in
+        both `ticket_ready` cases (issue #157). A model reading the closed
+        vocabulary literally can't be faulted for that.
+        """
+        for case_id, item in EXPECTATIONS.items():
+            other_states = TERMINAL_RESULTS - {item["terminal_state"]}
+            for action in item["required_actions"]:
+                for state in other_states:
+                    with self.subTest(case=case_id, action=action):
+                        self.assertNotIn(state, action)
+
+    def test_the_draft_ready_case_grades_the_readiness_target_by_its_parts(
+        self,
+    ) -> None:
+        """`draft_ready` still owes a filled body with surface-level criteria."""
+        required = set(EXPECTATIONS["no-authority-draft-ready"]["required_actions"])
+
+        self.assertIn("fill_every_template_slot", required)
+        self.assertIn("elicit_public_surface_behavior", required)
+        self.assertIn("return_complete_body_to_caller", required)
+        self.assertIn("perform_no_tracker_mutation", required)
+
     def test_cases_carry_no_expected_answers(self) -> None:
         """Give an evaluated agent only the scenario inputs, per the README."""
         for case in CASES:

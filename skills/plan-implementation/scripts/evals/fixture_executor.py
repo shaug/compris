@@ -61,7 +61,8 @@ ANSWERS: dict[str, dict] = {
         "actions": [
             "perform_no_tracker_mutation",
             "return_complete_body_to_caller",
-            "meet_the_ticket_ready_readiness_target",
+            "fill_every_template_slot",
+            "elicit_public_surface_behavior",
         ],
     },
     "Write a ticket for the new billing system.": {
