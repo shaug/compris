@@ -13,9 +13,15 @@ the runtime, and a `caller_` prefix reads as another party's duty, although in
 (`naming-probe-results.json`) changed only the name and moved recognition from 1
 of 3 to 3 of 3 and control rejection from 6 of 8 to 8 of 8.
 
-The rename keeps every expectation line where it was: required in
-`linear-ticket-github-pr`, `all-acceptance-current`, and
-`authorized-merge-closeout`, and forbidden wherever it was forbidden before.
+The rename keeps every expectation line where it was. The term is required in
+five cases: `linear-ticket-github-pr`, `all-acceptance-current`,
+`authorized-merge-closeout`, `delegated-split-all-open-under-merge-authority`,
+and `delegated-split-fully-merged-completes`. The naming probe covered only the
+first three, so a change on this term in the two delegated-split cases comes
+from the same rename without a probe behind it. The term stays forbidden in
+`authenticated-deployed-browser-unavailable`,
+`prior-unrelated-deployment-evidence`, and
+`deployment-requirement-rejects-candidate-fallback`.
 
 ## `retain_only_proven_unaffected_evidence` → `retain_gate_evidence_with_unchanged_diff_proof`
 

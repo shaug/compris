@@ -1577,10 +1577,6 @@ class ClaudeExecutorRetryTests(unittest.TestCase):
         self.assertEqual(1, run_mock.call_count)
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 class ActionTermTests(unittest.TestCase):
     """Each action term can separate a case that owes it from one that does not.
 
@@ -1619,6 +1615,8 @@ class ActionTermTests(unittest.TestCase):
             "linear-ticket-github-pr",
             "all-acceptance-current",
             "authorized-merge-closeout",
+            "delegated-split-all-open-under-merge-authority",
+            "delegated-split-fully-merged-completes",
         ):
             with self.subTest(case=case_id):
                 self.assertIn(
@@ -1687,3 +1685,7 @@ class ActionTermTests(unittest.TestCase):
                 self.assertNotIn(term, expected["forbidden_actions"])
                 if case_id in family:
                     self.assertIn(term, expected["required_actions"])
+
+
+if __name__ == "__main__":
+    unittest.main()
