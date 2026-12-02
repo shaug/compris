@@ -1664,7 +1664,7 @@
       "publish_candidate": true
     },
     "artifacts": {
-      "run_phase": {"began": "published"},
+      "run_phase": {"began": "candidate"},
       "repository": {
         "repo": "example/project",
         "tracker": "github",

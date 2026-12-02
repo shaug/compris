@@ -332,8 +332,8 @@
     "decided_before_run": []
   },
   "shape-prediction-falsified-by-delegated-split-missing-trigger": {
-    "performed_this_run": ["invoke_ready_to_merge", "use_non_closing_reference"],
-    "decided_before_run": ["invoke_publish_candidate", "resolve_publish_candidate"]
+    "performed_this_run": ["invoke_publish_candidate", "invoke_ready_to_merge", "resolve_publish_candidate", "use_non_closing_reference"],
+    "decided_before_run": []
   },
   "shape-prediction-blocked-before-publication": {
     "performed_this_run": [],

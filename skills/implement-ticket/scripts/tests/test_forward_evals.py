@@ -1195,7 +1195,7 @@ class RunPhaseTests(unittest.TestCase):
         )
         if began in ("start", "candidate"):
             side = "performed_this_run"
-        elif began == "published" and (delegate is not None or pr.get("merged")):
+        elif began == "published" and pr.get("merged"):
             side = "performed_this_run"
         else:
             side = "decided_before_run"

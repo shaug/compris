@@ -43,6 +43,15 @@ longer check which handoff policy a run picks.
   `invoke_carve_changesets` stays forbidden: the run began at `published`, after
   the carve, so carving again would repeat it.
 
+## A phase chosen against a contradiction
+
+`shape-prediction-falsified-by-delegated-split-missing-trigger` began at
+`candidate`, not `published`. Its request asks the run to report the shape its
+own delegated publication produced, and its expectation requires the
+`babysit-pr` handoff that followed. At `published` the run would have inherited
+both the delegate's PRs and the handoff, so the requirement would contradict the
+packet. No expectation line changed.
+
 The `invoke_ready_to_merge` and `invoke_merge_when_ready` lines become neutral
 rather than required. `RunPhaseTests` forbids an expectation from contradicting
 its packet. It does not require an expectation to list every performed action,
