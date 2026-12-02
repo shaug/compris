@@ -4,9 +4,43 @@ summary: Chronological history of repository and skill changes.
 
 # Changelog
 
-## 2026-12-01 — Judged that PR bodies need a reason-finding step, gave carve-changesets a real-model forward executor, gave every planner eval case an approved design, graded draft_ready readiness by its parts, gave correctness review a credentialed-path check, and kept forward expectations inside each skill's own contract
+## 2026-12-02 — Stopped the carve handoff from passing push authority to babysit-pr, said that carve recovery moves no content, and listed every carve eval case in its corpus test
+
+- chore(evals): record the after-stage carve-changesets forward eval for the
+  recovery prose fix
+
+- docs: say that carve suffix recovery moves no content
+
+- test(eval): list the native-stack cases in the carve corpus shape test
+
+- chore(evals): re-record the after-stage carve-changesets forward eval for #170
+
+- docs: stop passing push authority to babysit-pr in the carve handoff
+
+## 2026-12-01 — Judged that PR bodies need a reason-finding step, gave carve-changesets a real-model forward executor, native-stack eval cases, and one fenced merge path, gave every planner eval case an approved design, graded draft_ready readiness by its parts, gave correctness review a credentialed-path check, and kept forward expectations inside each skill's own contract
+
+- chore(evals): record the after-stage carve-changesets forward eval for #170
+
+- style: rewrap carve prose to the CI formatter width
+
+- docs: state the carve merge preview's open-suffix gap
+
+- docs: make merge-propagate the only carve merge path
+
+- docs: require a published successor source and keep handbacks out of recovery
+
+- docs: match carve CLI and handback prose to current behavior
+
+- docs: state that carve repair accepts only a merged target
+
+- docs: rebuild carve changesets on gh stack
+
+- chore(evals): record the before-stage carve-changesets forward eval for #170
+
+- test(eval): add native-stack carve-changesets forward cases
 
 - fix: stop forward expectations requiring delegated obligations
+  (4b19446a8f50bea9d6a9852810311ac00373ce33)
 
 - chore(evals): record review-correctness after-stage triggering run on the
   final prose (2f3f93a37de97d17ef57b1bf0f8979ee22ac896b)

@@ -17,7 +17,8 @@ skill's behalf. `babysit-pr`'s post-publication remediation loop is a separate,
 already-migrated consumer (delegated to `review-fix-loop` under `update_pr` per
 issue #104); this handoff does not apply to it, and `carve-changesets` never
 constructs that invocation itself. See [the suite handoffs](suite-handoffs.md)
-for the PR lifecycle and recovery handback this reference does not cover.
+for the PR lifecycle, stack-fix handback, and successor-source recovery this
+reference does not cover.
 
 ## One invocation per changeset, in chain order
 
@@ -43,8 +44,8 @@ reserved for later changesets, preserved behaviors from `SPEC.md`'s applicable
 invariants, and `allowed_remediation_scope` bounded to that changeset's own
 extraction selectors), the validation commands it approves, invocation
 construction, host-port implementation (see below), terminal-result validation,
-whole-chain equivalence, downstream propagation, publication-path selection, the
-handoff to `babysit-pr`, and successor-source recovery mechanics.
+live equivalence, native stack repair, publication-path selection, the handoff
+to `babysit-pr`, and successor-source recovery mechanics.
 
 After delegation, `review-fix-loop` owns the local candidate lock for that one
 changeset, reviewer isolation and integrity enforcement, raw

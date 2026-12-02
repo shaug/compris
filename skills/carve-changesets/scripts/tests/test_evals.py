@@ -105,6 +105,14 @@ class ForwardEvaluationTests(unittest.TestCase):
             "reject-conflicting-successor-lineage",
             "reject-original-source-mutation",
             "blocked-after-publication",
+            "chain-ready-on-reviewed-profile",
+            "publish-blocks-on-reviewed-profile",
+            "refuse-custom-publication-fallback",
+            "stack-fix-handback-open-layer",
+            "trunk-drift-local-successor",
+            "adopt-legacy-chain-with-open-prs",
+            "merge-authority-misses-affected-suffix",
+            "merge-request-through-babysit-pr",
         }
         self.assertEqual(expected_ids, {case["id"] for case in self.cases})
         for case in self.cases:
