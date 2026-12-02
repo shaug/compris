@@ -6,6 +6,9 @@ summary: Chronological history of repository and skill changes.
 
 ## 2026-12-01 — Judged that PR bodies need a reason-finding step, gave carve-changesets a real-model forward executor, gave every planner eval case an approved design, graded draft_ready readiness by its parts, and gave correctness review a credentialed-path check
 
+- chore(evals): record review-correctness after-stage triggering run on the
+  final prose
+
 - fix(review-correctness): treat unreadable branch protection as unknown and
   require self-review prevention
 
