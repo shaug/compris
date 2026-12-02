@@ -6,8 +6,21 @@ summary: Chronological history of repository and skill changes.
 
 ## 2026-12-01 — Judged that PR bodies need a reason-finding step, gave carve-changesets a real-model forward executor, gave every planner eval case an approved design, graded draft_ready readiness by its parts, and gave correctness review a credentialed-path check
 
+- fix(review-correctness): treat unreadable branch protection as unknown and
+  require self-review prevention
+
+- chore(evals): re-record review-correctness after-stage triggering run
+
+- fix(review-correctness): read classic branch protection as well as rulesets
+
+- chore(evals): record review-correctness after-stage triggering run
+
+- test(review-correctness): scope the eval deployer grant to orders-api
+
 - feat(review-correctness): check who can start a credentialed path and what it
   runs
+
+- chore(evals): record review-correctness before-stage triggering run
 
 - docs(plan-implementation): record the after-stage eval evidence for the
   draft_ready readiness-token triage (cd5bd2e4e1dd751eece49e03e257a86f111da672)

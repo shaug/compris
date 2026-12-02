@@ -42,10 +42,17 @@ For each credentialed path, check:
   commands. On GitHub, rulesets and classic branch protection are separate
   settings and either can require approvals, so read both:
   `gh api repos/<owner>/<repo>/rules/branches/<branch>` and
-  `gh api repos/<owner>/<repo>/branches/<branch>/protection`. Read the
-  environment with `gh api repos/<owner>/<repo>/environments/<name>`. Report the
-  approval rule that applies to everyone; do not judge which accounts a ruleset
-  lets bypass it.
+  `gh api repos/<owner>/<repo>/branches/<branch>/protection`. The protection
+  endpoint needs admin access, and only its `Branch not protected` message shows
+  that the branch has no classic protection. On any other error, read
+  `protected` from `gh api repos/<owner>/<repo>/branches/<branch>`; when it is
+  `true` and the rules stay unreadable, list the unread setting in
+  `validation_limitations` instead of reporting a missing approval rule. Read
+  the environment with `gh api repos/<owner>/<repo>/environments/<name>`. Its
+  required reviewers count as an approval rule only when `prevent_self_review`
+  is `true`; otherwise a reviewer with push access can approve their own run.
+  Report the approval rule that applies to everyone; do not judge which accounts
+  a ruleset lets bypass it.
 - **What it can reach.** Identify the identity the path runs as and read the
   grants you can reach, wherever they are defined. Compare them with the
   resources the path deploys.

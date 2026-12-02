@@ -198,6 +198,12 @@ class SkillContractTests(unittest.TestCase):
         # reading only one can miss the approval rule that gates the path.
         self.assertIn("rules/branches/<branch>", normalized)
         self.assertIn("branches/<branch>/protection", normalized)
+        # Only GitHub's own "not protected" message proves absence; an access
+        # error is an unread setting, not a missing approval rule.
+        self.assertIn("`Branch not protected`", normalized)
+        # Environment reviewers gate a deploy only when they can't approve
+        # their own run.
+        self.assertIn("`prevent_self_review`", normalized)
         self.assertIn("is `blocking`", normalized)
         self.assertIn("is `strong_recommendation`", normalized)
         self.assertIn("is `defer`", normalized)
