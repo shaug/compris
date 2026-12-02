@@ -102,10 +102,10 @@ rehydrated chain and whose native stack membership and position match live
 - required CI, human, connector, comment, formal-review, reaction, and thread
   gates, including documented absence;
 - completion policy, retry and review-cycle budgets, and the separately granted
-  mutation, push, retry, reply, and resolution authorities, never merge
-  authority; and
-- exclusive mutation ownership plus the changeset scope and non-goals that
-  constrain any PR fix.
+  retry, reply, and resolution authorities, never head-changing mutation, push,
+  or merge authority; and
+- the changeset scope and non-goals that bound any fix decision, which returns
+  through the `stack_fix_handback` below instead of a push.
 
 Candidate identity and authority must match the live `babysit-pr` contract.
 Reject stale, conflicting, forked, superseded, or ambiguously owned PR state

@@ -629,6 +629,22 @@ class NativeStackContractTests(unittest.TestCase):
             with self.subTest(document=relative):
                 self.assertNotIn("optional merge", plain(read(relative)))
 
+    def test_babysit_pr_never_receives_push_authority(self):
+        """babysit-pr pushes a fix whenever push authority and exclusive
+        mutation ownership are explicit, so the handoff checklist must pass
+        neither: a pushed layer would invalidate every open layer above it."""
+        checklist = plain(
+            self.handoffs_text.split("## PR lifecycle handoff", 1)[1].split(
+                "Candidate identity and authority", 1
+            )[0]
+        )
+        self.assertIn(
+            "retry, reply, and resolution authorities, never head-changing "
+            "mutation, push, or merge authority",
+            checklist,
+        )
+        self.assertNotIn("exclusive mutation ownership", checklist)
+
     def test_merge_preview_gap_is_stated(self):
         """The merge preview rejects any open suffix whose heads it cannot
         name, so every document describing the merge must say so."""

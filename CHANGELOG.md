@@ -4,6 +4,10 @@ summary: Chronological history of repository and skill changes.
 
 # Changelog
 
+## 2026-12-02 — Stopped the carve handoff from passing push authority to babysit-pr
+
+- docs: stop passing push authority to babysit-pr in the carve handoff
+
 ## 2026-12-01 — Judged that PR bodies need a reason-finding step, gave carve-changesets a real-model forward executor, native-stack eval cases, and one fenced merge path, gave every planner eval case an approved design, graded draft_ready readiness by its parts, gave correctness review a credentialed-path check, and kept forward expectations inside each skill's own contract
 
 - chore(evals): record the after-stage carve-changesets forward eval for #170
