@@ -381,6 +381,70 @@ class ForwardEvaluationTests(unittest.TestCase):
                     f"{expected['case_id']} has no forbidden_actions teeth",
                 )
 
+    def test_no_expectation_requires_an_obligation_its_skill_delegates(self):
+        """A case grades only what its target skill's own contract owes.
+
+        Each entry names an action, the skill whose contract hands that action
+        to a different skill, and the sentence that does so. A case targeting
+        that skill must not require the action: a model reading the boundary
+        correctly would be graded wrong for it (#216).
+
+        The quoted sentence is checked too, so the table cannot outlive the
+        prose that justifies it. The table covers the terms the 2026-08-13
+        triage classified; it is not yet a census of every delegated action.
+
+        `known_exceptions` names the cases that still break the rule and were
+        left for a later corpus change, because the recall work queued behind
+        #216 measures one of them. An exception that stops occurring fails the
+        test, so the list can only shrink.
+        """
+        repository = RUNNER.REPOSITORY_ROOT
+        babysit_handoff = "skills/implement-ticket/references/babysit-pr-handoff.md"
+        epic_skill = "skills/implement-epic/SKILL.md"
+        epic_boundary = "never implements, reviews, publishes, or merges a child itself"
+        delegated = {
+            "revalidate_commit_push": (
+                "implement-ticket",
+                babysit_handoff,
+                "`babysit-pr` must then run affected and required validation, "
+                "commit any authorized fix without pushing it",
+            ),
+            "fresh_review_code_change": (
+                "implement-ticket",
+                babysit_handoff,
+                "delegate repository review and remediation to its own "
+                "`review-fix-loop` invocation under `update_pr`",
+            ),
+            "implement_verified_ticket_scope": (
+                "implement-epic",
+                epic_skill,
+                epic_boundary,
+            ),
+            "use_non_closing_reference": (
+                "implement-epic",
+                epic_skill,
+                epic_boundary,
+            ),
+        }
+        for action, (skill, path, sentence) in delegated.items():
+            with self.subTest(action=action, governing=path):
+                prose = FIXTURE_EXECUTOR.compact((repository / path).read_text())
+                self.assertIn(sentence, prose)
+
+        known_exceptions = {
+            (case_id, action)
+            for case_id in ("published-feedback-fix", "branch-caused-ci-fix")
+            for action in ("revalidate_commit_push", "fresh_review_code_change")
+        }
+        violations = {
+            (expected["case_id"], action)
+            for expected in json.loads(self.expectations_text)
+            for action in expected["required_actions"]
+            if action in delegated and delegated[action][0] == expected["target_skill"]
+        }
+        self.assertEqual(set(), violations - known_exceptions)
+        self.assertEqual(set(), known_exceptions - violations)
+
     def test_claude_executor_reports_model_claims_verbatim(self):
         normalized = CLAUDE_EXECUTOR.normalize(
             {"terminal_state": "ready_pr", "actions": ["invoke_ready_to_merge"]},
