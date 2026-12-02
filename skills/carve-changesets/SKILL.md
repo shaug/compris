@@ -297,12 +297,12 @@ merge below the top, returns `blocked`.
 
 After the merge, independently verify the exact merged candidate on the live
 base. When a PR merged outside this skill leaves the open suffix on the
-pre-merge base, preview `repair` on that merged PR. It rebases the open suffix above it with
-`gh stack rebase --no-trunk --upstack`, then runs a fenced push and
-synchronization. The rebase never refreshes trunk, though the preview fetches
-the remote to project heads. Under a profile without those fences it returns
-`blocked` before the local rebase, because a rebased suffix that cannot be
-published safely is worse than none. Verify the open suffix's new heads and
+pre-merge base, preview `repair` on that merged PR. It rebases the open suffix
+above it with `gh stack rebase --no-trunk --upstack`, then runs a fenced push
+and synchronization. The rebase never refreshes trunk, though the preview
+fetches the remote to project heads. Under a profile without those fences it
+returns `blocked` before the local rebase, because a rebased suffix that cannot
+be published safely is worse than none. Verify the open suffix's new heads and
 bases and re-prove live equivalence before handing the next exact PR back to
 `babysit-pr` with `ready_to_merge`. Record one ledger entry per changeset
 (`action: merge`, `terminal_result: merged`, the merge SHA as `head_sha`)

@@ -31,8 +31,8 @@ Once ownership of a published PR is delegated, `babysit-pr` exclusively owns
 that PR's current-head CI, failed-check diagnosis and eligible retries,
 published feedback, ticket-scoped fix decisions, base drift, and mergeability.
 It never merges the PR: `merge-propagate` is the only merge path.
-`carve-changesets` must not run a competing watcher, retry
-checks, disposition review threads, or mutate the delegated candidate.
+`carve-changesets` must not run a competing watcher, retry checks, disposition
+review threads, or mutate the delegated candidate.
 
 The reverse boundary is equally strict: `babysit-pr` does not change a layer's
 head, rebase, renumber, retarget, push, or successor-restamp any stacked

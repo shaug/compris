@@ -589,10 +589,10 @@ authority stays with this skill. Each PR is still delegated to `babysit-pr` with
 native merge; `merge-propagate` is the only merge path. Today its preview
 approves only a merge that leaves no open suffix, because it cannot yet name the
 heads that synchronization would give that suffix; a smaller prefix or a queued
-merge below the top PR returns `blocked`. Merge-and-propagate
-authority never permits rewriting the base branch, a source, a merged layer, or
-a branch not owned by the current chain. It does not imply issue mutation,
-deployment, production mutation, or destructive data operations.
+merge below the top PR returns `blocked`. Merge-and-propagate authority never
+permits rewriting the base branch, a source, a merged layer, or a branch not
+owned by the current chain. It does not imply issue mutation, deployment,
+production mutation, or destructive data operations.
 
 Recovering a published suffix additionally requires explicit suffix-recovery
 acknowledgement. Under that acknowledgement, merge-and-propagate authority
@@ -639,22 +639,23 @@ underlying review suite remains read-only throughout.
 `babysit-pr` owns a published changeset PR's post-publication lifecycle when
 delegated. Its ownership includes current-head CI, published feedback,
 ticket-scoped fix decisions, base drift, and mergeability; it never merges a
-changeset PR, because `merge-propagate` is the only merge path. Inside a stack it pushes no head change; a fix that
-would change a head returns through the handback below. `carve-changesets` must
-not run a competing watcher or feedback loop during that delegation. After a
-verified merge result returns, `carve-changesets` resumes ownership for native
-synchronization, rehydration, and live equivalence. `babysit-pr` never rebases
-or pushes another layer: when a fix would change a layer's head inside a stack,
-it returns a `stack_fix_handback` naming the exact PR, head, invalidated open
-suffix, invalidated evidence, authority still required, and resume command, as
-defined in [suite-handoffs.md](suite-handoffs.md#stack-fix-handback).
-`carve-changesets` then exclusively owns fix placement, native repair, live
-equivalence, and fresh review before re-delegation. Suffix recovery is a
-separate request with its own successor source and acknowledgement, never a
-handback route. No command consumes a handback yet and `repair` accepts only a
-merged target, so a handback for an open layer currently ends in `blocked`.
-`babysit-pr`'s own contract does not define the handback yet; until it does, a
-head-changing fix reaches `carve-changesets` as a `babysit-pr` `blocked` result.
+changeset PR, because `merge-propagate` is the only merge path. Inside a stack
+it pushes no head change; a fix that would change a head returns through the
+handback below. `carve-changesets` must not run a competing watcher or feedback
+loop during that delegation. After a verified merge result returns,
+`carve-changesets` resumes ownership for native synchronization, rehydration,
+and live equivalence. `babysit-pr` never rebases or pushes another layer: when a
+fix would change a layer's head inside a stack, it returns a
+`stack_fix_handback` naming the exact PR, head, invalidated open suffix,
+invalidated evidence, authority still required, and resume command, as defined
+in [suite-handoffs.md](suite-handoffs.md#stack-fix-handback). `carve-changesets`
+then exclusively owns fix placement, native repair, live equivalence, and fresh
+review before re-delegation. Suffix recovery is a separate request with its own
+successor source and acknowledgement, never a handback route. No command
+consumes a handback yet and `repair` accepts only a merged target, so a handback
+for an open layer currently ends in `blocked`. `babysit-pr`'s own contract does
+not define the handback yet; until it does, a head-changing fix reaches
+`carve-changesets` as a `babysit-pr` `blocked` result.
 
 Neither delegated skill owns decomposition decisions, plan mutation, live
 equivalence, or stack mechanics. Authority passed to either skill must not
