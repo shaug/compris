@@ -29,8 +29,9 @@ validation and review evidence within one changeset's local review loop;
 
 Once ownership of a published PR is delegated, `babysit-pr` exclusively owns
 that PR's current-head CI, failed-check diagnosis and eligible retries,
-published feedback, ticket-scoped fix decisions, base drift, mergeability, and
-optional merge. `carve-changesets` must not run a competing watcher, retry
+published feedback, ticket-scoped fix decisions, base drift, and mergeability.
+It never merges the PR: `merge-propagate` is the only merge path.
+`carve-changesets` must not run a competing watcher, retry
 checks, disposition review threads, or mutate the delegated candidate.
 
 The reverse boundary is equally strict: `babysit-pr` does not change a layer's
@@ -101,7 +102,8 @@ rehydrated chain and whose native stack membership and position match live
 - required CI, human, connector, comment, formal-review, reaction, and thread
   gates, including documented absence;
 - completion policy, retry and review-cycle budgets, and the separately granted
-  mutation, push, retry, reply, resolution, and merge authorities; and
+  mutation, push, retry, reply, and resolution authorities, never merge
+  authority; and
 - exclusive mutation ownership plus the changeset scope and non-goals that
   constrain any PR fix.
 

@@ -586,7 +586,10 @@ The grant covers the complete affected set its manifest lists: the merged prefix
 plus every suffix branch and PR the native merge may rebase or retarget. Merge
 authority stays with this skill. Each PR is still delegated to `babysit-pr` with
 `ready_to_merge` only, because its ordinary GitHub merge would bypass the fenced
-native merge; `merge-propagate` is the only merge path. Merge-and-propagate
+native merge; `merge-propagate` is the only merge path. Today its preview
+approves only a merge that leaves no open suffix, because it cannot yet name the
+heads that synchronization would give that suffix; a smaller prefix or a queued
+merge below the top PR returns `blocked`. Merge-and-propagate
 authority never permits rewriting the base branch, a source, a merged layer, or
 a branch not owned by the current chain. It does not imply issue mutation,
 deployment, production mutation, or destructive data operations.
@@ -635,8 +638,8 @@ underlying review suite remains read-only throughout.
 
 `babysit-pr` owns a published changeset PR's post-publication lifecycle when
 delegated. Its ownership includes current-head CI, published feedback,
-ticket-scoped fix decisions, base drift, mergeability, and optional merge under
-passed-through authority. Inside a stack it pushes no head change; a fix that
+ticket-scoped fix decisions, base drift, and mergeability; it never merges a
+changeset PR, because `merge-propagate` is the only merge path. Inside a stack it pushes no head change; a fix that
 would change a head returns through the handback below. `carve-changesets` must
 not run a competing watcher or feedback loop during that delegation. After a
 verified merge result returns, `carve-changesets` resumes ownership for native

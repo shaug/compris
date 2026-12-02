@@ -7,7 +7,6 @@ covered by the sibling modules in this directory.
 
 from __future__ import annotations
 
-import argparse
 import json
 import re
 import sys
@@ -350,6 +349,10 @@ class NativeStackContractTests(unittest.TestCase):
         cls.spec_text = read("references/SPEC.md")
         cls.handoffs_text = read("references/suite-handoffs.md")
         cls.contract = plain(cls.skill_text + "\n" + cls.spec_text)
+        cls.handback = section(cls.handoffs_text, "## Stack-fix handback")
+        cls.handback_example = re.search(
+            r"```json\n(.*?)\n```", cls.handback, flags=re.DOTALL
+        )
 
     def test_native_engine_obligations_are_normative(self):
         for fragment in REQUIRED_NATIVE_CONTRACT:
@@ -443,19 +446,18 @@ class NativeStackContractTests(unittest.TestCase):
                 with self.subTest(state=state, fragment=fragment):
                     self.assertIn(fragment, body)
 
+    def handback_payload(self):
+        self.assertIsNotNone(self.handback_example, "the handback shows no payload")
+        return json.loads(self.handback_example.group(1))
+
     def test_handback_example_is_the_payload_the_parser_accepts(self):
-        handback = section(self.handoffs_text, "## Stack-fix handback")
-        example = re.search(r"```json\n(.*?)\n```", handback, flags=re.DOTALL)
-        self.assertIsNotNone(example, "the handback section shows no payload")
-        payload = json.loads(example.group(1))
+        payload = self.handback_payload()
         parsed = parse_stack_fix_handback(json.dumps(payload))
         self.assertEqual(payload, json.loads(render_stack_fix_handback(parsed)))
 
     def test_handback_prose_names_every_field_the_parser_requires(self):
-        handback = section(self.handoffs_text, "## Stack-fix handback")
-        example = re.search(r"```json\n(.*?)\n```", handback, flags=re.DOTALL)
-        payload = json.loads(example.group(1))
-        rules = handback[example.end() :]
+        payload = self.handback_payload()
+        rules = self.handback[self.handback_example.end() :]
         for field in (*payload, *payload["invalidated_suffix"]):
             with self.subTest(field=field):
                 self.assertIn(f"`{field}`", rules)
@@ -465,13 +467,11 @@ class NativeStackContractTests(unittest.TestCase):
         )
 
     def test_handback_requests_only_repair(self):
-        handback = section(self.handoffs_text, "## Stack-fix handback")
-        example = re.search(r"```json\n(.*?)\n```", handback, flags=re.DOTALL)
-        payload = json.loads(example.group(1))
+        payload = self.handback_payload()
         payload["requested_phase"] = "merge"
         with self.assertRaises(RehydrationError):
             parse_stack_fix_handback(json.dumps(payload))
-        self.assertIn("the only phase a handback may request", plain(handback))
+        self.assertIn("the only phase a handback may request", plain(self.handback))
 
     def test_babysit_pr_handback_is_required_but_not_yet_emitted(self):
         """babysit-pr's own contract defines no handback, so every document
@@ -536,13 +536,15 @@ class NativeStackContractTests(unittest.TestCase):
                     plain(text),
                     r"must name a verified merged pr|accepts only a verified merged pr",
                 )
-        args = argparse.Namespace(
-            allow_stack_state_refresh=True,
-            source="feature",
-            base="main",
-            remote="origin",
-            pr=102,
-            index=None,
+        args = build_parser().parse_args(
+            (
+                "repair",
+                "--source",
+                "feature",
+                "--pr",
+                "102",
+                "--allow-stack-state-refresh",
+            )
         )
         open_pr = SimpleNamespace(number=102, state="OPEN")
         with (
@@ -623,6 +625,23 @@ class NativeStackContractTests(unittest.TestCase):
         self.assertIn("merge-propagate is the only merge path", merge)
         self.assertIn("never ask babysit-pr to merge", merge)
         self.assertIn("merge-propagate is the only merge path", self.contract)
+        for relative in NORMATIVE_DOCUMENTS:
+            with self.subTest(document=relative):
+                self.assertNotIn("optional merge", plain(read(relative)))
+
+    def test_merge_preview_gap_is_stated(self):
+        """The merge preview rejects any open suffix whose heads it cannot
+        name, so every document describing the merge must say so."""
+        for name, text in (
+            ("SKILL.md", section(self.skill_text, "### 5. Merge")),
+            ("SPEC.md", self.spec_text),
+            ("cli.md", read("references/cli.md")),
+        ):
+            with self.subTest(document=name):
+                self.assertIn("leaves no open suffix", plain(text))
+        self.assertNotIn(
+            "as after a queued merge", plain(section(self.skill_text, "### 5. Merge"))
+        )
 
 
 if __name__ == "__main__":

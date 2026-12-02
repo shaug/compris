@@ -287,16 +287,17 @@ Require merge-and-propagate authority. `merge-propagate` is the only merge path:
 never ask `babysit-pr` to merge, and never merge through `gh pr merge` or the
 GitHub UI. Start from a `babysit-pr` `ready_to_merge` result for the exact PR,
 freshly reread, then preview `merge-propagate` on it. A direct merge selects one
-exact contiguous prefix through its boundary PR and synchronizes the open suffix
-above it. A queued merge admits only the current bottom PR, waits for it to
-merge, and rebuilds the rebased suffix's gates before admitting the next. Both
-previews list the complete affected set, and both executions block before any
-effect unless the profile can fence that set from request through merge.
+exact contiguous prefix through its boundary PR; a queued merge admits only the
+current bottom PR. Either execution blocks before any effect unless the profile
+can fence the complete affected set from request through merge. Today the
+preview approves only a merge that leaves no open suffix, because it cannot yet
+name the heads the merge's own synchronization would give that suffix. A direct
+merge through the top open PR therefore works; a smaller prefix, or a queued
+merge below the top, returns `blocked`.
 
 After the merge, independently verify the exact merged candidate on the live
-base. When the open suffix still sits on the pre-merge base, as after a queued
-merge or a merge someone made outside this skill, preview `repair` on that
-merged PR. It rebases the open suffix above it with
+base. When a PR merged outside this skill leaves the open suffix on the
+pre-merge base, preview `repair` on that merged PR. It rebases the open suffix above it with
 `gh stack rebase --no-trunk --upstack`, then runs a fenced push and
 synchronization. The rebase never refreshes trunk, though the preview fetches
 the remote to project heads. Under a profile without those fences it returns

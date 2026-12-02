@@ -264,10 +264,12 @@ python3 scripts/cli.py repair \
 `merge-propagate` is the only merge path. Run it after `babysit-pr` returns
 `ready_to_merge` for the exact PR; `babysit-pr` never receives merge authority.
 A direct merge selects one exact contiguous prefix through its boundary PR; a
-queued merge admits only the current bottom PR. Either way the manifest lists
-the complete affected set, including every suffix branch and PR the merge may
-rebase or retarget, and execution blocks unless the profile can fence that set
-through the merge:
+queued merge admits only the current bottom PR. Execution blocks unless the
+profile can fence the complete affected set through the merge. The preview
+approves only a merge that leaves no open suffix: it cannot yet name the heads
+the merge's synchronization would give that suffix, so a smaller prefix or a
+queued merge below the top PR fails with "merge preview cannot approve unknown
+automatic suffix heads":
 
 ```bash
 python3 scripts/cli.py merge-propagate \
