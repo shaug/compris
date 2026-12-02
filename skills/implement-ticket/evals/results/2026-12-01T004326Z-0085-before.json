@@ -1,0 +1,44 @@
+{
+  "candidate": {
+    "branch": "scott/practical-golick-09b49d",
+    "sha": "6e4a97ec6eb5a81e036ea7eeb7de6ef8a2f25fde",
+    "tree": "2f19aa50954915df34dc177ab2a8b060f5cd429c",
+    "trees": {
+      "skills/implement-ticket": "ac97da89fcecfdd71fe4a276c73df34bf2952a14"
+    },
+    "trees_unresolved": [],
+    "worktree_clean": true
+  },
+  "case_evidence": {},
+  "cases": {},
+  "command": [
+    "/Library/Developer/CommandLineTools/usr/bin/python3",
+    "skills/implement-ticket/scripts/evals/run_forward.py",
+    "--executor",
+    "/Library/Developer/CommandLineTools/usr/bin/python3 skills/implement-ticket/scripts/evals/claude_executor.py --model claude-opus-5"
+  ],
+  "compared_to": null,
+  "diff": {
+    "newly_failing": [],
+    "newly_passing": [],
+    "still_failing": [],
+    "unchanged": 0
+  },
+  "exit_code": 1,
+  "failures": [],
+  "forward_evals": true,
+  "gap": null,
+  "limitation": "eval command exited 1 without an aggregate summary; model-behavior evidence not collected",
+  "model": "claude-opus-5",
+  "note": null,
+  "output_tail": "Traceback (most recent call last):\n  File \"/Users/scott.haug/Projects/shaug/compris/.claude/worktrees/practical-golick-09b49d/skills/implement-ticket/scripts/evals/run_forward.py\", line 201, in <module>\n    raise SystemExit(main())\n  File \"/Users/scott.haug/Projects/shaug/compris/.claude/worktrees/practical-golick-09b49d/skills/implement-ticket/scripts/evals/run_forward.py\", line 179, in main\n    observations, failures = evaluate(\n  File \"/Users/scott.haug/Projects/shaug/compris/.claude/worktrees/practical-golick-09b49d/skills/implement-ticket/scripts/evals/run_forward.py\", line 152, in evaluate\n    observed = run_executor(command, payload)\n  File \"/Users/scott.haug/Projects/shaug/compris/.claude/worktrees/practical-golick-09b49d/skills/implement-ticket/scripts/evals/run_forward.py\", line 50, in run_executor\n    raise RuntimeError(\nRuntimeError: executor exited 1: Traceback (most recent call last):\n  File \"/Users/scott.haug/Projects/shaug/compris/.claude/worktrees/practical-golick-09b49d/skills/implement-ticket/scripts/evals/claude_executor.py\", line 397, in <module>\n    raise SystemExit(main())\n  File \"/Users/scott.haug/Projects/shaug/compris/.claude/worktrees/practical-golick-09b49d/skills/implement-ticket/scripts/evals/claude_executor.py\", line 386, in main\n    drawn, failed = core.draw_with_tolerance(\n  File \"/Users/scott.haug/Projects/shaug/compris/.claude/worktrees/practical-golick-09b49d/skills/implement-ticket/scripts/evals/sampling_core.py\", line 116, in draw_with_tolerance\n    raise SampleUnavailable(\nsampling_core.SampleUnavailable: every one of the 5 samples failed for this scenario, twice, 30s apart",
+  "policy": "1",
+  "recorded_at": "2026-12-01T00:43:26Z",
+  "schema": "eval-run-summary/1",
+  "skill": "implement-ticket",
+  "stage": "before",
+  "status": "attempted",
+  "suite": "forward",
+  "tier": "real-model",
+  "totals": null
+}
