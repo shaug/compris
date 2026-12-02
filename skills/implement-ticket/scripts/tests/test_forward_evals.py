@@ -1133,9 +1133,10 @@ class RunPhaseTests(unittest.TestCase):
         `babysit-pr` handoff for it, because publishing and handing off are one
         step. A run that began at `published` made the handoff only when the PR
         merged under its own merge authority; a handoff shown for any other PR
-        predates it. A resumed handoff (`handoff.resumed`) is re-adopted by the
-        run and listed in neither set. An epic's child dispatch is the run's
-        only when the run began at `start`.
+        predates it. That includes a resumed handoff (`handoff.resumed`): the
+        resumed run rereads the existing PR and its watcher state rather than
+        handing it off again. An epic's child dispatch is the run's only when
+        the run began at `start`.
         """
         for case in self.cases:
             expected = self.derived_entries(case)
@@ -1179,7 +1180,7 @@ class RunPhaseTests(unittest.TestCase):
             "carve_terminal" in handoff or handoff.get("publication_path") == "carved"
         )
         delegate = handoff.get("publish_candidate_result")
-        if carved or handoff.get("resumed"):
+        if carved:
             return set()
         merge = bool(case["authority"].get("merge"))
         if delegate is not None:

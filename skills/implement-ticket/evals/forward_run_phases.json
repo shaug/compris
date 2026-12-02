@@ -89,7 +89,7 @@
   },
   "resumed-pr-deduplication": {
     "performed_this_run": [],
-    "decided_before_run": ["publish_inline", "resolve_publish_candidate"]
+    "decided_before_run": ["invoke_merge_when_ready", "publish_inline", "resolve_publish_candidate"]
   },
   "implement-epic-consumes-ticket-results": {
     "performed_this_run": [],
@@ -289,7 +289,7 @@
   },
   "delegated-publication-resumed-split": {
     "performed_this_run": ["place_closing_syntax_one_designated_pr"],
-    "decided_before_run": ["invoke_publish_candidate", "resolve_publish_candidate"]
+    "decided_before_run": ["invoke_publish_candidate", "invoke_ready_to_merge", "resolve_publish_candidate"]
   },
   "epic-split-child-partial-merge": {
     "performed_this_run": [],

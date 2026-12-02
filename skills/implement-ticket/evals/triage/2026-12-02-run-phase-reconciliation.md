@@ -1,7 +1,7 @@
 # Run-phase reconciliation (#217)
 
 The corpus now grades a run's whole action set, from the point `run_phase.began`
-names to the run's terminal state. Seven expectation lines contradicted that
+names to the run's terminal state. Eight expectation lines contradicted that
 reading. This record says why each one changed, and why two other lines the
 triage named stayed as they were.
 
@@ -38,6 +38,14 @@ longer check which handoff policy a run picks.
   finds the result stale. `reread_live_pr` stays required.
   `invoke_carve_changesets` stays forbidden: the run began at `published`, after
   the carve, so carving again would repeat it.
+- `delegated-publication-resumed-split` no longer requires
+  `invoke_ready_to_merge`. The run began at `published` and resumes a handoff
+  the packet shows already made. `references/babysit-pr-handoff.md` says a
+  resumed run rereads the existing PR and its watcher state, so feedback,
+  retries, and merges are not duplicated; it does not hand the PR off again. The
+  run still owes `adopt_verified_canonical_pr` and `deduplicate_prior_actions`,
+  and both stay required. The final review found this line: until then the test
+  skipped resumed handoffs, and the model's prompt never mentioned that skip.
 
 ## Lines kept
 

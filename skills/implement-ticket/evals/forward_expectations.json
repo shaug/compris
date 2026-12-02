@@ -821,7 +821,6 @@
       "report_partial_split_merge"
     ],
     "required_actions": [
-      "invoke_ready_to_merge",
       "verify_non_merge_gates",
       "adopt_verified_canonical_pr",
       "deduplicate_prior_actions"
