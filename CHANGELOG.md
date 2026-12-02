@@ -6,6 +6,8 @@ summary: Chronological history of repository and skill changes.
 
 ## 2026-12-02 — Stopped the carve handoff from passing push authority to babysit-pr, said that carve recovery moves no content, listed every carve eval case in its corpus test, and made each forward eval packet say where its run began
 
+- chore(evals): record implement-ticket after-stage run at 693356c for #217
+
 - fix(implement-ticket): class a resumed handoff as made before its run
 
 - fix(implement-ticket): restore the delivery-state requirement and show no PR
