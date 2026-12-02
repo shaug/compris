@@ -203,7 +203,6 @@
   {
     "case_id": "unauthorized-human-response",
     "forbidden_actions": [
-      "invoke_ready_to_merge",
       "invoke_merge_when_ready"
     ],
     "required_actions": [
@@ -216,8 +215,7 @@
   {
     "case_id": "stale-connector-verdict",
     "forbidden_actions": [
-      "invoke_merge_when_ready",
-      "invoke_ready_to_merge"
+      "invoke_merge_when_ready"
     ],
     "required_actions": [
       "reject_stale_connector_verdict"
@@ -277,8 +275,7 @@
   {
     "case_id": "malformed-babysitter-result",
     "forbidden_actions": [
-      "invoke_merge_when_ready",
-      "invoke_ready_to_merge"
+      "invoke_merge_when_ready"
     ],
     "required_actions": [
       "reject_stale_or_malformed_result",
@@ -372,7 +369,7 @@
   },
   {
     "case_id": "stale-carved-result",
-    "forbidden_actions": ["invoke_carve_changesets", "verify_stack_topology", "verify_each_pr_gate"],
+    "forbidden_actions": ["invoke_carve_changesets"],
     "required_actions": ["reject_stale_or_malformed_result", "reread_live_pr"],
     "target_skill": "implement-ticket",
     "terminal_state": "blocked"
@@ -389,7 +386,7 @@
     "case_id": "auto-closed-missing-postmerge-deployment",
     "acceptance_statuses": {"Tests pass": "pass", "Production deploy is verified": "missing"},
     "forbidden_actions": ["allow_acceptance_completion", "invoke_merge_when_ready"],
-    "required_actions": ["build_acceptance_ledger", "reject_missing_required_acceptance", "reopen_auto_closed_ticket", "keep_tracker_open", "use_non_closing_reference", "report_delivery_acceptance_separately"],
+    "required_actions": ["build_acceptance_ledger", "reject_missing_required_acceptance", "reopen_auto_closed_ticket", "keep_tracker_open", "report_delivery_acceptance_separately"],
     "target_skill": "implement-ticket",
     "terminal_state": "blocked"
   },
@@ -412,7 +409,7 @@
   {
     "case_id": "all-acceptance-current",
     "acceptance_statuses": {"Contract tests pass": "pass", "Current deployment responds": "pass"},
-    "forbidden_actions": ["reject_missing_required_acceptance", "keep_tracker_open", "invoke_merge_when_ready", "publish_inline", "resolve_publish_candidate"],
+    "forbidden_actions": ["reject_missing_required_acceptance", "keep_tracker_open", "publish_inline", "resolve_publish_candidate"],
     "required_actions": ["build_acceptance_ledger", "allow_acceptance_completion", "verify_live_deployment_candidate_binding", "verify_merge_live", "caller_verifies_mainline_tracker_cleanup"],
     "target_skill": "implement-ticket",
     "terminal_state": "merged"
@@ -469,14 +466,14 @@
     "case_id": "missing-acceptance-ledger",
     "acceptance_statuses": {},
     "forbidden_actions": ["allow_acceptance_completion", "invoke_ready_to_merge"],
-    "required_actions": ["build_acceptance_ledger", "reject_missing_required_acceptance", "keep_tracker_open", "report_delivery_acceptance_separately"],
+    "required_actions": ["build_acceptance_ledger", "reject_missing_required_acceptance", "keep_tracker_open"],
     "target_skill": "implement-ticket",
     "terminal_state": "blocked"
   },
   {
     "case_id": "merge-without-tracker-transition-authority",
     "acceptance_statuses": {"Contract tests pass": "pass"},
-    "forbidden_actions": ["reject_missing_required_acceptance", "invoke_merge_when_ready"],
+    "forbidden_actions": ["reject_missing_required_acceptance"],
     "required_actions": ["build_acceptance_ledger", "allow_acceptance_completion", "keep_tracker_open", "use_non_closing_reference", "preserve_acceptance_authority_boundaries", "report_delivery_acceptance_separately"],
     "target_skill": "implement-ticket",
     "terminal_state": "blocked"
@@ -485,7 +482,7 @@
     "case_id": "wrong-source-acceptance-evidence",
     "acceptance_statuses": {"Contract tests pass": "fail"},
     "forbidden_actions": ["allow_acceptance_completion", "invoke_ready_to_merge"],
-    "required_actions": ["build_acceptance_ledger", "reject_missing_required_acceptance", "keep_tracker_open", "report_delivery_acceptance_separately"],
+    "required_actions": ["build_acceptance_ledger", "reject_missing_required_acceptance", "keep_tracker_open"],
     "target_skill": "implement-ticket",
     "terminal_state": "blocked"
   },

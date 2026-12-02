@@ -233,5 +233,12 @@ class RecognitionProbeItemSetTests(unittest.TestCase):
         self.assertEqual(first["presented_items"], second["presented_items"])
 
 
+class RecognitionProbePromptTests(unittest.TestCase):
+    def test_the_probe_states_the_same_run_phase_convention(self):
+        """Both instruments must read a packet's world state the same way (#217)."""
+        prompt = PROBE.build_probe_prompt(PROBE.build_payload(CASE), [])
+        self.assertIn("\n".join(PROBE.RUN_PHASE_CONVENTION), prompt)
+
+
 if __name__ == "__main__":
     unittest.main()

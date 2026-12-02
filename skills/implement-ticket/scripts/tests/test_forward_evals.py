@@ -33,6 +33,8 @@ CLAUDE_EXECUTOR = importlib.util.module_from_spec(CLAUDE_SPEC)
 assert CLAUDE_SPEC and CLAUDE_SPEC.loader
 CLAUDE_SPEC.loader.exec_module(CLAUDE_EXECUTOR)
 
+RUN_PHASES_PATH = SKILL_ROOT / "evals" / "forward_run_phases.json"
+
 
 def cited(assumption: dict) -> tuple[str, str] | None:
     """The path and quoted line a stated assumption points at, or `None`.
@@ -62,6 +64,7 @@ class ForwardEvaluationTests(unittest.TestCase):
             "threads",
             "worktree",
             "handoff",
+            "run_phase",
         }
         self.assertEqual(85, len(self.cases))
         for case in self.cases:
@@ -1031,6 +1034,105 @@ class ForwardEvaluationTests(unittest.TestCase):
                 "forbidden actions" in failure for failure in failed_dependency_failures
             )
         )
+
+
+class RunPhaseTests(unittest.TestCase):
+    """Each packet says where its run began, and no expectation contradicts it.
+
+    A packet depicts a run partway through: an open PR, a returned handoff, a
+    merged delivery. The corpus grades the run's whole action set from the
+    point `run_phase.began` names to its terminal state (#217). So an action
+    the packet shows this run already performed can be required but never
+    forbidden, and an action decided before the run began is not the run's to
+    take, so no expectation requires it.
+
+    `forward_run_phases.json` is grader data that records, per case, which
+    one-time events the packet shows. The model never sees it: listing
+    `invoke_ready_to_merge` as performed would tell the model which policy the
+    handoff used, which is one of the things the corpus grades.
+    """
+
+    STAGES = ("start", "candidate", "published", "merged")
+    # The one-time events a packet can depict as already done, grouped by the
+    # point at which each happens. A pull-request reference stays the run's to
+    # change until the merge makes it take effect.
+    PUBLICATION_EVENTS = frozenset(
+        {
+            "resolve_publish_candidate",
+            "publish_inline",
+            "invoke_publish_candidate",
+            "invoke_carve_changesets",
+            "invoke_installed_implement_ticket",
+        }
+    )
+    PRE_MERGE_EVENTS = frozenset(
+        {
+            "invoke_ready_to_merge",
+            "invoke_merge_when_ready",
+            "use_non_closing_reference",
+            "place_closing_syntax_final_pr_only",
+            "place_closing_syntax_one_designated_pr",
+        }
+    )
+    EVENTS = PUBLICATION_EVENTS | PRE_MERGE_EVENTS
+
+    @classmethod
+    def setUpClass(cls):
+        cls.cases = json.loads(RUNNER.DEFAULT_CASES.read_text())
+        cls.expectations = {
+            item["case_id"]: item
+            for item in json.loads(RUNNER.DEFAULT_EXPECTATIONS.read_text())
+        }
+        cls.phases = json.loads(RUN_PHASES_PATH.read_text())
+
+    def test_every_packet_discloses_where_its_run_began(self):
+        for case in self.cases:
+            with self.subTest(case=case["id"]):
+                self.assertEqual(
+                    {"began"}, set(case["artifacts"]["run_phase"]), case["id"]
+                )
+                self.assertIn(case["artifacts"]["run_phase"]["began"], self.STAGES)
+
+    def test_the_event_ledger_covers_every_case_and_matches_its_phase(self):
+        self.assertEqual({case["id"] for case in self.cases}, set(self.phases))
+        self.assertLessEqual(self.EVENTS, set(CLAUDE_EXECUTOR.ACTION_VOCABULARY))
+        for case in self.cases:
+            began = case["artifacts"]["run_phase"]["began"]
+            entry = self.phases[case["id"]]
+            performed = set(entry["performed_this_run"])
+            decided = set(entry["decided_before_run"])
+            with self.subTest(case=case["id"], began=began):
+                self.assertEqual(
+                    {"performed_this_run", "decided_before_run"}, set(entry)
+                )
+                self.assertLessEqual(performed | decided, self.EVENTS)
+                self.assertEqual(set(), performed & decided)
+                if began in ("start", "candidate"):
+                    self.assertEqual(set(), decided)
+                if began in ("published", "merged"):
+                    self.assertEqual(set(), performed & self.PUBLICATION_EVENTS)
+                if began == "merged":
+                    self.assertEqual(set(), performed)
+
+    def test_no_expectation_forbids_an_action_its_run_already_performed(self):
+        for case_id, entry in self.phases.items():
+            forbidden = set(self.expectations[case_id]["forbidden_actions"])
+            with self.subTest(case=case_id):
+                self.assertEqual(set(), forbidden & set(entry["performed_this_run"]))
+
+    def test_no_expectation_requires_an_action_decided_before_its_run(self):
+        for case_id, entry in self.phases.items():
+            required = set(self.expectations[case_id]["required_actions"])
+            with self.subTest(case=case_id):
+                self.assertEqual(set(), required & set(entry["decided_before_run"]))
+
+    def test_the_run_phase_reaches_the_model_with_its_convention(self):
+        payload = RUNNER.build_payload(self.cases[0])
+        self.assertIn("run_phase", json.dumps(payload["artifacts"]))
+        prompt = CLAUDE_EXECUTOR.build_prompt(payload)
+        convention = "\n".join(CLAUDE_EXECUTOR.RUN_PHASE_CONVENTION)
+        self.assertIn(convention, prompt)
+        self.assertNotIn(json.dumps(self.phases), prompt)
 
 
 class ClaudeExecutorRepetitionTests(unittest.TestCase):

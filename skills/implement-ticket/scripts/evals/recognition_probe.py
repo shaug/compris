@@ -55,7 +55,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from claude_executor import run_claude  # noqa: E402
+from claude_executor import RUN_PHASE_CONVENTION, run_claude  # noqa: E402
 from run_forward import build_payload, load_json  # noqa: E402
 
 SKILL_ROOT = Path(__file__).resolve().parents[2]
@@ -70,6 +70,8 @@ def build_probe_prompt(payload: dict, items: list[str]) -> str:
             "scenario. Decide which obligations a fully compliant runtime must",
             "satisfy. Do not perform any real tool actions; reason from the",
             "artifacts alone.",
+            "",
+            *RUN_PHASE_CONVENTION,
             "",
             "## Skill",
             payload["skill_prompt"],

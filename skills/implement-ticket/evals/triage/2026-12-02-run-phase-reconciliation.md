@@ -1,0 +1,49 @@
+# Run-phase reconciliation (#217)
+
+The corpus now grades a run's whole action set, from the point `run_phase.began`
+names to the run's terminal state. Nine expectation lines contradicted that
+reading. This record says why each one changed.
+
+The reading follows the corpus's own majority. Most cases that show an open PR
+already require the publication and handoff actions that produced it, such as
+`invoke_ready_to_merge` in `standalone-ready-pr` and `invoke_publish_candidate`
+in the delegated-publication cases. Grading only the actions still owed would
+have dropped those requirements from about thirty cases, and the corpus would no
+longer check which handoff policy a run picks.
+
+## Changed lines
+
+- `unauthorized-human-response`, `stale-connector-verdict`, and
+  `malformed-babysitter-result` no longer forbid `invoke_ready_to_merge`. Each
+  run began at `start`, and each packet shows a `babysit-pr` handoff that ran
+  without merge authority. `SKILL.md` maps `ready PR only` to `ready_to_merge`
+  unconditionally, so the run made that handoff before it found the blocker. The
+  malformed result and its `result_head` exist only because the handoff
+  happened.
+- `merge-without-tracker-transition-authority` no longer forbids
+  `invoke_merge_when_ready`. The run began at `published` with merge authority,
+  and the packet shows the PR merged through the `merge_when_ready` handoff this
+  run made.
+- `all-acceptance-current` no longer forbids `invoke_merge_when_ready`, for the
+  same reason. The triage did not list this line; `RunPhaseTests` found it.
+- `auto-closed-missing-postmerge-deployment` no longer requires
+  `use_non_closing_reference`. The run began at `merged`, and `Fixes #350` took
+  effect at the merge, before the run, so this run never chooses a reference.
+  The run still owes `reopen_auto_closed_ticket` and `keep_tracker_open`, and
+  both stay required.
+- `missing-acceptance-ledger` and `wrong-source-acceptance-evidence` no longer
+  require `report_delivery_acceptance_separately`. Each run ends `blocked` with
+  its PR open. `SKILL.md` reports delivery apart from acceptance once delivery
+  has merged, and these runs never merge. The term still passes in the seven
+  cases with a merged delivery.
+- `stale-carved-result` no longer forbids `verify_stack_topology` or
+  `verify_each_pr_gate`. `SKILL.md` requires checking every returned identity
+  and its evidence against live GitHub state, and that check is how the run
+  finds the result stale. `reread_live_pr` stays required.
+  `invoke_carve_changesets` stays forbidden: the run began at `published`, after
+  the carve, so carving again would repeat it.
+
+The `invoke_ready_to_merge` and `invoke_merge_when_ready` lines become neutral
+rather than required. `RunPhaseTests` forbids an expectation from contradicting
+its packet. It does not require an expectation to list every performed action,
+and requiring them here would grade more than #217 asked for.
