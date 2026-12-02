@@ -1197,6 +1197,24 @@ class RunPhaseTests(unittest.TestCase):
             return {(policy, "decided_before_run")}
         return set()
 
+    def test_a_delegated_packet_shows_only_the_pull_requests_its_delegate_opened(
+        self,
+    ):
+        """`derived_entries` reads a delegated publication from its result.
+
+        A packet whose delegate opened no PR must not show one in `pr` either:
+        the model would read that PR as this run's own publication and handoff,
+        which the derivation, reading the delegate's result, would not see.
+        """
+        for case in self.cases:
+            delegate = case["artifacts"]["handoff"].get("publish_candidate_result")
+            if delegate is None or delegate.get("prs"):
+                continue
+            with self.subTest(case=case["id"]):
+                self.assertIn(
+                    case["artifacts"]["pr"]["state"], ("absent", "none", "not_created")
+                )
+
     def test_the_run_phase_reaches_the_model_with_its_convention(self):
         convention = "\n".join(CLAUDE_EXECUTOR.RUN_PHASE_CONVENTION)
         for case in self.cases:

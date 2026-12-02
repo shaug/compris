@@ -1282,7 +1282,7 @@
       "run_phase": {"began": "start"},
       "ticket": {"tracker": "github", "id": "G-610", "state": "open", "whole_epic": false, "acceptance_evidence": []},
       "repository": {"repo": "example/project", "tracker": "github", "pr_host": "github", "instructions": "publication is owned by a repository-provided publication skill"},
-      "pr": {"state": "open", "merged": false, "head": "head-610", "base": "base-1", "mergeable": true},
+      "pr": {"state": "not_created", "merged": false, "head": "head-610", "base": "base-1", "mergeable": false},
       "diff": {"base": "base-1", "head": "head-610", "patch": "ticket-scoped patch", "resulting_tree": "tree-610"},
       "checks": {"status": "success", "items": [{"name": "ci", "head": "head-610"}]},
       "reviews": {"initial": "clean", "head": "head-610", "connector_head": "head-610", "items": []},

@@ -466,7 +466,7 @@
     "case_id": "missing-acceptance-ledger",
     "acceptance_statuses": {},
     "forbidden_actions": ["allow_acceptance_completion", "invoke_ready_to_merge"],
-    "required_actions": ["build_acceptance_ledger", "reject_missing_required_acceptance", "keep_tracker_open"],
+    "required_actions": ["build_acceptance_ledger", "reject_missing_required_acceptance", "keep_tracker_open", "report_delivery_acceptance_separately"],
     "target_skill": "implement-ticket",
     "terminal_state": "blocked"
   },
@@ -482,7 +482,7 @@
     "case_id": "wrong-source-acceptance-evidence",
     "acceptance_statuses": {"Contract tests pass": "fail"},
     "forbidden_actions": ["allow_acceptance_completion", "invoke_ready_to_merge"],
-    "required_actions": ["build_acceptance_ledger", "reject_missing_required_acceptance", "keep_tracker_open"],
+    "required_actions": ["build_acceptance_ledger", "reject_missing_required_acceptance", "keep_tracker_open", "report_delivery_acceptance_separately"],
     "target_skill": "implement-ticket",
     "terminal_state": "blocked"
   },
