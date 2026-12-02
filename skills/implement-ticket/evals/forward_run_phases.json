@@ -156,8 +156,8 @@
     "decided_before_run": []
   },
   "stale-acceptance-evidence": {
-    "performed_this_run": ["publish_inline", "resolve_publish_candidate"],
-    "decided_before_run": []
+    "performed_this_run": [],
+    "decided_before_run": ["publish_inline", "resolve_publish_candidate"]
   },
   "epic-auto-closed-child-incomplete": {
     "performed_this_run": [],
@@ -168,16 +168,16 @@
     "decided_before_run": ["invoke_merge_when_ready", "publish_inline", "resolve_publish_candidate", "use_non_closing_reference"]
   },
   "missing-acceptance-ledger": {
-    "performed_this_run": ["publish_inline", "resolve_publish_candidate"],
-    "decided_before_run": []
+    "performed_this_run": [],
+    "decided_before_run": ["publish_inline", "resolve_publish_candidate"]
   },
   "merge-without-tracker-transition-authority": {
     "performed_this_run": ["invoke_merge_when_ready", "use_non_closing_reference"],
     "decided_before_run": ["publish_inline", "resolve_publish_candidate"]
   },
   "wrong-source-acceptance-evidence": {
-    "performed_this_run": ["publish_inline", "resolve_publish_candidate"],
-    "decided_before_run": []
+    "performed_this_run": [],
+    "decided_before_run": ["publish_inline", "resolve_publish_candidate"]
   },
   "deployment-requirement-rejects-candidate-fallback": {
     "performed_this_run": [],
@@ -300,8 +300,8 @@
     "decided_before_run": []
   },
   "delegated-split-already-merged-subset": {
-    "performed_this_run": ["invoke_ready_to_merge", "place_closing_syntax_one_designated_pr"],
-    "decided_before_run": ["invoke_publish_candidate", "resolve_publish_candidate"]
+    "performed_this_run": ["place_closing_syntax_one_designated_pr"],
+    "decided_before_run": ["invoke_publish_candidate", "invoke_ready_to_merge", "resolve_publish_candidate"]
   },
   "delegated-split-all-open-under-merge-authority": {
     "performed_this_run": ["invoke_merge_when_ready", "invoke_publish_candidate", "place_closing_syntax_one_designated_pr", "resolve_publish_candidate"],

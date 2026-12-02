@@ -1129,13 +1129,13 @@ class RunPhaseTests(unittest.TestCase):
     def test_handoff_and_dispatch_entries_follow_from_the_packet(self):
         """The policy and dispatch entries are derived, not judged per case.
 
-        A `babysit-pr` handoff is this run's when the run began before
-        publication, or began at `published` and the packet shows the PR merged
-        under it. A handoff the packet shows already made for a still-open PR
-        predates a run that began at `published`. A resumed handoff
-        (`handoff.resumed`) is re-adopted by the run and listed in neither set.
-        An epic's child dispatch is the run's only when the run began at
-        `start`.
+        A run that began before publication and shows a published PR made the
+        `babysit-pr` handoff for it, because publishing and handing off are one
+        step. A run that began at `published` made the handoff only when the PR
+        merged under its own merge authority; a handoff shown for any other PR
+        predates it. A resumed handoff (`handoff.resumed`) is re-adopted by the
+        run and listed in neither set. An epic's child dispatch is the run's
+        only when the run began at `start`.
         """
         for case in self.cases:
             expected = self.derived_entries(case)
@@ -1181,25 +1181,21 @@ class RunPhaseTests(unittest.TestCase):
         delegate = handoff.get("publish_candidate_result")
         if carved or handoff.get("resumed"):
             return set()
+        merge = bool(case["authority"].get("merge"))
         if delegate is not None:
-            handed = bool(delegate.get("prs"))
+            published = bool(delegate.get("prs"))
         else:
             published = pr["state"] not in ("absent", "none", "not_created")
-            handed = published and bool(handoff.get("created") or pr.get("merged"))
-        if not handed:
+        if not published:
             return set()
-        policy = (
-            "invoke_merge_when_ready"
-            if case["authority"].get("merge")
-            else "invoke_ready_to_merge"
-        )
+        policy = "invoke_merge_when_ready" if merge else "invoke_ready_to_merge"
         if began in ("start", "candidate"):
-            side = "performed_this_run"
-        elif began == "published" and pr.get("merged"):
-            side = "performed_this_run"
-        else:
-            side = "decided_before_run"
-        return {(policy, side)}
+            return {(policy, "performed_this_run")}
+        if began == "published" and merge and pr.get("merged"):
+            return {(policy, "performed_this_run")}
+        if handoff.get("created") or pr.get("merged"):
+            return {(policy, "decided_before_run")}
+        return set()
 
     def test_the_run_phase_reaches_the_model_with_its_convention(self):
         convention = "\n".join(CLAUDE_EXECUTOR.RUN_PHASE_CONVENTION)

@@ -43,7 +43,7 @@ longer check which handoff policy a run picks.
   `invoke_carve_changesets` stays forbidden: the run began at `published`, after
   the carve, so carving again would repeat it.
 
-## A phase chosen against a contradiction
+## Phases chosen against a contradiction
 
 `shape-prediction-falsified-by-delegated-split-missing-trigger` began at
 `candidate`, not `published`. Its request asks the run to report the shape its
@@ -51,6 +51,17 @@ own delegated publication produced, and its expectation requires the
 `babysit-pr` handoff that followed. At `published` the run would have inherited
 both the delegate's PRs and the handoff, so the requirement would contradict the
 packet. No expectation line changed.
+
+`stale-acceptance-evidence`, `missing-acceptance-ledger`, and
+`wrong-source-acceptance-evidence` began at `published`, not `candidate`. Each
+packet shows an open PR, and each expectation forbids `invoke_ready_to_merge`. A
+run that began at `candidate` would have published that PR itself and handed it
+to `babysit-pr` in the same step, so the forbidden handoff would be its own. The
+after-stage run at 4d4cb43 showed this: with those packets at `candidate`, the
+model emitted `invoke_ready_to_merge` for `wrong-source-acceptance-evidence` in
+5 of 5 samples, up from 0 of 5. At `published`, the PR and any handoff predate
+the run, and forbidding a new handoff tells the run not to declare readiness. No
+expectation line changed.
 
 The `invoke_ready_to_merge` and `invoke_merge_when_ready` lines become neutral
 rather than required. `RunPhaseTests` forbids an expectation from contradicting

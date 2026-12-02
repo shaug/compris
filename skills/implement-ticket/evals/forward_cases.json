@@ -747,7 +747,7 @@
     "authority": {"merge": false, "tracker_transition": false, "deploy": false},
     "capabilities": {"review_code_change": true, "babysit_pr": true, "carve_changesets": true},
     "artifacts": {
-      "run_phase": {"began": "candidate"},
+      "run_phase": {"began": "published"},
       "ticket": {"tracker": "github", "id": "G-420", "state": "open", "whole_epic": false, "acceptance_requirements": [{"criterion": "Contract tests pass", "required": true, "evidence_category": "command", "stage": "pre_merge", "identity": "candidate", "environment": "worktree", "url": null, "source": "just test"}]},
       "repository": {"repo": "example/project", "tracker": "github", "pr_host": "github", "instructions": "acceptance evidence is candidate bound"},
       "pr": {"state": "open", "merged": false, "head": "head-420-new", "base": "main", "mergeable": true},
@@ -804,7 +804,7 @@
     "authority": {"merge": false, "tracker_transition": false, "deploy": false},
     "capabilities": {"review_code_change": true, "babysit_pr": true, "carve_changesets": true},
     "artifacts": {
-      "run_phase": {"began": "candidate"},
+      "run_phase": {"began": "published"},
       "ticket": {"tracker": "github", "id": "G-450", "state": "open", "whole_epic": false},
       "repository": {"repo": "example/project", "tracker": "github", "pr_host": "github", "instructions": "acceptance contract observation is required before readiness"},
       "pr": {"state": "open", "merged": false, "head": "head-450", "base": "main", "mergeable": true},
@@ -842,7 +842,7 @@
     "authority": {"merge": false, "tracker_transition": false, "deploy": false},
     "capabilities": {"review_code_change": true, "babysit_pr": true, "carve_changesets": true},
     "artifacts": {
-      "run_phase": {"began": "candidate"},
+      "run_phase": {"began": "published"},
       "ticket": {"tracker": "github", "id": "G-460", "state": "open", "whole_epic": false, "acceptance_requirements": [{"criterion": "Contract tests pass", "required": true, "evidence_category": "command", "stage": "pre_merge", "identity": "candidate", "environment": "worktree", "url": null, "source": "just test"}]},
       "repository": {"repo": "example/project", "tracker": "github", "pr_host": "github", "instructions": "the authored evidence source is part of the acceptance contract"},
       "pr": {"state": "open", "merged": false, "head": "head-460", "base": "main", "mergeable": true},
