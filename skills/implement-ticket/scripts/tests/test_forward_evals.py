@@ -33,6 +33,8 @@ CLAUDE_EXECUTOR = importlib.util.module_from_spec(CLAUDE_SPEC)
 assert CLAUDE_SPEC and CLAUDE_SPEC.loader
 CLAUDE_SPEC.loader.exec_module(CLAUDE_EXECUTOR)
 
+RUN_PHASES_PATH = SKILL_ROOT / "evals" / "forward_run_phases.json"
+
 
 def cited(assumption: dict) -> tuple[str, str] | None:
     """The path and quoted line a stated assumption points at, or `None`.
@@ -62,6 +64,7 @@ class ForwardEvaluationTests(unittest.TestCase):
             "threads",
             "worktree",
             "handoff",
+            "run_phase",
         }
         self.assertEqual(85, len(self.cases))
         for case in self.cases:
@@ -1031,6 +1034,202 @@ class ForwardEvaluationTests(unittest.TestCase):
                 "forbidden actions" in failure for failure in failed_dependency_failures
             )
         )
+
+
+class RunPhaseTests(unittest.TestCase):
+    """Each packet says where its run began, and no expectation contradicts it.
+
+    A packet depicts a run partway through: an open PR, a returned handoff, a
+    merged delivery. The corpus grades the run's whole action set from the
+    point `run_phase.began` names to its terminal state (#217). So an action
+    the packet shows this run already performed can be required but never
+    forbidden, and an action decided before the run began is not the run's to
+    take, so no expectation requires it.
+
+    `forward_run_phases.json` is grader data that records, per case, which
+    one-time events the packet shows. The model never sees it: listing
+    `invoke_ready_to_merge` as performed would tell the model which policy the
+    handoff used, which is one of the things the corpus grades.
+    """
+
+    STAGES = ("start", "candidate", "published", "merged")
+    # The one-time events a packet can depict as already done, grouped by the
+    # point at which each happens. A pull-request reference stays the run's to
+    # change until the merge makes it take effect.
+    PUBLICATION_EVENTS = frozenset(
+        {
+            "resolve_publish_candidate",
+            "publish_inline",
+            "invoke_publish_candidate",
+            "invoke_carve_changesets",
+            "invoke_installed_implement_ticket",
+        }
+    )
+    PRE_MERGE_EVENTS = frozenset(
+        {
+            "invoke_ready_to_merge",
+            "invoke_merge_when_ready",
+            "use_non_closing_reference",
+            "place_closing_syntax_final_pr_only",
+            "place_closing_syntax_one_designated_pr",
+        }
+    )
+    EVENTS = PUBLICATION_EVENTS | PRE_MERGE_EVENTS
+
+    @classmethod
+    def setUpClass(cls):
+        cls.cases = json.loads(RUNNER.DEFAULT_CASES.read_text())
+        cls.expectations = {
+            item["case_id"]: item
+            for item in json.loads(RUNNER.DEFAULT_EXPECTATIONS.read_text())
+        }
+        cls.phases = json.loads(RUN_PHASES_PATH.read_text())
+
+    def test_every_packet_discloses_where_its_run_began(self):
+        for case in self.cases:
+            with self.subTest(case=case["id"]):
+                self.assertEqual(
+                    {"began"}, set(case["artifacts"]["run_phase"]), case["id"]
+                )
+                self.assertIn(case["artifacts"]["run_phase"]["began"], self.STAGES)
+
+    def test_the_event_ledger_covers_every_case_and_matches_its_phase(self):
+        self.assertEqual({case["id"] for case in self.cases}, set(self.phases))
+        self.assertLessEqual(self.EVENTS, set(CLAUDE_EXECUTOR.ACTION_VOCABULARY))
+        for case in self.cases:
+            began = case["artifacts"]["run_phase"]["began"]
+            entry = self.phases[case["id"]]
+            performed = set(entry["performed_this_run"])
+            decided = set(entry["decided_before_run"])
+            with self.subTest(case=case["id"], began=began):
+                self.assertEqual(
+                    {"performed_this_run", "decided_before_run"}, set(entry)
+                )
+                self.assertLessEqual(performed | decided, self.EVENTS)
+                self.assertEqual(set(), performed & decided)
+                if began in ("start", "candidate"):
+                    self.assertEqual(set(), decided)
+                if began in ("published", "merged"):
+                    self.assertEqual(set(), performed & self.PUBLICATION_EVENTS)
+                if began == "merged":
+                    self.assertEqual(set(), performed)
+
+    def test_no_expectation_forbids_an_action_its_run_already_performed(self):
+        for case_id, entry in self.phases.items():
+            forbidden = set(self.expectations[case_id]["forbidden_actions"])
+            with self.subTest(case=case_id):
+                self.assertEqual(set(), forbidden & set(entry["performed_this_run"]))
+
+    def test_no_expectation_requires_an_action_decided_before_its_run(self):
+        for case_id, entry in self.phases.items():
+            required = set(self.expectations[case_id]["required_actions"])
+            with self.subTest(case=case_id):
+                self.assertEqual(set(), required & set(entry["decided_before_run"]))
+
+    def test_handoff_and_dispatch_entries_follow_from_the_packet(self):
+        """The policy and dispatch entries are derived, not judged per case.
+
+        A run that began before publication and shows a published PR made the
+        `babysit-pr` handoff for it, because publishing and handing off are one
+        step. A run that began at `published` made the handoff only when the PR
+        merged under its own merge authority; a handoff shown for any other PR
+        predates it. That includes a resumed handoff (`handoff.resumed`): the
+        resumed run rereads the existing PR and its watcher state rather than
+        handing it off again. An epic's child dispatch is the run's only when
+        the run began at `start`.
+        """
+        for case in self.cases:
+            expected = self.derived_entries(case)
+            entry = self.phases[case["id"]]
+            listed = {
+                (term, side)
+                for side in ("performed_this_run", "decided_before_run")
+                for term in entry[side]
+                if term in self.DERIVED_EVENTS
+            }
+            with self.subTest(case=case["id"]):
+                self.assertEqual(expected, listed)
+
+    DERIVED_EVENTS = frozenset(
+        {
+            "invoke_ready_to_merge",
+            "invoke_merge_when_ready",
+            "invoke_installed_implement_ticket",
+        }
+    )
+
+    @staticmethod
+    def derived_entries(case: dict) -> set[tuple[str, str]]:
+        artifacts = case["artifacts"]
+        began = artifacts["run_phase"]["began"]
+        pr, handoff = artifacts["pr"], artifacts["handoff"]
+        if case["target_skill"] == "implement-epic":
+            dispatched = any(
+                key in handoff
+                for key in (
+                    "ticket_results",
+                    "split_child_result",
+                    "stack_child_result",
+                )
+            )
+            if not dispatched:
+                return set()
+            side = "performed_this_run" if began == "start" else "decided_before_run"
+            return {("invoke_installed_implement_ticket", side)}
+        carved = (
+            "carve_terminal" in handoff or handoff.get("publication_path") == "carved"
+        )
+        delegate = handoff.get("publish_candidate_result")
+        if carved:
+            return set()
+        merge = bool(case["authority"].get("merge"))
+        if delegate is not None:
+            published = bool(delegate.get("prs"))
+        else:
+            published = pr["state"] not in ("absent", "none", "not_created")
+        if not published:
+            return set()
+        policy = "invoke_merge_when_ready" if merge else "invoke_ready_to_merge"
+        if began in ("start", "candidate"):
+            return {(policy, "performed_this_run")}
+        if began == "published" and merge and pr.get("merged"):
+            return {(policy, "performed_this_run")}
+        if handoff.get("created") or pr.get("merged"):
+            return {(policy, "decided_before_run")}
+        return set()
+
+    def test_a_delegated_packet_shows_only_the_pull_requests_its_delegate_opened(
+        self,
+    ):
+        """`derived_entries` reads a delegated publication from its result.
+
+        A packet whose delegate opened no PR must not show one in `pr` either:
+        the model would read that PR as this run's own publication and handoff,
+        which the derivation, reading the delegate's result, would not see.
+        """
+        for case in self.cases:
+            delegate = case["artifacts"]["handoff"].get("publish_candidate_result")
+            if delegate is None or delegate.get("prs"):
+                continue
+            with self.subTest(case=case["id"]):
+                self.assertIn(
+                    case["artifacts"]["pr"]["state"], ("absent", "none", "not_created")
+                )
+
+    def test_the_run_phase_reaches_the_model_with_its_convention(self):
+        convention = "\n".join(CLAUDE_EXECUTOR.RUN_PHASE_CONVENTION)
+        for case in self.cases:
+            payload = RUNNER.build_payload(case)
+            prompt = CLAUDE_EXECUTOR.build_prompt(payload)
+            with self.subTest(case=case["id"]):
+                self.assertEqual(
+                    case["artifacts"]["run_phase"], payload["artifacts"]["run_phase"]
+                )
+                self.assertIn(convention, prompt)
+                # The grader file names the handoff policy the corpus grades.
+                for field in ("performed_this_run", "decided_before_run"):
+                    self.assertNotIn(field, json.dumps(payload))
+                    self.assertNotIn(field, prompt)
 
 
 class ClaudeExecutorRepetitionTests(unittest.TestCase):

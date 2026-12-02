@@ -4,40 +4,74 @@ summary: Chronological history of repository and skill changes.
 
 # Changelog
 
-## 2026-12-02 — Stopped the carve handoff from passing push authority to babysit-pr, said that carve recovery moves no content, and listed every carve eval case in its corpus test
+## 2026-12-02 — Stopped the carve handoff from passing push authority to babysit-pr, said that carve recovery moves no content, listed every carve eval case in its corpus test, and made each forward eval packet say where its run began
+
+- chore(evals): record implement-ticket after-stage run at 693356c for #217
+
+- fix(implement-ticket): class a resumed handoff as made before its run
+
+- fix(implement-ticket): restore the delivery-state requirement and show no PR
+  for G-610
+
+- fix(implement-ticket): give open-PR acceptance packets the published phase
+
+- chore(evals): record implement-ticket after-stage run at 4d4cb43 for #217
+
+- fix(implement-ticket): classify every published-phase handoff by one rule
+
+- fix(implement-ticket): state the reference rule and derive run-phase handoff
+  entries
+
+- fix(implement-ticket): make each forward eval packet say where its run began
+
+- chore(evals): record implement-ticket before-stage run for #217
 
 - chore(evals): record the after-stage carve-changesets forward eval for the
-  recovery prose fix
+  recovery prose fix (40cabc30da5313672f997001862c875346af3b91)
 
 - docs: say that carve suffix recovery moves no content
+  (4c098fe58220931ea6be1b3c34425357f0f6b40d)
 
 - test(eval): list the native-stack cases in the carve corpus shape test
+  (c18e7c2474fea5216397e90275905d07148f98e1)
 
 - chore(evals): re-record the after-stage carve-changesets forward eval for #170
+  (879a913e68087d537134d44e6246704444390e61)
 
 - docs: stop passing push authority to babysit-pr in the carve handoff
+  (b45bc20173225fd88bc942e06f430411a92ba817)
 
 ## 2026-12-01 — Judged that PR bodies need a reason-finding step, gave carve-changesets a real-model forward executor, native-stack eval cases, and one fenced merge path, gave every planner eval case an approved design, graded draft_ready readiness by its parts, gave correctness review a credentialed-path check, and kept forward expectations inside each skill's own contract
 
 - chore(evals): record the after-stage carve-changesets forward eval for #170
+  (f5683361b912a9e54c9e40d7f372650126f14925)
 
 - style: rewrap carve prose to the CI formatter width
+  (81d0e2bcf0d18bb045bb235602eaac277543cf83)
 
 - docs: state the carve merge preview's open-suffix gap
+  (8b1d2a9e4c4a28d992aace0c2f48516326dac501)
 
 - docs: make merge-propagate the only carve merge path
+  (f3a7d9c0b630dfa66956b2e10a350132529c7238)
 
 - docs: require a published successor source and keep handbacks out of recovery
+  (c90e90202972c03be3013ae10e069b4f215dc118)
 
 - docs: match carve CLI and handback prose to current behavior
+  (1590b8ee24f6c5d342d7bed4688fc979aa4563a1)
 
 - docs: state that carve repair accepts only a merged target
+  (c18622210fbe22ba6556032b046807291e6e05a0)
 
 - docs: rebuild carve changesets on gh stack
+  (76a7997e6289839a5c8a6f6fcc56f9d5963e0d79)
 
 - chore(evals): record the before-stage carve-changesets forward eval for #170
+  (4e0a3aa31ed6f4be409e8f2b6b02bfc7126850d8)
 
 - test(eval): add native-stack carve-changesets forward cases
+  (bb44a29e0d2a6e355b0b7a0866b34a5142c8ff92)
 
 - fix: stop forward expectations requiring delegated obligations
   (4b19446a8f50bea9d6a9852810311ac00373ce33)

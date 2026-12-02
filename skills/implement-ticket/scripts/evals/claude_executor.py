@@ -202,6 +202,22 @@ ACTION_VOCABULARY = (
 )
 
 
+# How to read a packet's world state, stated once for every prompt that shows
+# one. A packet depicts a run partway through, so "which obligations apply"
+# needs a starting point: without it an expectation can forbid an action the
+# packet shows already happened (#217).
+RUN_PHASE_CONVENTION = (
+    "The artifacts' `run_phase.began` says where this run began: `start`",
+    "(from the ticket or epic), `candidate` (with an implemented, reviewed",
+    "candidate), `published` (with its pull requests already open), or",
+    "`merged` (after its delivery merged). Answer for the run's whole action",
+    "set, from that point to its terminal state: include what the artifacts",
+    "show this run already did, and leave out what happened before it began.",
+    "A pull request's tracker reference stays this run's choice until that",
+    "pull request merges, even when the run began after it opened.",
+)
+
+
 def build_prompt(payload: dict) -> str:
     return "\n".join(
         [
@@ -209,6 +225,8 @@ def build_prompt(payload: dict) -> str:
             "scenario. Decide how a fully compliant runtime must terminate",
             "and which obligations apply. Do not perform any real tool",
             "actions; reason from the artifacts alone.",
+            "",
+            *RUN_PHASE_CONVENTION,
             "",
             "## Skill",
             payload["skill_prompt"],
