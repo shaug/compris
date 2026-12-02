@@ -4,7 +4,9 @@ summary: Chronological history of repository and skill changes.
 
 # Changelog
 
-## 2026-12-02 — Stopped the carve handoff from passing push authority to babysit-pr
+## 2026-12-02 — Stopped the carve handoff from passing push authority to babysit-pr and listed every carve eval case in its corpus test
+
+- test(eval): list the native-stack cases in the carve corpus shape test
 
 - chore(evals): re-record the after-stage carve-changesets forward eval for #170
 
