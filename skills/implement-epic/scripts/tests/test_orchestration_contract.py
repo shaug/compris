@@ -362,6 +362,13 @@ class ImplementEpicContractTests(unittest.TestCase):
             "Treat the child as an unresolved blocker for those dependents.", skill
         )
         self.assertIn("stop `blocked` until every required entry passes", skill)
+        # Keeping the issue open is not only the auto-closed child's rule: any
+        # merged delivery with pending acceptance keeps its child's issue open.
+        self.assertIn(
+            "Keep the child's issue open, or reopen it when automation closed it "
+            "and reopen authority is granted, until every required entry passes.",
+            skill,
+        )
         # Step 5's refresh rule names the exception, and keeps the refresh for
         # a child result whose merge step 4 has just verified.
         self.assertIn(

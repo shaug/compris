@@ -369,12 +369,14 @@ skill returns for itself. See "Report the epic result" below for that contract.
   dependents on work still open. Do not reproduce decomposition or propagation
   mechanics while verifying the result.
 - `blocked`: preserve the exact reason and partial artifacts, including a merged
-  delivery whose post-merge acceptance is pending. Never count it as complete. A
-  verified merge, delivery, or tracker transition still requires a complete
-  graph refresh before any next selection; acceptance separately determines
-  which dependency edges are satisfied. The earlier merge of an auto-closed
-  child recovered with required acceptance still missing is not such a merge,
-  and [step 2](#2-select-one-child) withholds its refresh. Select another
+  delivery whose post-merge acceptance is pending. Never count it as complete.
+  Keep the child's issue open, or reopen it when automation closed it and reopen
+  authority is granted, until every required entry passes. A verified merge,
+  delivery, or tracker transition still requires a complete graph refresh before
+  any next selection; acceptance separately determines which dependency edges
+  are satisfied. The earlier merge of an auto-closed child recovered with
+  required acceptance still missing is not such a merge, and
+  [step 2](#2-select-one-child) withholds its refresh. Select another
   independently ready child only when the refreshed graph and requested scope
   permit; otherwise stop for the missing decision, outcome, evidence, authority,
   or capability.
