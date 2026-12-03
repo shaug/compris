@@ -1746,7 +1746,7 @@ class OfferedVocabularyTests(unittest.TestCase):
             for case_id, payload in self.payloads.items()
         }
         real_open = open
-        real_read_text = Path.read_text
+        real_path_open = Path.open
 
         def refuse(path) -> None:
             if "expectations" in Path(path).name:
@@ -1756,13 +1756,17 @@ class OfferedVocabularyTests(unittest.TestCase):
             refuse(path)
             return real_open(path, *args, **kwargs)
 
-        def guarded_read_text(path, *args, **kwargs):
+        def guarded_path_open(path, *args, **kwargs):
             refuse(path)
-            return real_read_text(path, *args, **kwargs)
+            return real_path_open(path, *args, **kwargs)
 
+        # `Path.read_text` and `Path.read_bytes` go through `Path.open`, and
+        # `io.open` is a separate name for the builtin, so these three patches
+        # cover every ordinary way to read a file.
         with (
             mock.patch("builtins.open", guarded_open),
-            mock.patch.object(Path, "read_text", guarded_read_text),
+            mock.patch("io.open", guarded_open),
+            mock.patch.object(Path, "open", guarded_path_open),
         ):
             # Load a fresh copy under the guard, so a read the module does at
             # import time is caught as well as one inside `build_prompt`.

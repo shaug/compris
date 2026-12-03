@@ -63,8 +63,8 @@ scenario closely enough to approach the expectation itself.
 
 - 12/85 cases pass (10 before). Two newly pass, `epic-missing-implement-ticket`
   and `epic-runtime-download-offer`, and none newly fails.
-- Missing-action failures fell from 96 to 85, and forbidden-action failures
-  stayed at two.
+- Cases missing a required action fell from 28 to 17, and the missing names from
+  37 to 21. Forbidden-action failures stayed at two cases.
 - The mean emitted action count barely moved (23.6 to 23.8), so the gain is not
   over-emission. `published-feedback-fix` emitted 33 actions (26 before) but did
   not emit its one forbidden name, which stayed offered.
