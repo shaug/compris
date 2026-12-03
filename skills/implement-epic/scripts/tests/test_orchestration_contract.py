@@ -346,6 +346,32 @@ class ImplementEpicContractTests(unittest.TestCase):
             self.contract,
         )
 
+    def test_acceptance_ledger_keeps_one_entry_per_criterion(self):
+        # The forward corpus shows the model only SKILL.md, so the rule has
+        # to be stated here rather than by reference to implement-ticket.
+        skill = compact(self.skill)
+        self.assertIn("## Build the acceptance ledger", self.skill)
+        self.assertIn(
+            "Record one entry per authored acceptance criterion or required "
+            "verification item of the ticket being verified",
+            skill,
+        )
+        self.assertIn(
+            "Every authored criterion keeps its entry, whatever its status.", skill
+        )
+        self.assertIn("never removes an entry", skill)
+
+    def test_acceptance_ledger_statuses_answer_three_questions(self):
+        skill = compact(self.skill)
+        self.assertIn(
+            "`missing`, `fail`, and `pass` answer three different questions",
+            skill,
+        )
+        for status in ("missing", "fail", "pass"):
+            with self.subTest(status=status):
+                self.assertRegex(self.skill, rf"\n- `{status}`: ")
+        self.assertIn("never turns a measured `pass` into `missing` or `fail`", skill)
+
     def test_reopened_epic_requires_affected_journey_revalidation(self):
         self.assertIn("focused corrective child", self.contract)
         self.assertIn("regression test at the escaped boundary", self.contract)
