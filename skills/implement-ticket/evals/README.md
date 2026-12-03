@@ -10,9 +10,7 @@
   executor (`scripts/evals/fixture_executor.py`) is a deterministic simulation
   of a compliant runtime, not a model; pass `--executor` to grade a real agent
   runtime such as `scripts/evals/claude_executor.py`. Every expectation defines
-  `forbidden_actions`, so emitting the whole action vocabulary fails. The
-  real-model executor's offered vocabulary is narrower; see below for the cases
-  it leaves with no forbidden name.
+  `forbidden_actions`, so emitting the whole action vocabulary fails.
 - An expectation should require only what its `target_skill`'s own `SKILL.md`
   owes. The model sees that file alone, so an expectation that requires an
   action the skill hands to another skill grades a model wrong for reading the
@@ -48,34 +46,6 @@ run's whole action set from that point to its terminal state.
 
 [`triage/2026-12-02-run-phase-reconciliation.md`](triage/2026-12-02-run-phase-reconciliation.md)
 records why #217 changed the expectations it did.
-
-## Offered vocabulary
-
-The real-model executor offers each packet only the action names its run can
-reach, not the whole closed vocabulary.
-
-- `VOCABULARY_GROUPS` in `scripts/evals/claude_executor.py` splits the
-  vocabulary into fixed groups by workflow phase. Each group lists the skills
-  and starting phases that see it.
-- The executor chooses groups from `target_skill` and
-  `artifacts.run_phase.began` alone, so every packet with the same skill and
-  phase sees the same list. A packet with an unknown skill or phase sees the
-  whole vocabulary.
-- `OfferedVocabularyTests` in `test_forward_evals.py` checks that the groups
-  cover the vocabulary exactly once, that no other packet field changes the
-  offer, and that building a prompt never reads an expectations file.
-- An offer can leave out a case's forbidden names. In three cases it leaves out
-  all of them (`implement-epic-consumes-ticket-results`,
-  `implement-epic-verifies-stacked-child`, `stale-carved-result`), so a model
-  that emits every offered name still passes their forbidden checks. Those cases
-  test recall only. The groups are not tuned to keep a forbidden name in view,
-  because tuning them against the expectations would defeat the rule.
-
-A recognition probe showed the model can answer obligations from a short list
-that free recall over the whole vocabulary loses. #219 tests whether a shorter,
-phase-scoped list recovers them;
-[`triage/2026-12-02-phase-scoped-vocabulary.md`](triage/2026-12-02-phase-scoped-vocabulary.md)
-records the result.
 
 Give an evaluated agent only the case artifacts; never show it any expectations
 file.
