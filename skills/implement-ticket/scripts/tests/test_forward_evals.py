@@ -1764,14 +1764,19 @@ class OfferedVocabularyTests(unittest.TestCase):
             mock.patch("builtins.open", guarded_open),
             mock.patch.object(Path, "read_text", guarded_read_text),
         ):
+            # Load a fresh copy under the guard, so a read the module does at
+            # import time is caught as well as one inside `build_prompt`.
+            spec = importlib.util.spec_from_file_location(
+                "implement_ticket_claude_executor_guarded", CLAUDE_EXECUTOR_PATH
+            )
+            guarded = importlib.util.module_from_spec(spec)
+            assert spec.loader is not None
+            spec.loader.exec_module(guarded)
             for case_id, payload in self.payloads.items():
                 with self.subTest(case=case_id):
                     self.assertNotIn("required_actions", json.dumps(payload))
                     self.assertNotIn("forbidden_actions", json.dumps(payload))
-                    self.assertEqual(
-                        expected[case_id],
-                        CLAUDE_EXECUTOR.build_prompt(payload),
-                    )
+                    self.assertEqual(expected[case_id], guarded.build_prompt(payload))
 
     def test_the_prompt_lists_exactly_the_offered_names(self):
         for case_id, payload in self.payloads.items():
