@@ -370,20 +370,21 @@ class ImplementEpicContractTests(unittest.TestCase):
             "pending.",
             skill,
         )
-        # implement-ticket owns tracker transitions, so the coordinator checks
-        # its result for the reopen rather than reopening the issue itself.
+        # implement-ticket owns tracker transitions: the epic reopens the
+        # issue through it and checks the result for the reopen. The check is
+        # scoped to an auto-closed issue, so it cannot stop a split child whose
+        # issue no automation closed.
         self.assertIn(
-            "Verify that the issue is open, that `implement-ticket` reopened it "
-            "after automation closed it and reopen authority was granted, or "
-            "that the result names the missing reopen authority; otherwise "
-            "stop, because the returned evidence is ambiguous.",
+            "When automation closed the issue, verify from the "
+            "`implement-ticket` result that it reopened the issue under granted "
+            "reopen authority or names the missing reopen authority.",
             skill,
         )
-        self.assertIn("Leave the reopen itself to `implement-ticket`.", skill)
+        self.assertNotIn("because the returned evidence is ambiguous", skill)
         self.assertIn(
-            "route the child through `implement-ticket` for recovery so the "
-            "ticket workflow reopens its issue when authorized or reports the "
-            "missing reopen authority",
+            "route the child through `implement-ticket` for recovery, reopen its "
+            "issue through `implement-ticket` when reopen authority is granted "
+            "or report the missing reopen authority",
             skill,
         )
         self.assertNotIn("reopen its issue when authorized and keep it open", skill)
