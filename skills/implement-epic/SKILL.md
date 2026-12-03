@@ -240,6 +240,29 @@ outcome exists in its authoritative repository, artifact registry, tracker, or
 environment. Treat canceled or not-planned blockers with missing required
 outcomes as unresolved.
 
+An auto-closed child is selectable, not complete. `Fixes`, a merged PR, or
+another automation closed it, and that closed state is delivery state, not
+acceptance proof. While any required entry in its acceptance ledger, including a
+post-merge entry, is not `pass`, withhold the two things a completed child would
+earn:
+
+- **Acceptance completion.** Do not count the child complete or accepted, record
+  it as complete in the compaction ledger, leave its issue closed as though
+  accepted, or count it toward parent closeout.
+- **A graph refresh on its merge.** Its merge and auto-close are not a new
+  delivery result for step 4 to verify. They happened before you selected the
+  child, and step 1 already read the graph they left behind, where the closed
+  child no longer blocks its dependents. Do not refresh the graph on that merge
+  as though delivery had just been verified, and do not unblock a dependent that
+  needs the child's acceptance. Treat the child as an unresolved blocker for
+  those dependents.
+
+Do this instead: record the missing entry in the child's ledger, route the child
+through `implement-ticket` for recovery, reopen its issue through
+`implement-ticket` when reopen authority is granted or report the missing reopen
+authority, report delivery and acceptance separately, and stop `blocked` until
+every required entry passes.
+
 Prevent predictable oversizing here. When the live ticket already describes
 independently valuable and trackable parts too large for one child, route it to
 tracker-level decomposition before invoking `implement-ticket`; do not use
@@ -347,12 +370,19 @@ skill returns for itself. See "Report the epic result" below for that contract.
   dependents on work still open. Do not reproduce decomposition or propagation
   mechanics while verifying the result.
 - `blocked`: preserve the exact reason and partial artifacts, including a merged
-  delivery whose post-merge acceptance is pending. Never count it as complete. A
-  verified merge, delivery, or tracker transition still requires a complete
-  graph refresh before any next selection; acceptance separately determines
-  which dependency edges are satisfied. Select another independently ready child
-  only when the refreshed graph and requested scope permit; otherwise stop for
-  the missing decision, outcome, evidence, authority, or capability.
+  delivery whose post-merge acceptance is pending. Never count it as complete.
+  The child's issue stays open until every required entry passes: never close it
+  or treat it as closed while required acceptance is pending. When automation
+  closed the issue, verify from the `implement-ticket` result that it reopened
+  the issue under granted reopen authority or names the missing reopen
+  authority. A verified merge, delivery, or tracker transition still requires a
+  complete graph refresh before any next selection; acceptance separately
+  determines which dependency edges are satisfied. The earlier merge of an
+  auto-closed child recovered with required acceptance still missing is not such
+  a merge, and [step 2](#2-select-one-child) withholds its refresh. Select
+  another independently ready child only when the refreshed graph and requested
+  scope permit; otherwise stop for the missing decision, outcome, evidence,
+  authority, or capability.
 - `requires_epic`: treat it as an invalid child selection or malformed handoff.
   Stop or refresh and resolve scope; never recursively invoke this skill, bounce
   back to `implement-ticket`, or flatten the returned epic into the child.
@@ -371,15 +401,18 @@ incomplete.
 ### 5. Refresh or stop at the requested boundary
 
 After every verified merge, delivery, or tracker transition, reread the complete
-native graph regardless of the ticket terminal state. A `ready_pr`, `ready_prs`,
-or `blocked` child result changes nothing the native graph exposes to other
-children, so it triggers no refresh by itself; refresh only after the merge,
-delivery, or transition that actually changed graph-visible state. Then
-separately determine which edges are satisfied by delivery and which require
-complete acceptance. A merged delivery with pending acceptance remains
-incomplete, but its graph-state change must still inform the next ready set. Do
-not reuse an earlier ready set. Report newly unblocked work even when the
-requested boundary has been reached.
+native graph regardless of the ticket terminal state. The earlier merge of an
+auto-closed child recovered with required acceptance still missing is not one of
+those events; [step 2](#2-select-one-child) withholds that refresh. A child
+result whose merge step 4 has just verified still is one, even when its
+acceptance is pending. A `ready_pr`, `ready_prs`, or `blocked` child result
+changes nothing the native graph exposes to other children, so it triggers no
+refresh by itself; refresh only after the merge, delivery, or transition that
+actually changed graph-visible state. Then separately determine which edges are
+satisfied by delivery and which require complete acceptance. A merged delivery
+with pending acceptance remains incomplete, but its graph-state change must
+still inform the next ready set. Do not reuse an earlier ready set. Report newly
+unblocked work even when the requested boundary has been reached.
 
 For one named child, stop after that child's completion policy. For a named
 subset, process only that subset in dependency order. Do not implement unnamed

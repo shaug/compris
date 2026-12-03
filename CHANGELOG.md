@@ -4,23 +4,54 @@ summary: Chronological history of repository and skill changes.
 
 # Changelog
 
-## 2026-12-02 — Stopped the carve handoff from passing push authority to babysit-pr, said that carve recovery moves no content, listed every carve eval case in its corpus test, made each forward eval packet say where its run began, replaced three forward eval action terms that could not tell their cases apart, gave implement-epic its own acceptance-ledger rule, and tried and reverted a phase-scoped forward eval vocabulary that recovered none of its target lines
+## 2026-12-03 — Made implement-epic reopen an auto-closed child through implement-ticket, and kept its reopen check from blocking a split child
+
+- chore(evals): record implement-epic after-stage run at d6b6aa3 for #215
+
+- fix(implement-epic): reopen an auto-closed child through implement-ticket and
+  check the reopen only when automation closed the issue
+
+## 2026-12-02 — Stopped the carve handoff from passing push authority to babysit-pr, said that carve recovery moves no content, listed every carve eval case in its corpus test, made each forward eval packet say where its run began, replaced three forward eval action terms that could not tell their cases apart, gave implement-epic its own acceptance-ledger rule, tried and reverted a phase-scoped forward eval vocabulary that recovered none of its target lines, and began stopping implement-epic from completing an auto-closed child whose acceptance is missing
+
+- chore(evals): record implement-epic after-stage run at 002a91f for #215
+
+- fix(implement-epic): leave a child's reopen to implement-ticket and check its
+  result
+
+- chore(evals): record implement-epic after-stage run at 5479c7b for #215
+
+- fix(implement-epic): keep a merged child's issue open while its acceptance is
+  pending
+
+- chore(evals): record implement-epic after-stage run at 36d6cd3 for #215
+
+- fix(implement-epic): name the auto-closed refresh exception in step 4 and both
+  tracker guides
+
+- chore(evals): record implement-epic after-stage run at 6bf458a for #215
+
+- fix(implement-epic): withhold acceptance completion and a graph refresh from
+  an auto-closed child whose required acceptance is missing
+
+- chore(evals): record implement-epic before-stage run for #215
 
 - revert(implement-ticket): restore the full forward eval vocabulary and record
-  the negative result
+  the negative result (4d502d49d54a7b286456f7cb1c88ac36c852e2e6)
 
 - fix(implement-ticket): guard every file-open path and correct the
-  missing-action count
+  missing-action count (c754d7f3d5cc0570f879cb55eff681a881d1d7cb)
 
 - fix(implement-ticket): record the phase-scoped vocabulary result and guard the
-  executor's import
+  executor's import (f7aa6a5e780f69ef195e9d241b91b7ad5addd9e7)
 
 - chore(evals): record implement-ticket after-stage run at 4011491 for #219
+  (f7aa6a5e780f69ef195e9d241b91b7ad5addd9e7)
 
 - chore(evals): record implement-ticket before-stage run for #219
+  (f7aa6a5e780f69ef195e9d241b91b7ad5addd9e7)
 
 - feat(implement-ticket): offer each forward eval packet only its phase's action
-  names
+  names (0684c3996d3376d579eaff7075e4604f3d359175)
 
 - chore(evals): record implement-epic after-stage run at 8efd325 for #214
   (4b274f6e0dc58c0c64fc3cd1987361529d7d1a19)

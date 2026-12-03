@@ -314,8 +314,8 @@ class ImplementEpicContractTests(unittest.TestCase):
         for adapter in (self.github, self.linear):
             self.assertIn("regardless of the returned terminal state", adapter)
             self.assertIn("complete current acceptance ledger", adapter)
-        self.assertIn("merged delivery with acceptance pending", self.github)
-        self.assertIn("merged delivery with acceptance pending", self.linear)
+        self.assertIn("merged delivery with acceptance pending", compact(self.github))
+        self.assertIn("merged delivery with acceptance pending", compact(self.linear))
 
     def test_closeout_requires_child_and_parent_acceptance_ledgers(self):
         self.assertIn("complete native child and blocker graph", self.contract)
@@ -345,6 +345,80 @@ class ImplementEpicContractTests(unittest.TestCase):
             "Do not select an accepted, superseded, or otherwise terminal closed child",
             self.contract,
         )
+
+    def test_auto_closed_incomplete_child_withholds_completion_and_refresh(self):
+        # The forward corpus shows the model only SKILL.md, so both withheld
+        # actions and what to do instead have to be named there.
+        skill = compact(self.skill)
+        self.assertIn("closed state is delivery state, not acceptance proof", skill)
+        self.assertIn("**Acceptance completion.**", skill)
+        self.assertIn("**A graph refresh on its merge.**", skill)
+        self.assertIn(
+            "Do not refresh the graph on that merge as though delivery had just "
+            "been verified",
+            skill,
+        )
+        self.assertIn(
+            "Treat the child as an unresolved blocker for those dependents.", skill
+        )
+        self.assertIn("stop `blocked` until every required entry passes", skill)
+        # Keeping the issue open is not only the auto-closed child's rule: any
+        # merged delivery with pending acceptance keeps its child's issue open.
+        self.assertIn(
+            "The child's issue stays open until every required entry passes: "
+            "never close it or treat it as closed while required acceptance is "
+            "pending.",
+            skill,
+        )
+        # implement-ticket owns tracker transitions: the epic reopens the
+        # issue through it and checks the result for the reopen. The check is
+        # scoped to an auto-closed issue, so it cannot stop a split child whose
+        # issue no automation closed.
+        self.assertIn(
+            "When automation closed the issue, verify from the "
+            "`implement-ticket` result that it reopened the issue under granted "
+            "reopen authority or names the missing reopen authority.",
+            skill,
+        )
+        self.assertNotIn("because the returned evidence is ambiguous", skill)
+        self.assertIn(
+            "route the child through `implement-ticket` for recovery, reopen its "
+            "issue through `implement-ticket` when reopen authority is granted "
+            "or report the missing reopen authority",
+            skill,
+        )
+        self.assertNotIn("reopen its issue when authorized and keep it open", skill)
+        self.assertNotIn(
+            "Keep the child's issue open, or reopen it when automation closed it",
+            skill,
+        )
+        # Step 5's refresh rule names the exception, and keeps the refresh for
+        # a child result whose merge step 4 has just verified.
+        self.assertIn(
+            "The earlier merge of an auto-closed child recovered with required "
+            "acceptance still missing is not one of those events",
+            skill,
+        )
+        self.assertIn(
+            "A child result whose merge step 4 has just verified still is one, "
+            "even when its acceptance is pending.",
+            skill,
+        )
+        # Every other place that requires a refresh after a verified merge
+        # names the same exception, so no path into the graph loop skips it.
+        self.assertIn(
+            "The earlier merge of an auto-closed child recovered with required "
+            "acceptance still missing is not such a merge",
+            skill,
+        )
+        for name, guide in (("github", self.github), ("linear", self.linear)):
+            with self.subTest(guide=name):
+                self.assertIn(
+                    "The earlier merge of an auto-closed child recovered with "
+                    "required acceptance still missing is not one of those "
+                    "events: do not refresh the graph on it",
+                    compact(guide),
+                )
 
     def test_acceptance_ledger_keeps_one_entry_per_criterion(self):
         # The forward corpus shows the model only SKILL.md, so the rule has
