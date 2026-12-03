@@ -142,6 +142,57 @@ Use this source order:
 
 Stop on material conflicts rather than selecting a convenient interpretation.
 
+## Build the acceptance ledger
+
+This skill judges every child result it verifies, and every parent it considers
+for closeout, through an acceptance ledger. Build that ledger from the ticket's
+authored acceptance criteria and the live evidence for each one. Do not take it
+from a child's report, the tracker's state, or a merged PR.
+
+Record one entry per authored acceptance criterion or required verification item
+of the ticket being verified: the selected child, or the parent when its own
+acceptance is at stake. Each entry includes:
+
+- the criterion text or stable identity and whether it is required;
+- its required evidence category and whether it applies pre-merge or post-merge;
+- the exact candidate SHA or deployed SHA the evidence was gathered against;
+- the environment and URL when relevant;
+- the concrete source, such as a CI job, deployment run, regression run, browser
+  observation, screenshot, or tracker comment; and
+- `pass`, `fail`, or `missing`.
+
+Every authored criterion keeps its entry, whatever its status. An entry whose
+evidence passed stays in the ledger beside an entry that is missing. A separate
+blocker, such as a stale binding, a merged delivery with acceptance pending, an
+unrevalidated journey, or absent reopen authority, never removes an entry. The
+ledger holds the authored criteria only: an obligation this skill adds on its
+own, such as revalidating a reopened epic's journey, is reported as a blocker
+and is not added as an entry.
+
+`missing`, `fail`, and `pass` answer three different questions; do not collapse
+one into another for convenience:
+
+- `missing`: no evidence was gathered or observed for this criterion at all.
+- `fail`: evidence was gathered, but its category or source does not match the
+  authored requirement, or matching evidence shows a genuine failure. A child's
+  summary offered in place of the authored check's own output is one example of
+  a mismatched source. Such a source never earns `pass` merely because it claims
+  one.
+- `pass`: evidence of the authored category and source shows a genuine pass for
+  the candidate, deployment, or environment it was gathered against. Record that
+  result even when the binding is stale or another obligation is still open, and
+  judge currency separately. A stale binding is its own finding; it never turns
+  a measured `pass` into `missing` or `fail`.
+
+When the ticket authored no acceptance criteria and none is otherwise required,
+the ledger stays empty. When an acceptance contract is required but absent,
+report that absence as a blocker; do not invent a placeholder entry for it.
+
+The ledger records what was observed for each criterion. The stop conditions
+decide whether the epic may proceed. A `pass` beside a `missing` entry still
+leaves the child incomplete, and a ledger of passing entries still leaves a
+reopened epic blocked until its affected journey is revalidated.
+
 ## Run the graph loop
 
 Repeat until the requested scope reaches its completion policy or a genuine
