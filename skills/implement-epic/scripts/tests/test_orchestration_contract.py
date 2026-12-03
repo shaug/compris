@@ -365,8 +365,30 @@ class ImplementEpicContractTests(unittest.TestCase):
         # Keeping the issue open is not only the auto-closed child's rule: any
         # merged delivery with pending acceptance keeps its child's issue open.
         self.assertIn(
-            "Keep the child's issue open, or reopen it when automation closed it "
-            "and reopen authority is granted, until every required entry passes.",
+            "The child's issue stays open until every required entry passes: "
+            "never close it or treat it as closed while required acceptance is "
+            "pending.",
+            skill,
+        )
+        # implement-ticket owns tracker transitions, so the coordinator checks
+        # its result for the reopen rather than reopening the issue itself.
+        self.assertIn(
+            "Verify that the issue is open, that `implement-ticket` reopened it "
+            "after automation closed it and reopen authority was granted, or "
+            "that the result names the missing reopen authority; otherwise "
+            "stop, because the returned evidence is ambiguous.",
+            skill,
+        )
+        self.assertIn("Leave the reopen itself to `implement-ticket`.", skill)
+        self.assertIn(
+            "route the child through `implement-ticket` for recovery so the "
+            "ticket workflow reopens its issue when authorized or reports the "
+            "missing reopen authority",
+            skill,
+        )
+        self.assertNotIn("reopen its issue when authorized and keep it open", skill)
+        self.assertNotIn(
+            "Keep the child's issue open, or reopen it when automation closed it",
             skill,
         )
         # Step 5's refresh rule names the exception, and keeps the refresh for

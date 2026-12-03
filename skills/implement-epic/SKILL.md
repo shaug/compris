@@ -258,8 +258,8 @@ earn:
   those dependents.
 
 Do this instead: record the missing entry in the child's ledger, route the child
-through `implement-ticket` for recovery, reopen its issue when authorized and
-keep it open or report the missing reopen authority, report delivery and
+through `implement-ticket` for recovery so the ticket workflow reopens its issue
+when authorized or reports the missing reopen authority, report delivery and
 acceptance separately, and stop `blocked` until every required entry passes.
 
 Prevent predictable oversizing here. When the live ticket already describes
@@ -370,12 +370,16 @@ skill returns for itself. See "Report the epic result" below for that contract.
   mechanics while verifying the result.
 - `blocked`: preserve the exact reason and partial artifacts, including a merged
   delivery whose post-merge acceptance is pending. Never count it as complete.
-  Keep the child's issue open, or reopen it when automation closed it and reopen
-  authority is granted, until every required entry passes. A verified merge,
-  delivery, or tracker transition still requires a complete graph refresh before
-  any next selection; acceptance separately determines which dependency edges
-  are satisfied. The earlier merge of an auto-closed child recovered with
-  required acceptance still missing is not such a merge, and
+  The child's issue stays open until every required entry passes: never close it
+  or treat it as closed while required acceptance is pending. Verify that the
+  issue is open, that `implement-ticket` reopened it after automation closed it
+  and reopen authority was granted, or that the result names the missing reopen
+  authority; otherwise stop, because the returned evidence is ambiguous. Leave
+  the reopen itself to `implement-ticket`. A verified merge, delivery, or
+  tracker transition still requires a complete graph refresh before any next
+  selection; acceptance separately determines which dependency edges are
+  satisfied. The earlier merge of an auto-closed child recovered with required
+  acceptance still missing is not such a merge, and
   [step 2](#2-select-one-child) withholds its refresh. Select another
   independently ready child only when the refreshed graph and requested scope
   permit; otherwise stop for the missing decision, outcome, evidence, authority,
