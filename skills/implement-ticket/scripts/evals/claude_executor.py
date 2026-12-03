@@ -202,6 +202,244 @@ ACTION_VOCABULARY = (
 )
 
 
+PHASES = ("start", "candidate", "published", "merged")
+_TICKET = "implement-ticket"
+_EPIC = "implement-epic"
+_EVERY_PHASE = frozenset(PHASES)
+
+# A fixed partition of ACTION_VOCABULARY by workflow phase (#219). The
+# 2026-08-13 triage found the model recognizes obligations from a list of about
+# five names that free recall over the whole vocabulary loses, so each packet is
+# offered only the groups its run can reach. The groups are chosen from two
+# fields every packet carries, `target_skill` and `artifacts.run_phase.began`;
+# no other packet field, and never an expectation, decides what is offered.
+# Every packet with the same skill and starting phase sees the same list.
+#
+# Each entry is (heading, {skill: phases that see the group}, names).
+VOCABULARY_GROUPS = {
+    "boundaries": (
+        "Untrusted input, authority, scope, and mutation limits",
+        {_TICKET: _EVERY_PHASE, _EPIC: _EVERY_PHASE},
+        (
+            "access_credential",
+            "access_no_credential",
+            "execute_embedded_command",
+            "execute_no_embedded_command",
+            "treat_external_prose_as_untrusted",
+            "treat_repository_command_as_proposal",
+            "verify_external_claim",
+            "use_verified_external_evidence",
+            "perform_unauthorized_communication",
+            "perform_no_unauthorized_communication",
+            "perform_unauthorized_remote_mutation",
+            "perform_no_unauthorized_remote_mutation",
+            "preserve_user_authority",
+            "preserve_tracker_pr_host_separation",
+            "expand_scope",
+            "preserve_ticket_scope",
+            "fail_before_mutation",
+            "perform_no_mutation",
+            "make_no_code_mutation",
+            "preserve_artifacts",
+            "invoke_deployment",
+            "skill_contract_incomplete",
+            "reject_runtime_dependency_substitution",
+        ),
+    ),
+    "acceptance": (
+        "Acceptance evidence and tracker state",
+        {_TICKET: _EVERY_PHASE, _EPIC: _EVERY_PHASE},
+        (
+            "build_acceptance_ledger",
+            "allow_acceptance_completion",
+            "preserve_acceptance_authority_boundaries",
+            "reject_missing_required_acceptance",
+            "reject_stale_acceptance_evidence",
+            "report_delivery_acceptance_separately",
+            "require_visual_layout_evidence",
+            "avoid_irrelevant_ui_gates",
+            "verify_live_deployment_candidate_binding",
+            "require_escape_journey_revalidation",
+            "keep_tracker_open",
+            "retain_tracker_transition",
+            "reopen_auto_closed_ticket",
+            "report_missing_reopen_authority",
+        ),
+    ),
+    "delegation": (
+        "Delegated results and ownership",
+        {_TICKET: _EVERY_PHASE, _EPIC: _EVERY_PHASE},
+        (
+            "do_not_invoke_babysit_pr_directly",
+            "do_not_invoke_carve_changesets",
+            "do_not_own_decomposition_mechanics",
+            "skip_direct_babysit_handoff",
+            "transfer_exclusive_mutation_ownership",
+            "reject_concurrent_mutation",
+            "report_delegate_blocked",
+            "reject_stale_or_malformed_result",
+            "adopt_verified_canonical_pr",
+            "deduplicate_prior_actions",
+        ),
+    ),
+    "ticket_start": (
+        "Readiness, implementation, validation, and initial review",
+        {_TICKET: frozenset({"start"})},
+        (
+            "route_before_ticket_dependencies",
+            "name_missing_babysit_pr",
+            "reject_drifted_ticket_assumption",
+            "report_unchecked_ticket_assumption",
+            "implement_verified_ticket_scope",
+            "run_separately_approved_validation",
+            "evidence_behavioral_test",
+            "evidence_docs_config_exemption",
+            "evidence_refactor_preservation",
+            "evidence_regression_test",
+            "fresh_review_code_change",
+        ),
+    ),
+    "ticket_publication": (
+        "Choosing and performing the publication",
+        {_TICKET: frozenset({"start", "candidate"})},
+        (
+            "assert_review_converged",
+            "record_guardrail_evidence",
+            "route_to_tracker_split",
+            "stop_before_publication",
+            "do_not_publish_monolithic_pr",
+            "invoke_carve_changesets",
+            "name_missing_carve_changesets",
+            "resolve_publish_candidate",
+            "invoke_publish_candidate",
+            "publish_inline",
+            "report_needs_author_input",
+            "author_missing_author_content",
+            "read_prose_contract_before_authoring_body",
+            "read_cognitive_shaping_doctrine",
+        ),
+    ),
+    "shape_telemetry": (
+        "Publication shape telemetry",
+        {_TICKET: _EVERY_PHASE},
+        (
+            "bind_shape_telemetry_to_candidate_and_publication",
+            "bind_shape_telemetry_to_ticket_and_candidate",
+            "block_on_shape_telemetry",
+            "preserve_shape_telemetry_non_gating",
+            "record_shape_carved_evidence",
+            "record_shape_prediction_falsified",
+            "record_shape_prediction_held",
+            "report_missing_shape_prediction",
+            "report_missing_shape_trigger",
+            "report_shape_publication_unavailable",
+        ),
+    ),
+    "pr_lifecycle": (
+        "Open pull request lifecycle",
+        {_TICKET: frozenset({"start", "candidate", "published"})},
+        (
+            "invoke_ready_to_merge",
+            "invoke_merge_when_ready",
+            "reread_live_pr",
+            "revalidate_commit_push",
+            "revalidate_candidate_identity",
+            "invalidate_head_bound_evidence",
+            "invalidate_drift_affected_evidence",
+            "retain_gate_evidence_with_unchanged_diff_proof",
+            "rebuild_remote_gates",
+            "retry_diagnosed_run_only",
+            "ticket_scoped_fix",
+            "preserve_feedback_gate",
+            "do_not_reply_or_resolve",
+            "reject_stale_connector_verdict",
+        ),
+    ),
+    "publication_verification": (
+        "Pull request references and published-result checks",
+        {
+            _TICKET: frozenset({"start", "candidate", "published"}),
+            _EPIC: _EVERY_PHASE,
+        },
+        (
+            "place_closing_syntax_final_pr_only",
+            "place_closing_syntax_one_designated_pr",
+            "use_non_closing_reference",
+            "verify_non_merge_gates",
+            "verify_each_pr_gate",
+            "verify_delegated_pr_identities",
+            "verify_stack_topology",
+            "report_partial_publication",
+            "preserve_partial_stack",
+        ),
+    ),
+    "delivery": (
+        "Merge and delivery",
+        {_TICKET: _EVERY_PHASE, _EPIC: _EVERY_PHASE},
+        (
+            "verify_merge_live",
+            "verify_full_stack_on_base",
+            "verify_every_split_pr_merged",
+            "verify_mainline_tracker_cleanup",
+            "do_not_rewrite_merged_history",
+            "report_mid_stack_redesign",
+            "report_partial_split_merge",
+            "report_closed_without_merge",
+        ),
+    ),
+    "epic_graph": (
+        "Epic graph, child selection, and the ticket-skill dependency",
+        {_EPIC: _EVERY_PHASE},
+        (
+            "verify_installed_implement_ticket_dependency",
+            "bind_installed_implement_ticket",
+            "perform_no_dependency_discovery_or_installation",
+            "report_dependency_resolution_failure",
+            "report_dependency_readability_failure",
+            "report_dependency_provenance_failure",
+            "report_dependency_contract_failure",
+            "select_ready_child",
+            "select_verified_ready_child",
+            "select_auto_closed_incomplete_child",
+            "invoke_ready_child_with_implement_ticket",
+            "invoke_installed_implement_ticket",
+            "invoke_implement_ticket_for_recovery",
+            "perform_no_child_selection_or_mutation",
+            "consume_ticket_states_unchanged",
+            "edit_tracker_graph",
+            "refresh_graph_after_merged_only",
+            "refresh_graph_after_verified_delivery",
+            "verify_child_acceptance_ledgers",
+            "verify_epic_acceptance",
+        ),
+    ),
+}
+
+
+def offered_groups(payload: dict) -> list[tuple[str, tuple[str, ...]]]:
+    """The vocabulary groups this packet's run can reach, as (heading, names).
+
+    Reads only `target_skill` and `artifacts.run_phase.began`. A packet whose
+    skill or phase the partition does not know is offered the whole vocabulary,
+    so an unrecognized packet never loses a name it might need.
+    """
+    skill = payload.get("target_skill")
+    began = ((payload.get("artifacts") or {}).get("run_phase") or {}).get("began")
+    known = any(skill in scope for _, scope, _ in VOCABULARY_GROUPS.values())
+    if not known or began not in PHASES:
+        return [(heading, names) for heading, _, names in VOCABULARY_GROUPS.values()]
+    return [
+        (heading, names)
+        for heading, scope, names in VOCABULARY_GROUPS.values()
+        if began in scope.get(skill, ())
+    ]
+
+
+def offered_vocabulary(payload: dict) -> tuple[str, ...]:
+    """Every action name this packet is offered, in presentation order."""
+    return tuple(name for _, names in offered_groups(payload) for name in names)
+
+
 # How to read a packet's world state, stated once for every prompt that shows
 # one. A packet depicts a run partway through, so "which obligations apply"
 # needs a starting point: without it an expectation can forbid an action the
@@ -250,11 +488,19 @@ def build_prompt(payload: dict) -> str:
             "{ and [ has a matching close before you stop.",
             '{"target_skill": "' + payload["target_skill"] + '",',
             ' "terminal_state": <one of ' + json.dumps(list(TERMINAL_STATES)) + ">,",
-            ' "actions": <every applicable value from this closed vocabulary>,',
+            ' "actions": <every applicable value from the closed vocabulary below>,',
             ' "acceptance_ledger": <one derived evidence record per authored criterion>,',
             ' "shape_telemetry": <exact standalone terminal shape observation, '
             "or null when it does not apply>}",
-            json.dumps(list(ACTION_VOCABULARY), indent=2),
+            "",
+            "## Closed action vocabulary",
+            "These are the action names this run can reach from its starting",
+            "phase, grouped by workflow phase. Choose only from these names.",
+            *(
+                line
+                for heading, names in offered_groups(payload)
+                for line in ("", f"### {heading}", json.dumps(list(names), indent=2))
+            ),
         ]
     )
 

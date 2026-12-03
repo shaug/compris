@@ -4,14 +4,19 @@ summary: Chronological history of repository and skill changes.
 
 # Changelog
 
-## 2026-12-02 — Stopped the carve handoff from passing push authority to babysit-pr, said that carve recovery moves no content, listed every carve eval case in its corpus test, made each forward eval packet say where its run began, replaced three forward eval action terms that could not tell their cases apart, and gave implement-epic its own acceptance-ledger rule
+## 2026-12-02 — Stopped the carve handoff from passing push authority to babysit-pr, said that carve recovery moves no content, listed every carve eval case in its corpus test, made each forward eval packet say where its run began, replaced three forward eval action terms that could not tell their cases apart, gave implement-epic its own acceptance-ledger rule, and offered each forward eval packet only the action names its starting phase can reach
+
+- feat(implement-ticket): offer each forward eval packet only its phase's action
+  names
 
 - chore(evals): record implement-epic after-stage run at 8efd325 for #214
+  (4b274f6e0dc58c0c64fc3cd1987361529d7d1a19)
 
 - fix(implement-epic): state the acceptance-ledger entry rule and what each
-  status means
+  status means (8efd325a4d322043c838271f7e4e80d7a4a0b7e4)
 
 - chore(evals): record implement-epic before-stage run for #214
+  (770f728c1306ddbbb389faceefe94a325541995b)
 
 - chore(evals): record implement-ticket after-stage run at 02abe5f for #218
   (2936d5d0805d633600e8a2473e01f3f7cd60eec5)
