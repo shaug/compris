@@ -314,8 +314,8 @@ class ImplementEpicContractTests(unittest.TestCase):
         for adapter in (self.github, self.linear):
             self.assertIn("regardless of the returned terminal state", adapter)
             self.assertIn("complete current acceptance ledger", adapter)
-        self.assertIn("merged delivery with acceptance pending", self.github)
-        self.assertIn("merged delivery with acceptance pending", self.linear)
+        self.assertIn("merged delivery with acceptance pending", compact(self.github))
+        self.assertIn("merged delivery with acceptance pending", compact(self.linear))
 
     def test_closeout_requires_child_and_parent_acceptance_ledgers(self):
         self.assertIn("complete native child and blocker graph", self.contract)
@@ -374,6 +374,21 @@ class ImplementEpicContractTests(unittest.TestCase):
             "even when its acceptance is pending.",
             skill,
         )
+        # Every other place that requires a refresh after a verified merge
+        # names the same exception, so no path into the graph loop skips it.
+        self.assertIn(
+            "The earlier merge of an auto-closed child recovered with required "
+            "acceptance still missing is not such a merge",
+            skill,
+        )
+        for name, guide in (("github", self.github), ("linear", self.linear)):
+            with self.subTest(guide=name):
+                self.assertIn(
+                    "The earlier merge of an auto-closed child recovered with "
+                    "required acceptance still missing is not one of those "
+                    "events: do not refresh the graph on it",
+                    compact(guide),
+                )
 
     def test_acceptance_ledger_keeps_one_entry_per_criterion(self):
         # The forward corpus shows the model only SKILL.md, so the rule has

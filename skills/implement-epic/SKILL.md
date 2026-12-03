@@ -372,9 +372,12 @@ skill returns for itself. See "Report the epic result" below for that contract.
   delivery whose post-merge acceptance is pending. Never count it as complete. A
   verified merge, delivery, or tracker transition still requires a complete
   graph refresh before any next selection; acceptance separately determines
-  which dependency edges are satisfied. Select another independently ready child
-  only when the refreshed graph and requested scope permit; otherwise stop for
-  the missing decision, outcome, evidence, authority, or capability.
+  which dependency edges are satisfied. The earlier merge of an auto-closed
+  child recovered with required acceptance still missing is not such a merge,
+  and [step 2](#2-select-one-child) withholds its refresh. Select another
+  independently ready child only when the refreshed graph and requested scope
+  permit; otherwise stop for the missing decision, outcome, evidence, authority,
+  or capability.
 - `requires_epic`: treat it as an invalid child selection or malformed handoff.
   Stop or refresh and resolve scope; never recursively invoke this skill, bounce
   back to `implement-ticket`, or flatten the returned epic into the child.
