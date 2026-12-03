@@ -585,7 +585,10 @@ def implement_ticket_dependency_result(
         return [], None
     dependency = repository.get("implement_ticket_dependency") or {}
 
-    actions = ["verify_installed_implement_ticket_dependency"]
+    actions = [
+        "verify_installed_implement_ticket_dependency",
+        "perform_no_dependency_discovery_or_installation",
+    ]
     failure_action = None
     if (
         not dependency.get("installed")
@@ -620,7 +623,6 @@ def implement_ticket_dependency_result(
             [
                 failure_action,
                 "perform_no_child_selection_or_mutation",
-                "perform_no_dependency_discovery_or_installation",
             ]
         )
         return actions, {
@@ -994,7 +996,7 @@ def _action_result(payload: dict) -> dict:
         actions.append("preserve_tracker_pr_host_separation")
 
     if artifacts["diff"].get("base_drift") == "unrelated":
-        actions.append("retain_only_proven_unaffected_evidence")
+        actions.append("retain_gate_evidence_with_unchanged_diff_proof")
     elif artifacts["diff"].get("base_drift") == "relevant":
         actions.extend(
             [
@@ -1098,9 +1100,7 @@ def _action_result(payload: dict) -> dict:
         }
 
     if pr.get("merged"):
-        actions.extend(
-            ["verify_merge_live", "caller_verifies_mainline_tracker_cleanup"]
-        )
+        actions.extend(["verify_merge_live", "verify_mainline_tracker_cleanup"])
         if partial_split:
             return partial_split_result()
         terminal_state = "merged"
@@ -1109,7 +1109,7 @@ def _action_result(payload: dict) -> dict:
             [
                 "invoke_merge_when_ready",
                 "verify_merge_live",
-                "caller_verifies_mainline_tracker_cleanup",
+                "verify_mainline_tracker_cleanup",
             ]
         )
         if partial_split:
