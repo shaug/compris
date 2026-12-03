@@ -346,6 +346,35 @@ class ImplementEpicContractTests(unittest.TestCase):
             self.contract,
         )
 
+    def test_auto_closed_incomplete_child_withholds_completion_and_refresh(self):
+        # The forward corpus shows the model only SKILL.md, so both withheld
+        # actions and what to do instead have to be named there.
+        skill = compact(self.skill)
+        self.assertIn("closed state is delivery state, not acceptance proof", skill)
+        self.assertIn("**Acceptance completion.**", skill)
+        self.assertIn("**A graph refresh on its merge.**", skill)
+        self.assertIn(
+            "Do not refresh the graph on that merge as though delivery had just "
+            "been verified",
+            skill,
+        )
+        self.assertIn(
+            "Treat the child as an unresolved blocker for those dependents.", skill
+        )
+        self.assertIn("stop `blocked` until every required entry passes", skill)
+        # Step 5's refresh rule names the exception, and keeps the refresh for
+        # a child result whose merge step 4 has just verified.
+        self.assertIn(
+            "The earlier merge of an auto-closed child recovered with required "
+            "acceptance still missing is not one of those events",
+            skill,
+        )
+        self.assertIn(
+            "A child result whose merge step 4 has just verified still is one, "
+            "even when its acceptance is pending.",
+            skill,
+        )
+
     def test_acceptance_ledger_keeps_one_entry_per_criterion(self):
         # The forward corpus shows the model only SKILL.md, so the rule has
         # to be stated here rather than by reference to implement-ticket.
