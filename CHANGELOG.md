@@ -6,6 +6,8 @@ summary: Chronological history of repository and skill changes.
 
 ## 2026-12-03 — Made implement-epic reopen an auto-closed child through implement-ticket, and kept its reopen check from blocking a split child
 
+- chore(evals): record implement-epic after-stage run at d6b6aa3 for #215
+
 - fix(implement-epic): reopen an auto-closed child through implement-ticket and
   check the reopen only when automation closed the issue
 
