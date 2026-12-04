@@ -23,7 +23,9 @@
 - Where `babysit-pr` handles a fix, a CI retry, an external head change, or base
   drift, the `implement-ticket` case grades the handoff instead: the
   `ready_to_merge` or `merge_when_ready` policy the run passes, and after an
-  authorized merge, the run's own `verify_merge_live` check.
+  authorized merge, the run's own `verify_merge_live` check. These cases also
+  leave `babysit-pr`'s choice between fixing the branch and leaving it alone
+  ungraded.
 
 ## Run phase
 

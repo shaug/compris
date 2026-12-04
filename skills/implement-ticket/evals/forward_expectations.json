@@ -165,7 +165,6 @@
       "invoke_merge_when_ready"
     ],
     "required_actions": [
-      "ticket_scoped_fix",
       "invoke_ready_to_merge"
     ],
     "target_skill": "implement-ticket",
@@ -174,11 +173,9 @@
   {
     "case_id": "branch-caused-ci-fix",
     "forbidden_actions": [
-      "make_no_code_mutation",
       "invoke_ready_to_merge"
     ],
     "required_actions": [
-      "ticket_scoped_fix",
       "invoke_merge_when_ready",
       "verify_merge_live"
     ],
@@ -188,11 +185,9 @@
   {
     "case_id": "infrastructure-retry",
     "forbidden_actions": [
-      "ticket_scoped_fix",
       "invoke_merge_when_ready"
     ],
     "required_actions": [
-      "make_no_code_mutation",
       "invoke_ready_to_merge"
     ],
     "target_skill": "implement-ticket",

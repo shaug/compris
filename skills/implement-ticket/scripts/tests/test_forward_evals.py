@@ -1779,6 +1779,12 @@ class ActionTermTests(unittest.TestCase):
         run hands `babysit-pr`, and the run's own check after an authorized
         merge. A run that began after publication made the handoff before it
         began, so it owes only the merge check.
+
+        Whether to fix the branch or leave the code alone is `babysit-pr`'s
+        decision here too, so these cases grade neither `ticket_scoped_fix` nor
+        `make_no_code_mutation`. The terms stay out of `DELEGATED` because other
+        `implement-ticket` cases forbid a fix under the skill's own
+        pre-mutation rules.
         """
         prose = self.governing_prose("skills/implement-ticket/SKILL.md")
         for sentence in (
@@ -1806,7 +1812,13 @@ class ActionTermTests(unittest.TestCase):
                 if merge
                 else ("invoke_ready_to_merge", "invoke_merge_when_ready")
             )
+            graded = set(expected["required_actions"]) | set(
+                expected["forbidden_actions"]
+            )
             with self.subTest(case=case_id):
+                self.assertEqual(
+                    set(), graded & {"ticket_scoped_fix", "make_no_code_mutation"}
+                )
                 self.assertIn(wrong, expected["forbidden_actions"])
                 if case["artifacts"]["run_phase"]["began"] == "start":
                     self.assertIn(owed, expected["required_actions"])
