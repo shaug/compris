@@ -63,3 +63,8 @@ Rarely. Each eval summary counts it under the case's `votes.actions`. In the
 four real-model runs recorded on `main` before this change (0091 to 0094), the
 model named the term in 1 of 60 samples across the three cases. A forbid is
 graded on the majority of five samples, so it failed none of those cases.
+
+The pair recorded for this change shows 0 of 15 in each run:
+`results/2026-12-04T062254Z-0095-before.json` at `main` 14b2a87, and
+`results/2026-12-04T072304Z-0096-after.json` at b5dfaa6. In both, all three
+cases end `blocked` and fail only on terms this change left alone.
