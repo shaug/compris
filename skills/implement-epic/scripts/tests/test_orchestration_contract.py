@@ -433,8 +433,9 @@ class ImplementEpicContractTests(unittest.TestCase):
         # The definition names the auto-closed condition once, so it agrees
         # with step 2 on its own rather than leaving step 2 to override it.
         exclusion = (
-            "The earlier merge of an auto-closed child whose required "
-            "acceptance is still missing is not one; "
+            "The earlier merge of a child that was already auto-closed when "
+            "you selected it, with required acceptance still missing, is not "
+            "one; "
             "[step 2](#2-select-one-child) says why."
         )
         self.assertIn(exclusion, loop_intro)

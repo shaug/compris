@@ -4,7 +4,10 @@ summary: Chronological history of repository and skill changes.
 
 # Changelog
 
-## 2026-12-04 — Stopped grading babysit-pr's rules in the implement-ticket forward eval cases
+## 2026-12-04 — Stopped grading babysit-pr's rules in the implement-ticket forward eval cases, and defined implement-epic's graph-refresh trigger once
+
+- fix(implement-epic): exclude only a child that was already auto-closed when
+  selected from the refresh trigger
 
 - chore(evals): record the Python 3.9 implement-epic eval attempt for #311
 
@@ -38,13 +41,16 @@ summary: Chronological history of repository and skill changes.
 - chore(evals): record implement-epic before-stage run for #311
 
 - chore(evals): record implement-ticket after-stage run at 4fd54e1 for #312
+  (155eece8627f0dc69ae24953b05a71504f29edad)
 
 - fix(evals): stop grading babysit-pr's fix-or-retry choice in three
-  implement-ticket forward cases
+  implement-ticket forward cases (4fd54e1e729db35db97027c27749da70e860fa43)
 
 - fix(evals): stop grading babysit-pr's rules in implement-ticket forward cases
+  (1b5fcc65bacd50281bbc3a595c559729c5697bf6)
 
 - chore(evals): record implement-ticket before-stage run at 56fc0a0 for #312
+  (d9b032fb2f5f9e012804ba7fb3e35bf9b9347b05)
 
 ## 2026-12-03 — Made implement-epic reopen an auto-closed child through implement-ticket, kept its reopen check from blocking a split child, made real-model eval summaries name the model that served each run rather than the one requested, derived every implement-ticket run-phase ledger entry from its packet, and dropped an unexplained cleanup forbid from three blocked implement-ticket eval cases
 
