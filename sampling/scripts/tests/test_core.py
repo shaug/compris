@@ -107,6 +107,39 @@ class SamplingCoreTests(unittest.TestCase):
             self.assertEqual(self.core.draw_json("p", "claude", None), {"answer": 1})
             self.assertEqual(run.call_count, 2)
 
+    # #303: headless output names the serving model as a `modelUsage` key,
+    # and the CLI may serve another model than `--model` asked for.
+    def test_served_models_come_from_the_envelope_not_the_request(self):
+        for envelope, expected in (
+            ({"modelUsage": {"model-b": {}}}, ["model-b"]),
+            ({"modelUsage": {"model-b": {}, "model-a": {}}}, ["model-a", "model-b"]),
+            ({"model": "model-c", "modelUsage": {"model-b": {}}}, ["model-c"]),
+            ({"model": " ", "modelUsage": {}}, []),
+            ({"result": "x"}, []),
+        ):
+            with self.subTest(envelope=envelope):
+                self.assertEqual(self.core.served_models(envelope), expected)
+
+    def test_json_drawing_returns_the_models_of_the_accepted_envelope(self):
+        with mock.patch.object(
+            self.core,
+            "run_claude_envelope",
+            side_effect=[
+                {"result": '{"answer":', "modelUsage": {"model-x": {}}},
+                {"result": '{"answer": 1}', "modelUsage": {"model-b": {}}},
+            ],
+        ):
+            self.assertEqual(
+                self.core.draw_served_json("p", "claude", "model-a"),
+                ({"answer": 1}, ["model-b"]),
+            )
+
+    def test_served_model_report_counts_samples_that_named_no_model(self):
+        self.assertEqual(
+            self.core.served_model_report([["model-b"], [], ["model-a", "model-b"]]),
+            {"served_models": ["model-a", "model-b"], "served_model_unreported": 1},
+        )
+
     def test_json_drawing_stops_after_three_malformed_results(self):
         with mock.patch.object(
             self.core, "run_claude_envelope", return_value={"result": "bad"}

@@ -70,8 +70,17 @@ def build_prompt(payload: dict) -> str:
     )
 
 
-def run_claude(prompt: str, claude_bin: str, model: str | None) -> str:
-    return core.result_text(core.run_claude_envelope(prompt, claude_bin, model))
+def run_claude(
+    prompt: str, claude_bin: str, model: str | None
+) -> tuple[str, list[str]]:
+    """One reply's text and the models its envelope says served it."""
+    envelope = core.run_claude_envelope(prompt, claude_bin, model)
+    return core.result_text(envelope), core.served_models(envelope)
+
+
+def draw_answer(prompt: str, claude_bin: str, model: str | None, known: set[str]):
+    text, served = run_claude(prompt, claude_bin, model)
+    return parse_answer(text, known), served
 
 
 def parse_answer(text: str, known: set[str]) -> str | None:
@@ -104,19 +113,20 @@ def main() -> int:
     known = {entry["skill"] for entry in payload["catalog"]}
     prompt = build_prompt(payload)
 
-    answers, failed = core.draw_with_tolerance(
-        lambda: parse_answer(run_claude(prompt, args.claude_bin, args.model), known),
+    drawn, failed = core.draw_with_tolerance(
+        lambda: draw_answer(prompt, args.claude_bin, args.model, known),
         args.repetitions,
     )
-    winner, agreement, votes = core.vote_single(answers)
+    winner, agreement, votes = core.vote_single(answer for answer, _ in drawn)
     json.dump(
         {
             "selected_skill": winner,
             "tier": "description",
-            "repetitions": len(answers),
+            "repetitions": len(drawn),
             "failed_samples": failed,
             "agreement": agreement,
             "votes": dict(votes),
+            **core.served_model_report(served for _, served in drawn),
         },
         sys.stdout,
         sort_keys=True,

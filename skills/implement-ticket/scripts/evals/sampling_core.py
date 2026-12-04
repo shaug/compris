@@ -57,6 +57,39 @@ def result_text(envelope: dict) -> str:
     return result
 
 
+def served_models(envelope: dict) -> list[str]:
+    """The models a headless envelope says served the turn, sorted.
+
+    Headless output carries no top-level `model` string today; it keys
+    `modelUsage` by model identifier. A top-level string is still honored when
+    present. The `--model` a caller passed is never a fallback: the CLI may
+    serve a different model than the one it was asked for, and naming the
+    request here would put back the claim this function exists to replace.
+    """
+    model = envelope.get("model")
+    if isinstance(model, str) and model.strip():
+        return [model.strip()]
+    usage = envelope.get("modelUsage")
+    if isinstance(usage, dict):
+        return sorted({str(name).strip() for name in usage if str(name).strip()})
+    return []
+
+
+def served_model_report(per_sample: Iterable[list[str]]) -> dict:
+    """Which models served the samples that reached the vote.
+
+    `served_models` is every model any of those samples' envelopes named;
+    `served_model_unreported` counts the samples whose envelope named none, so
+    a reader can tell one model serving every sample from one model serving
+    the samples that said so.
+    """
+    reported = list(per_sample)
+    return {
+        "served_models": sorted({name for names in reported for name in names}),
+        "served_model_unreported": sum(1 for names in reported if not names),
+    }
+
+
 def extract_json_object(text: str) -> dict:
     text = text.strip()
     fenced = re.search(r"```(?:json)?\s*(\{.*?\})\s*```", text, re.DOTALL)
@@ -71,19 +104,27 @@ def extract_json_object(text: str) -> dict:
     return value
 
 
-def draw_json(
+def draw_served_json(
     prompt: str, claude_bin: str, model: str | None, attempts: int = RESULT_ATTEMPTS
-) -> dict:
+) -> tuple[dict, list[str]]:
+    """One JSON sample and the models its envelope says served it."""
     last_error = None
     for _ in range(attempts):
-        text = result_text(run_claude_envelope(prompt, claude_bin, model))
+        envelope = run_claude_envelope(prompt, claude_bin, model)
+        text = result_text(envelope)
         try:
-            return extract_json_object(text)
+            return extract_json_object(text), served_models(envelope)
         except ValueError as error:
             last_error = error
     raise SampleUnavailable(
         f"executor model returned malformed JSON after {attempts} attempts: {last_error}"
     )
+
+
+def draw_json(
+    prompt: str, claude_bin: str, model: str | None, attempts: int = RESULT_ATTEMPTS
+) -> dict:
+    return draw_served_json(prompt, claude_bin, model, attempts)[0]
 
 
 def draw_batch(draw_one: Callable[[], T], repetitions: int) -> list[T]:

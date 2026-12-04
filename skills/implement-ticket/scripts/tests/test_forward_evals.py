@@ -1470,7 +1470,7 @@ class ClaudeExecutorRepetitionTests(unittest.TestCase):
                 raise CLAUDE_EXECUTOR.core.SampleUnavailable(
                     "claude exited 1: overloaded"
                 )
-            return valid
+            return valid, ["served-model"]
 
         argv = ["claude_executor.py", "--repetitions", "5"]
         with (
@@ -1550,9 +1550,10 @@ class ClaudeExecutorRetryTests(unittest.TestCase):
             "run",
             side_effect=[self._completed(malformed), self._completed(valid)],
         ) as run_mock:
-            observed = CLAUDE_EXECUTOR.run_claude("prompt", "claude", None)
+            observed, served = CLAUDE_EXECUTOR.run_claude("prompt", "claude", None)
         self.assertEqual(2, run_mock.call_count)
         self.assertEqual("blocked", observed["terminal_state"])
+        self.assertEqual([], served)
 
     def test_raises_after_exhausting_all_attempts(self):
         malformed = '{"note": "quotes the "term" unescaped"}'

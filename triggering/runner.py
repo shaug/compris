@@ -123,6 +123,10 @@ def normalize(observed: dict) -> dict:
         "repetitions": observed.get("repetitions"),
         "agreement": observed.get("agreement"),
         "votes": observed.get("votes"),
+        # Which models served the case, read from `claude`'s own envelope. The
+        # recorder names a run's model from these, never from `--model`.
+        "served_models": observed.get("served_models"),
+        "served_model_unreported": observed.get("served_model_unreported"),
     }
 
 
