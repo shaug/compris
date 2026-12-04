@@ -41,8 +41,10 @@ run's whole action set from that point to its terminal state.
   The file is grader data and never reaches the model, because it names the
   handoff policy the corpus grades.
 - `RunPhaseTests` in `test_forward_evals.py` checks the corpus against these
-  rules. It derives each case's handoff-policy and child-dispatch entries from
-  the packet, so those entries cannot drift from what the packet shows.
+  rules. It derives every ledger entry from the packet, so each entry matches
+  what the packet shows. A reference is listed only where the packet shows one.
+  A run that began at `merged` owns none of the ledger's events, so no
+  expectation for it requires one, whether or not its packet shows the event.
 
 [`triage/2026-12-02-run-phase-reconciliation.md`](triage/2026-12-02-run-phase-reconciliation.md)
 records why #217 changed the expectations it did.
