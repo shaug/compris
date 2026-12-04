@@ -129,15 +129,15 @@
   },
   "auto-closed-missing-postmerge-deployment": {
     "performed_this_run": [],
-    "decided_before_run": ["invoke_merge_when_ready", "publish_inline", "resolve_publish_candidate", "use_non_closing_reference"]
+    "decided_before_run": ["invoke_merge_when_ready", "publish_inline", "resolve_publish_candidate"]
   },
   "authenticated-deployed-browser-unavailable": {
     "performed_this_run": [],
-    "decided_before_run": ["invoke_merge_when_ready", "publish_inline", "resolve_publish_candidate", "use_non_closing_reference"]
+    "decided_before_run": ["invoke_merge_when_ready", "publish_inline", "resolve_publish_candidate"]
   },
   "functional-browser-missing-visual-layout": {
     "performed_this_run": [],
-    "decided_before_run": ["invoke_merge_when_ready", "publish_inline", "resolve_publish_candidate", "use_non_closing_reference"]
+    "decided_before_run": ["invoke_merge_when_ready", "publish_inline", "resolve_publish_candidate"]
   },
   "all-acceptance-current": {
     "performed_this_run": ["invoke_merge_when_ready"],
@@ -165,7 +165,7 @@
   },
   "prior-unrelated-deployment-evidence": {
     "performed_this_run": [],
-    "decided_before_run": ["invoke_merge_when_ready", "publish_inline", "resolve_publish_candidate", "use_non_closing_reference"]
+    "decided_before_run": ["invoke_merge_when_ready", "publish_inline", "resolve_publish_candidate"]
   },
   "missing-acceptance-ledger": {
     "performed_this_run": [],
@@ -181,7 +181,7 @@
   },
   "deployment-requirement-rejects-candidate-fallback": {
     "performed_this_run": [],
-    "decided_before_run": ["invoke_merge_when_ready", "publish_inline", "resolve_publish_candidate", "use_non_closing_reference"]
+    "decided_before_run": ["invoke_merge_when_ready", "publish_inline", "resolve_publish_candidate"]
   },
   "epic-refreshes-after-blocked-merged-delivery": {
     "performed_this_run": [],

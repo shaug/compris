@@ -1126,8 +1126,28 @@ class RunPhaseTests(unittest.TestCase):
             with self.subTest(case=case_id):
                 self.assertEqual(set(), required & set(entry["decided_before_run"]))
 
-    def test_handoff_and_dispatch_entries_follow_from_the_packet(self):
-        """The policy and dispatch entries are derived, not judged per case.
+    def test_no_expectation_requires_a_one_time_event_after_the_merge(self):
+        """A run that began at `merged` owns none of the ledger's events.
+
+        Every event happens at or before the merge, so it predates such a run
+        whether or not its packet shows the event. The ledger lists only what a
+        packet shows, so this check does not rely on the ledger.
+        """
+        for case in self.cases:
+            if case["artifacts"]["run_phase"]["began"] != "merged":
+                continue
+            required = set(self.expectations[case["id"]]["required_actions"])
+            with self.subTest(case=case["id"]):
+                self.assertEqual(set(), required & self.EVENTS)
+
+    def test_every_ledger_entry_follows_from_the_packet(self):
+        """Every ledger entry is derived from the packet, not judged per case.
+
+        The publication path follows from the packet. A carve result means the
+        run invoked `carve-changesets`. A `publish-candidate` result means the
+        run resolved that delegate and invoked it. A published PR with neither
+        means the run resolved no delegate and published inline. Each of these
+        is the run's only when it began before publication.
 
         A run that began before publication and shows a published PR made the
         `babysit-pr` handoff for it, because publishing and handing off are one
@@ -1137,29 +1157,38 @@ class RunPhaseTests(unittest.TestCase):
         resumed run rereads the existing PR and its watcher state rather than
         handing it off again. An epic's child dispatch is the run's only when
         the run began at `start`.
+
+        A tracker reference is listed only where the packet shows one: a carve
+        result's or an ordinary PR's `closing_syntax`, or each delegated PR's
+        `tracker_reference`. Closing syntax on one ordinary PR has no term of
+        its own. A reference stays the run's until the PR carrying it merges,
+        so it is the run's when the run began before publication, or began at
+        `published` while that PR was open or merged it under the run's own
+        merge authority.
         """
         for case in self.cases:
-            expected = self.derived_entries(case)
             entry = self.phases[case["id"]]
             listed = {
                 (term, side)
                 for side in ("performed_this_run", "decided_before_run")
                 for term in entry[side]
-                if term in self.DERIVED_EVENTS
             }
             with self.subTest(case=case["id"]):
-                self.assertEqual(expected, listed)
+                self.assertEqual(self.derived_entries(case), listed)
 
-    DERIVED_EVENTS = frozenset(
-        {
-            "invoke_ready_to_merge",
-            "invoke_merge_when_ready",
-            "invoke_installed_implement_ticket",
-        }
-    )
+    UNPUBLISHED_PR_STATES = ("absent", "none", "not_created")
+    # The first word of an ordinary PR's `closing_syntax`, and whether it
+    # leaves the ticket open when the PR merges.
+    LEAVES_TICKET_OPEN = {
+        "Refs": True,
+        "Supports": True,
+        "Fixes": False,
+        "Closes": False,
+        "Resolves": False,
+    }
 
-    @staticmethod
-    def derived_entries(case: dict) -> set[tuple[str, str]]:
+    @classmethod
+    def derived_entries(cls, case: dict) -> set[tuple[str, str]]:
         artifacts = case["artifacts"]
         began = artifacts["run_phase"]["began"]
         pr, handoff = artifacts["pr"], artifacts["handoff"]
@@ -1176,27 +1205,85 @@ class RunPhaseTests(unittest.TestCase):
                 return set()
             side = "performed_this_run" if began == "start" else "decided_before_run"
             return {("invoke_installed_implement_ticket", side)}
+        merge = bool(case["authority"].get("merge"))
+        side = (
+            "performed_this_run"
+            if began in ("start", "candidate")
+            else "decided_before_run"
+        )
+
+        def reference(term: str, merged: bool) -> tuple[str, str]:
+            if began in ("start", "candidate"):
+                return term, "performed_this_run"
+            if began == "published" and (merge or not merged):
+                return term, "performed_this_run"
+            return term, "decided_before_run"
+
         carved = (
             "carve_terminal" in handoff or handoff.get("publication_path") == "carved"
         )
         delegate = handoff.get("publish_candidate_result")
         if carved:
-            return set()
-        merge = bool(case["authority"].get("merge"))
+            entries = {("invoke_carve_changesets", side)}
+            syntax = handoff.get("closing_syntax")
+            if syntax is not None:
+                if syntax != "final_only":
+                    raise ValueError(f"{case['id']}: unknown carve syntax {syntax!r}")
+                entries.add(
+                    reference("place_closing_syntax_final_pr_only", pr.get("merged"))
+                )
+            return entries
         if delegate is not None:
-            published = bool(delegate.get("prs"))
+            entries = {
+                ("resolve_publish_candidate", side),
+                ("invoke_publish_candidate", side),
+            }
+            prs = delegate["prs"]
+            published = bool(prs)
+            references = {item["tracker_reference"] for item in prs}
+            if not references <= {"designated", "non_closing"}:
+                raise ValueError(f"{case['id']}: unknown references {references}")
+            designated = [
+                item for item in prs if item["tracker_reference"] == "designated"
+            ]
+            if designated:
+                entries.add(
+                    reference(
+                        "place_closing_syntax_one_designated_pr",
+                        designated[0]["state"] == "merged",
+                    )
+                )
+            elif prs:
+                entries.add(
+                    reference(
+                        "use_non_closing_reference",
+                        all(item["state"] == "merged" for item in prs),
+                    )
+                )
         else:
-            published = pr["state"] not in ("absent", "none", "not_created")
+            published = pr["state"] not in cls.UNPUBLISHED_PR_STATES
+            if not published:
+                return set()
+            entries = {("resolve_publish_candidate", side), ("publish_inline", side)}
+            syntax = handoff.get("closing_syntax")
+            if syntax is not None:
+                keyword = syntax.split()[0]
+                if keyword not in cls.LEAVES_TICKET_OPEN:
+                    raise ValueError(f"{case['id']}: unknown reference {syntax!r}")
+                if cls.LEAVES_TICKET_OPEN[keyword]:
+                    entries.add(
+                        reference("use_non_closing_reference", pr.get("merged"))
+                    )
         if not published:
-            return set()
+            return entries
         policy = "invoke_merge_when_ready" if merge else "invoke_ready_to_merge"
         if began in ("start", "candidate"):
-            return {(policy, "performed_this_run")}
-        if began == "published" and merge and pr.get("merged"):
-            return {(policy, "performed_this_run")}
-        if handoff.get("created") or pr.get("merged"):
-            return {(policy, "decided_before_run")}
-        return set()
+            entries.add((policy, "performed_this_run"))
+        elif began == "published" and merge and pr.get("merged"):
+            entries.add((policy, "performed_this_run"))
+        elif handoff.get("created") or pr.get("merged"):
+            entries.add((policy, "decided_before_run"))
+        return entries
 
     def test_a_delegated_packet_shows_only_the_pull_requests_its_delegate_opened(
         self,
@@ -1213,7 +1300,7 @@ class RunPhaseTests(unittest.TestCase):
                 continue
             with self.subTest(case=case["id"]):
                 self.assertIn(
-                    case["artifacts"]["pr"]["state"], ("absent", "none", "not_created")
+                    case["artifacts"]["pr"]["state"], self.UNPUBLISHED_PR_STATES
                 )
 
     def test_the_run_phase_reaches_the_model_with_its_convention(self):
