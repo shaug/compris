@@ -6,6 +6,8 @@ summary: Chronological history of repository and skill changes.
 
 ## 2026-12-04 — Stopped grading babysit-pr's rules in the implement-ticket forward eval cases
 
+- chore(evals): record implement-ticket after-stage run at 4fd54e1 for #312
+
 - fix(evals): stop grading babysit-pr's fix-or-retry choice in three
   implement-ticket forward cases
 
