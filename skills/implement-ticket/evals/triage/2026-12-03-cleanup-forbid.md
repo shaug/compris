@@ -23,10 +23,10 @@ what a `merged` result needs. It does not forbid the check in a run that ends
 Step 6 points the other way. It orders the post-merge work for exactly these
 runs:
 
-> After an authorized ordinary merge or `all_merged`, independently verify
-> remote merge state and complete mainline representation, then run every
-> required post-merge acceptance item with the separately granted environment
-> and deployment authority.
+> After every PR of an authorized ordinary merge is merged, or after
+> `all_merged`, independently verify remote merge state and complete mainline
+> representation, then run every required post-merge acceptance item with the
+> separately granted environment and deployment authority.
 
 The mainline check comes first, and the same paragraph then returns `blocked`
 when an acceptance item is missing. `references/cleanup-and-result.md` lists the
@@ -59,10 +59,7 @@ expectation can follow it then.
 
 ## How often the model names it
 
-Rarely. The before-stage run recorded for this change,
-`results/2026-12-04T035553Z-0095-before.json`, shows the model naming the term
-in 1 of 15 samples across the three cases: once in
-`prior-unrelated-deployment-evidence`, and never in the other two. A forbid is
-graded on the majority of five samples, so it failed no case in that run. Each
-case still fails on other terms. The after-stage summary recorded with this
-change shows the same counts under each case's `votes.actions`.
+Rarely. Each eval summary counts it under the case's `votes.actions`. In the
+four real-model runs recorded on `main` before this change (0091 to 0094), the
+model named the term in 1 of 60 samples across the three cases. A forbid is
+graded on the majority of five samples, so it failed none of those cases.

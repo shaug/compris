@@ -6,6 +6,8 @@ summary: Chronological history of repository and skill changes.
 
 ## 2026-12-03 — Made implement-epic reopen an auto-closed child through implement-ticket, kept its reopen check from blocking a split child, made real-model eval summaries name the model that served each run rather than the one requested, derived every implement-ticket run-phase ledger entry from its packet, and dropped an unexplained cleanup forbid from three blocked implement-ticket eval cases
 
+- docs(evals): quote the current step 6 sentence in the #310 cleanup-forbid note
+
 - fix(evals): drop the unexplained cleanup forbid from three blocked
   implement-ticket deployment cases
 
