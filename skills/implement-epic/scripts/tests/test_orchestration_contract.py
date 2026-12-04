@@ -418,19 +418,18 @@ class ImplementEpicContractTests(unittest.TestCase):
         # lives there, ahead of the steps that use it.
         definition = (
             "**The refresh trigger.** A refresh trigger is a merge, delivery, or "
-            "tracker transition that this run's ticket execution produced and "
-            "[step 4](#4-verify-the-terminal-result) verified."
+            "tracker transition that a child's ticket result reports and "
+            "[step 4](#4-verify-the-terminal-result) verified in this run."
         )
         loop_intro = compact(
             section(self.skill, "## Run the graph loop").split("### 1.")[0]
         )
         self.assertIn(definition, loop_intro)
         self.assertEqual(1, compact(self.skill).count("**The refresh trigger.**"))
-        self.assertIn(
-            "Nothing that happened before this run selected the child is a "
-            "refresh trigger",
-            loop_intro,
-        )
+        # The definition keys on step 4's verification in this run, not on
+        # when the merge happened: a merge that predates the run but that step
+        # 4 verifies now still triggers a refresh.
+        self.assertNotIn("before this run", loop_intro)
         # Step 5 keeps the "refresh only after the merge" sentence: run 0054
         # showed that without it the model stops refreshing only after merges.
         self.assertIn(
@@ -450,10 +449,7 @@ class ImplementEpicContractTests(unittest.TestCase):
             ),
         }
         for name, guide in (("github", self.github), ("linear", self.linear)):
-            paragraphs = section(guide, "## Select and refresh").split("\n\n")
-            passages[name] = "\n\n".join(
-                paragraph for paragraph in paragraphs if "refresh" in paragraph
-            )
+            passages[name] = section(guide, "## Select and refresh")
         links = {
             "step 4": "[refresh trigger](#run-the-graph-loop)",
             "step 5": "On every [refresh trigger](#run-the-graph-loop)",

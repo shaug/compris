@@ -199,12 +199,10 @@ Repeat until the requested scope reaches its completion policy or a genuine
 blocker requires user input.
 
 **The refresh trigger.** A refresh trigger is a merge, delivery, or tracker
-transition that this run's ticket execution produced and
-[step 4](#4-verify-the-terminal-result) verified. Each one requires rereading
-the complete native graph before the next selection, whatever terminal state the
-child returned and even when its acceptance is still pending. Nothing that
-happened before this run selected the child is a refresh trigger:
-[step 1](#1-refresh-live-state) already read the graph it left behind.
+transition that a child's ticket result reports and
+[step 4](#4-verify-the-terminal-result) verified in this run. Each one requires
+rereading the complete native graph before the next selection, whatever terminal
+state the child returned and even when its acceptance is still pending.
 
 ### 1. Refresh live state
 
