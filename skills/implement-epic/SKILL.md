@@ -204,9 +204,7 @@ transition that this run's ticket execution produced and
 the complete native graph before the next selection, whatever terminal state the
 child returned and even when its acceptance is still pending. Nothing that
 happened before this run selected the child is a refresh trigger:
-[step 1](#1-refresh-live-state) already read the graph it left behind. A
-`ready_pr`, `ready_prs`, or `blocked` result is not one by itself either,
-because it changes nothing the native graph exposes to other children.
+[step 1](#1-refresh-live-state) already read the graph it left behind.
 
 ### 1. Refresh live state
 
@@ -410,11 +408,15 @@ incomplete.
 ### 5. Refresh or stop at the requested boundary
 
 On every [refresh trigger](#run-the-graph-loop), reread the complete native
-graph regardless of the ticket terminal state. Then separately determine which
-edges are satisfied by delivery and which require complete acceptance. A merged
-delivery with pending acceptance remains incomplete, but its graph-state change
-must still inform the next ready set. Do not reuse an earlier ready set. Report
-newly unblocked work even when the requested boundary has been reached.
+graph regardless of the ticket terminal state. A `ready_pr`, `ready_prs`, or
+`blocked` child result changes nothing the native graph exposes to other
+children, so it triggers no refresh by itself; refresh only after the merge,
+delivery, or transition that actually changed graph-visible state. Then
+separately determine which edges are satisfied by delivery and which require
+complete acceptance. A merged delivery with pending acceptance remains
+incomplete, but its graph-state change must still inform the next ready set. Do
+not reuse an earlier ready set. Report newly unblocked work even when the
+requested boundary has been reached.
 
 For one named child, stop after that child's completion policy. For a named
 subset, process only that subset in dependency order. Do not implement unnamed

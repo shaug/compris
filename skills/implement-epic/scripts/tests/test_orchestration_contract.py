@@ -431,9 +431,14 @@ class ImplementEpicContractTests(unittest.TestCase):
             "refresh trigger",
             loop_intro,
         )
+        # Step 5 keeps the "refresh only after the merge" sentence: run 0054
+        # showed that without it the model stops refreshing only after merges.
         self.assertIn(
-            "A `ready_pr`, `ready_prs`, or `blocked` result is not one by itself",
-            loop_intro,
+            "so it triggers no refresh by itself; refresh only after the merge, "
+            "delivery, or transition that actually changed graph-visible state",
+            compact(
+                section(self.skill, "### 5. Refresh or stop at the requested boundary")
+            ),
         )
 
         # Every other passage that needs the rule refers to the definition and
