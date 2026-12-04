@@ -6,6 +6,8 @@ summary: Chronological history of repository and skill changes.
 
 ## 2026-12-04 — Stopped grading babysit-pr's rules in the implement-ticket forward eval cases
 
+- chore(evals): record implement-epic after-stage run at 61abe8f for #311
+
 - fix(implement-epic): key the refresh trigger on step 4's verification in this
   run, not on when the merge happened
 
