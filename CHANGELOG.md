@@ -6,6 +6,8 @@ summary: Chronological history of repository and skill changes.
 
 ## 2026-12-04 — Stopped grading babysit-pr's rules in the implement-ticket forward eval cases
 
+- chore(evals): record the Python 3.9 implement-epic eval attempt for #311
+
 - chore(evals): record implement-epic after-stage run at a221a40 for #311
 
 - fix(implement-epic): name the auto-closed exclusion once in the
