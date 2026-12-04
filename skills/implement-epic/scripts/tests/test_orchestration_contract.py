@@ -320,8 +320,8 @@ class ImplementEpicContractTests(unittest.TestCase):
 
     def test_verified_delivery_refreshes_graph_even_when_acceptance_blocks(self):
         self.assertIn(
-            "whatever terminal state the child returned and even when its "
-            "acceptance is still pending",
+            "requires rereading the complete native graph before the next "
+            "selection, whatever terminal state the child returned",
             compact(self.skill),
         )
         for adapter in (self.github, self.linear):
@@ -430,6 +430,11 @@ class ImplementEpicContractTests(unittest.TestCase):
         # when the merge happened: a merge that predates the run but that step
         # 4 verifies now still triggers a refresh.
         self.assertNotIn("before this run", loop_intro)
+        self.assertIn(
+            "A child result whose merge step 4 verified is one, even when its "
+            "acceptance is still pending.",
+            loop_intro,
+        )
         # Step 5 keeps the "refresh only after the merge" sentence: run 0054
         # showed that without it the model stops refreshing only after merges.
         self.assertIn(

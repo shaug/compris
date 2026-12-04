@@ -200,9 +200,10 @@ blocker requires user input.
 
 **The refresh trigger.** A refresh trigger is a merge, delivery, or tracker
 transition that a child's ticket result reports and
-[step 4](#4-verify-the-terminal-result) verified in this run. Each one requires
-rereading the complete native graph before the next selection, whatever terminal
-state the child returned and even when its acceptance is still pending.
+[step 4](#4-verify-the-terminal-result) verified in this run. A child result
+whose merge step 4 verified is one, even when its acceptance is still pending.
+Each refresh trigger requires rereading the complete native graph before the
+next selection, whatever terminal state the child returned.
 
 ### 1. Refresh live state
 
