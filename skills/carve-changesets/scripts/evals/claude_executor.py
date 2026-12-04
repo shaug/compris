@@ -44,7 +44,8 @@ def _load_core():
 core = _load_core()
 
 RESULT_ATTEMPTS = core.RESULT_ATTEMPTS
-run_claude = core.draw_json
+# One sample per call: its JSON answer and the models its envelope says served it.
+run_claude = core.draw_served_json
 extract_json_object = core.extract_json_object
 
 TERMINAL_STATES = (
@@ -221,8 +222,9 @@ def main() -> int:
     drawn, failed = core.draw_with_tolerance(
         lambda: run_claude(prompt, args.claude_bin, args.model), args.repetitions
     )
-    result = combine([normalize(item) for item in drawn])
+    result = combine([normalize(item) for item, _ in drawn])
     result["failed_samples"] = failed
+    result.update(core.served_model_report(served for _, served in drawn))
     json.dump(result, sys.stdout, sort_keys=True)
     sys.stdout.write("\n")
     return 0

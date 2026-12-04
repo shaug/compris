@@ -530,9 +530,10 @@ class RepetitionTests(unittest.TestCase):
             "run",
             side_effect=[self.completed(malformed), self.completed(valid)],
         ) as run_mock:
-            observed = claude_executor.run_claude("prompt", "claude", None)
+            observed, served = claude_executor.run_claude("prompt", "claude", None)
 
         self.assertEqual("ticket_ready", observed["terminal_state"])
+        self.assertEqual([], served)
         self.assertEqual(2, run_mock.call_count)
 
     def test_a_run_of_malformed_samples_raises_once_attempts_are_spent(self) -> None:

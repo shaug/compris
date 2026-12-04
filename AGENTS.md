@@ -103,7 +103,7 @@ listed under `candidate.trees_unresolved` rather than dropped, because a run
 that derived nothing would otherwise be indistinguishable from a summary
 predating the field. Alongside them a summary carries `candidate.tree`, the
 whole repository's `git rev-parse HEAD^{tree}`, and, for a real-model run,
-`model`, the exact `--model` the recorded command passed.
+`model`, the model the `claude` CLI reported serving the run.
 
 `sha` and `tree` are both branch-local. A rebase onto a moved `main` rewrites
 the commit and changes the repository tree through files outside the skill
@@ -151,20 +151,31 @@ squash collapses the measured states away with nothing to re-record against.
 `model` exists because a before/after pair taken across a model update compares
 two different subjects wearing the same tier name; a diff is drawn only when the
 compared runs' tier, suite, model, and policy all match. A deterministic run
-records no model — there is none to name. Summaries recorded before these fields
-existed carry no `model` at all: no model can be recovered for them after the
-fact, and it is not backfilled. Their `trees` has two derivation paths, with the
-primary one always taking precedence: derive from the recorded `sha` when that
-commit is still reachable from `HEAD`; only when it is unreachable may an
-existing `note` naming an equivalent commit on `main` supply the source instead.
-Reachability rather than resolvability is the criterion, because a commit
-surviving in one clone as a dangling object resolves there and nowhere else —
-deriving from those would write citations the guard reports as rot, which is
-what they are. The primary derivation that is backfilled,
-`git rev-parse <recorded sha>:<path>`, is a computation over what the file
-already carries and could not have come out differently had the field existed
-when it was written. The second, weaker path is
-`git rev-parse <equivalent commit named in note>:<path>`. It establishes only
+records no model — there is none to name.
+
+A real-model run's `model` comes from the run, not the request. The CLI can
+serve a different model than `--model` asks for, so each executor reads the
+served model from every `claude` envelope, and the summary records the request
+separately as `requested_model`. `served_models` lists every model the voted
+samples named, and `model_observation` says how complete that was: `observed`
+when every sample named the same model, `not_observed` when none named one,
+`mixed` when samples named different models, and `incomplete` when some samples
+named none. `model` is filled only when the observation is `observed`, and only
+an `observed` run is selected for a real-model diff. A summary written before
+this change names the requested model as its `model`, so it is not selected
+either. Summaries recorded before these fields existed carry no `model` at all:
+no model can be recovered for them after the fact, and it is not backfilled.
+Their `trees` has two derivation paths, with the primary one always taking
+precedence: derive from the recorded `sha` when that commit is still reachable
+from `HEAD`; only when it is unreachable may an existing `note` naming an
+equivalent commit on `main` supply the source instead. Reachability rather than
+resolvability is the criterion, because a commit surviving in one clone as a
+dangling object resolves there and nowhere else — deriving from those would
+write citations the guard reports as rot, which is what they are. The primary
+derivation that is backfilled, `git rev-parse <recorded sha>:<path>`, is a
+computation over what the file already carries and could not have come out
+differently had the field existed when it was written. The second, weaker path
+is `git rev-parse <equivalent commit named in note>:<path>`. It establishes only
 that the named commit on `main` carries the recorded subtree; that the run
 measured this content rests on the existing `note`, not on a computation a
 reader can repeat. A summary whose own `sha` is unreachable and whose `note`

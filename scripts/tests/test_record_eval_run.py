@@ -13,6 +13,7 @@ import contextlib
 import importlib.util
 import io
 import json
+import os
 import shlex
 import subprocess
 import sys
@@ -35,10 +36,13 @@ import json, pathlib, sys
 
 passed, failed = json.loads(sys.argv[1]), json.loads(sys.argv[2])
 args = sys.argv[3:]
+# `--served` maps a case to the served-model report its executor would write;
+# a case it leaves out writes `{}`, the shape of an executor that reports none.
+served = json.loads(args[args.index("--served") + 1]) if "--served" in args else {}
 if "--output-dir" in args:
     directory = pathlib.Path(args[args.index("--output-dir") + 1])
     for case in passed + failed:
-        (directory / (case + ".json")).write_text("{}")
+        (directory / (case + ".json")).write_text(json.dumps(served.get(case, {})))
 print(
     json.dumps(
         {
@@ -82,6 +86,39 @@ class RecorderTests(unittest.TestCase):
                 json.dumps(failed),
             ]
         )
+
+    def served(self, **reports: list[str] | None) -> str:
+        """The `--served` argument: each case's served models, or None for none.
+
+        A case's list is what its samples' envelopes reported between them; None
+        is a case whose one sample's envelope reported no model at all.
+        """
+        return " --served " + shlex.quote(
+            json.dumps(
+                {
+                    case: {
+                        "served_models": models or [],
+                        "served_model_unreported": 0 if models else 1,
+                    }
+                    for case, models in reports.items()
+                }
+            )
+        )
+
+    def record_real_model(self, requested: str, served: str, *argv: str) -> dict:
+        """Record one real-model run and return the summary it wrote."""
+        self.run_recorder(
+            "demo-skill",
+            "--tier",
+            "real-model",
+            *argv,
+            "--command",
+            self.stub(passed=["alpha", "beta"], failed=[])
+            + f" --model {requested}"
+            + served,
+            "--per-case-output-dir",
+        )
+        return json.loads(self.results("demo-skill")[-1].read_text(encoding="utf-8"))
 
     def results(self, skill: str) -> list[Path]:
         directory = self.skills / skill / "evals" / "results"
@@ -347,19 +384,126 @@ class RecorderTests(unittest.TestCase):
         self.assertEqual(exit_code, 2)
         self.assertFalse((self.skills / "not-a-skill").exists())
 
-    # AC: a real-model summary names the model that produced it.
-    def test_recorded_summary_names_the_model_that_produced_it(self) -> None:
-        self.run_recorder(
-            "demo-skill",
-            "--tier",
-            "real-model",
-            "--command",
-            self.stub(passed=["alpha"], failed=[]) + " --model model-a",
-            "--per-case-output-dir",
+    # AC (#303): when the CLI serves a model other than the one `--model`
+    # asked for, the summary names the one that served the run. The command
+    # still shows the request, so a reader sees both.
+    def test_summary_names_the_served_model_when_it_differs_from_the_request(
+        self,
+    ) -> None:
+        summary = self.record_real_model(
+            "model-a", self.served(alpha=["model-b"], beta=["model-b"])
         )
 
-        summary = self.read_only_summary("demo-skill")
+        self.assertEqual(summary["model"], "model-b")
+        self.assertEqual(summary["requested_model"], "model-a")
+        self.assertEqual(summary["served_models"], ["model-b"])
+        self.assertEqual(summary["model_observation"], "observed")
+        self.assertIn("--model", summary["command"])
+        self.assertEqual(
+            summary["command"][summary["command"].index("--model") + 1], "model-a"
+        )
+
+    # AC (#303): when the served model is the requested one, the field reads as
+    # it always has.
+    def test_summary_names_the_requested_model_when_that_model_served(self) -> None:
+        summary = self.record_real_model(
+            "model-a", self.served(alpha=["model-a"], beta=["model-a"])
+        )
+
         self.assertEqual(summary["model"], "model-a")
+        self.assertEqual(summary["model_observation"], "observed")
+
+    # AC (#303): a run whose envelopes named no model cannot claim the one it
+    # asked for, says so, and is never anyone's comparison — including another
+    # run that observed nothing either.
+    def test_unobserved_served_model_names_no_model_and_is_never_compared(
+        self,
+    ) -> None:
+        for label, served in (
+            ("reported-none", self.served(alpha=None, beta=None)),
+            ("silent-executor", ""),
+        ):
+            with self.subTest(label):
+                first = self.record_real_model("model-a", served, "--label", label)
+                second = self.record_real_model("model-a", served, "--label", label)
+
+                for summary in (first, second):
+                    self.assertIsNone(summary["model"])
+                    self.assertEqual(summary["requested_model"], "model-a")
+                    self.assertEqual(summary["served_models"], [])
+                    self.assertEqual(summary["model_observation"], "not_observed")
+                self.assertIsNone(second["compared_to"])
+
+    # AC (#303): samples that disagree about which model served them leave the
+    # run with no single model; every model observed is listed, and no later
+    # run, however it was served, compares against it.
+    def test_disagreeing_samples_list_every_served_model_and_are_never_compared(
+        self,
+    ) -> None:
+        for label, served in (
+            (
+                "within-a-case",
+                self.served(alpha=["model-a", "model-b"], beta=["model-a"]),
+            ),
+            ("across-cases", self.served(alpha=["model-a"], beta=["model-b"])),
+        ):
+            with self.subTest(label):
+                first = self.record_real_model("model-a", served, "--label", label)
+                again = self.record_real_model("model-a", served, "--label", label)
+                single = self.record_real_model(
+                    "model-a",
+                    self.served(alpha=["model-a"], beta=["model-a"]),
+                    "--label",
+                    label,
+                )
+
+                for summary in (first, again):
+                    self.assertIsNone(summary["model"])
+                    self.assertEqual(summary["served_models"], ["model-a", "model-b"])
+                    self.assertEqual(summary["model_observation"], "mixed")
+                self.assertIsNone(again["compared_to"])
+                self.assertNotIn(
+                    label, single["compared_to"] or "", "a mixed run was compared"
+                )
+
+    # A run where one case's samples named a model and another's named none
+    # cannot say what served the silent case, so it claims no model either.
+    def test_partly_observed_served_model_names_no_model(self) -> None:
+        summary = self.record_real_model(
+            "model-a", self.served(alpha=["model-b"], beta=None)
+        )
+
+        self.assertIsNone(summary["model"])
+        self.assertEqual(summary["served_models"], ["model-b"])
+        self.assertEqual(summary["model_observation"], "incomplete")
+
+    # A summary written before the served model was read named the request as
+    # its `model`. A run the CLI really did serve with that model must not
+    # compare against it: the old field never said which model answered.
+    def test_summary_naming_only_the_requested_model_is_not_a_comparison(
+        self,
+    ) -> None:
+        directory = self.skills / "demo-skill" / "evals" / "results"
+        directory.mkdir(parents=True, exist_ok=True)
+        legacy = {
+            "schema": record_eval_run.SUMMARY_SCHEMA,
+            "skill": "demo-skill",
+            "suite": "forward",
+            "tier": "real-model",
+            "model": "model-a",
+            "policy": record_eval_run.sampling_core.POLICY_VERSION,
+            "cases": {"alpha": "pass", "beta": "pass"},
+        }
+        (directory / "2026-01-01T000000Z-0001-baseline.json").write_text(
+            json.dumps(legacy), encoding="utf-8"
+        )
+
+        summary = self.record_real_model(
+            "model-a", self.served(alpha=["model-a"], beta=["model-a"])
+        )
+
+        self.assertEqual(summary["model"], "model-a")
+        self.assertIsNone(summary["compared_to"])
 
     # AC: a deterministic summary names none, even where the command line
     # happens to carry no `--model` at all.
@@ -373,6 +517,9 @@ class RecorderTests(unittest.TestCase):
 
         summary = self.read_only_summary("demo-skill")
         self.assertIsNone(summary["model"])
+        self.assertIsNone(summary["requested_model"])
+        self.assertIsNone(summary["served_models"])
+        self.assertIsNone(summary["model_observation"])
 
     # AC: a run is selected as another run's comparison only when tier, suite,
     # and model all match — a before/after pair taken across a model update is
@@ -385,7 +532,9 @@ class RecorderTests(unittest.TestCase):
             "--stage",
             "before",
             "--command",
-            self.stub(passed=["alpha"], failed=[]) + " --model model-a",
+            self.stub(passed=["alpha"], failed=[])
+            + " --model model-a"
+            + self.served(alpha=["model-a"]),
             "--per-case-output-dir",
         )
         self.run_recorder(
@@ -395,7 +544,9 @@ class RecorderTests(unittest.TestCase):
             "--stage",
             "after",
             "--command",
-            self.stub(passed=["alpha"], failed=[]) + " --model model-b",
+            self.stub(passed=["alpha"], failed=[])
+            + " --model model-b"
+            + self.served(alpha=["model-b"]),
             "--per-case-output-dir",
         )
 
@@ -413,7 +564,9 @@ class RecorderTests(unittest.TestCase):
             "--label",
             "again",
             "--command",
-            self.stub(passed=["alpha"], failed=[]) + " --model model-b",
+            self.stub(passed=["alpha"], failed=[])
+            + " --model model-b"
+            + self.served(alpha=["model-b"]),
             "--per-case-output-dir",
         )
 
@@ -451,7 +604,10 @@ class RecorderTests(unittest.TestCase):
         directory = self.skills / "demo-skill" / "evals" / "results"
         directory.mkdir(parents=True)
         path = directory / "2026-01-01T000000Z-0001-baseline.json"
-        for tier, current in (("real-model", "1"), ("deterministic", None)):
+        for tier, current, model in (
+            ("real-model", "1", "model-a"),
+            ("deterministic", None, None),
+        ):
             for previous in ("absent", "different", current):
                 with self.subTest(tier=tier, previous=previous):
                     recorded = {
@@ -459,7 +615,8 @@ class RecorderTests(unittest.TestCase):
                         "skill": "demo-skill",
                         "suite": "forward",
                         "tier": tier,
-                        "model": None,
+                        "model": model,
+                        "model_observation": model and "observed",
                         "cases": {"alpha": "pass"},
                     }
                     if previous != "absent":
@@ -471,7 +628,7 @@ class RecorderTests(unittest.TestCase):
                         tier,
                         {"alpha": "pass"},
                         "forward",
-                        None,
+                        model,
                         current,
                     )
                     self.assertEqual(selected is not None, previous == current)
@@ -523,7 +680,9 @@ class RecorderTests(unittest.TestCase):
             "skill": "ready-ticket",
             "suite": "forward",
             "tier": "real-model",
-            "model": None,
+            "model": "model-a",
+            "model_observation": "observed",
+            "policy": record_eval_run.sampling_core.POLICY_VERSION,
             "cases": {"alpha": "pass"},
         }
         (directory / "2026-01-01T000000Z-0001-after.json").write_text(
@@ -535,7 +694,7 @@ class RecorderTests(unittest.TestCase):
             "--stage",
             "baseline",
             "--command",
-            self.stub(passed=["alpha"], failed=[]),
+            self.stub(passed=["alpha"], failed=[]) + self.served(alpha=["model-a"]),
             "--per-case-output-dir",
         )
 
@@ -547,7 +706,7 @@ class RecorderTests(unittest.TestCase):
             "--stage",
             "after",
             "--command",
-            self.stub(passed=["alpha"], failed=[]),
+            self.stub(passed=["alpha"], failed=[]) + self.served(alpha=["model-a"]),
             "--per-case-output-dir",
         )
 
@@ -729,6 +888,110 @@ class RecorderTests(unittest.TestCase):
         self.assertEqual(identity["trees_unresolved"], ["skills/demo"])
 
 
+FAKE_CLAUDE = """\
+#!{python}
+import json, sys
+
+prompt = sys.stdin.read()
+# The router asks for a bare skill name; every other executor asks for JSON.
+if "## Catalog" in prompt:
+    answer = "none"
+else:
+    answer = json.dumps({{"terminal_state": "blocked", "actions": []}})
+# Headless output names no top-level model; it keys `modelUsage` by the model
+# that served the turn, which is the field the executors read.
+print(json.dumps({{"result": answer, "modelUsage": {{{served!r}: {{}}}}}}))
+"""
+
+
+class ServedModelEndToEndTests(unittest.TestCase):
+    """A registered real-model command records the model `claude` reports.
+
+    Each case runs a registered target's own command — runner, executor, and
+    corpus unchanged — with a fake `claude` first on `PATH`. The fake serves a
+    model other than the one `--model` asks for, which is what this account's
+    CLI does with `claude-opus-5` (#303). The cases cover every distinct
+    runner and executor pair the registries name, and
+    `test_cases_cover_every_registered_real_model_pair` keeps it that way.
+    """
+
+    SERVED = f"served-{record_eval_run.RECORDED_MODEL}"
+    # One registered target per distinct runner and executor pair, choosing the
+    # smallest corpus where several targets share a pair.
+    CASES = (
+        ("implement-epic", record_eval_run.FORWARD_SUITE),
+        ("carve-changesets", record_eval_run.FORWARD_SUITE),
+        ("plan-implementation", record_eval_run.FORWARD_SUITE),
+        ("babysit-pr", record_eval_run.TRIGGERING_SUITE),
+    )
+
+    @staticmethod
+    def runner_and_executor(command: list[str]) -> tuple[str, str]:
+        executor = command[command.index("--executor") + 1]
+        script = next(word for word in shlex.split(executor) if word.endswith(".py"))
+        return command[0], script
+
+    def test_cases_cover_every_registered_real_model_pair(self) -> None:
+        registered = {
+            self.runner_and_executor(target["real_model"])
+            for registry in record_eval_run.SUITES.values()
+            for target in registry.values()
+            if "real_model" in target
+        }
+        covered = {
+            self.runner_and_executor(record_eval_run.SUITES[suite][skill]["real_model"])
+            for skill, suite in self.CASES
+        }
+        self.assertEqual(registered, covered)
+
+    def test_registered_real_model_runs_record_the_served_model(self) -> None:
+        for skill, suite in self.CASES:
+            with self.subTest(skill=skill, suite=suite):
+                summary = self.record(skill, suite)
+
+                self.assertEqual(summary["model"], self.SERVED)
+                self.assertEqual(summary["served_models"], [self.SERVED])
+                self.assertEqual(summary["model_observation"], "observed")
+                self.assertEqual(
+                    summary["requested_model"], record_eval_run.RECORDED_MODEL
+                )
+                executor = summary["command"][
+                    summary["command"].index("--executor") + 1
+                ]
+                self.assertIn(f"--model {record_eval_run.RECORDED_MODEL}", executor)
+                self.assertNotIn(self.SERVED, " ".join(summary["command"]))
+
+    def record(self, skill: str, suite: str) -> dict:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            runtime = root / "bin" / "claude"
+            runtime.parent.mkdir()
+            runtime.write_text(
+                FAKE_CLAUDE.format(python=sys.executable, served=self.SERVED),
+                encoding="utf-8",
+            )
+            runtime.chmod(0o700)
+            skills = root / "skills"
+            (skills / skill).mkdir(parents=True)
+            path = os.pathsep.join([str(runtime.parent), os.environ.get("PATH", "")])
+            with (
+                mock.patch.object(record_eval_run, "SKILLS_DIR", skills),
+                mock.patch.dict(os.environ, {"PATH": path}),
+            ):
+                summary, written = record_eval_run.record(
+                    skill=skill,
+                    stage="baseline",
+                    tier=record_eval_run.REAL_MODEL,
+                    label=None,
+                    note=None,
+                    override=None,
+                    per_case=False,
+                    suite=suite,
+                )
+            self.assertEqual(json.loads(written.read_text(encoding="utf-8")), summary)
+            return summary
+
+
 class NormIsStatedTests(unittest.TestCase):
     """AC: the norm is written down where a contributor and a PR author read it."""
 
@@ -799,7 +1062,7 @@ class NormIsStatedTests(unittest.TestCase):
             )
 
         resolved = json.loads(stdout.getvalue())
-        self.assertEqual(resolved["model"], record_eval_run.RECORDED_MODEL)
+        self.assertEqual(resolved["requested_model"], record_eval_run.RECORDED_MODEL)
         self.assertIn("--model claude-opus-5", " ".join(resolved["command"]))
 
     # AC: a deterministic summary names no model — there is no model to name.
@@ -811,7 +1074,7 @@ class NormIsStatedTests(unittest.TestCase):
             )
 
         resolved = json.loads(stdout.getvalue())
-        self.assertIsNone(resolved["model"])
+        self.assertIsNone(resolved["requested_model"])
 
     def test_deterministic_only_skill_resolves_without_naming_a_tier(self) -> None:
         """A registry entry with no real-model command still runs, with its gap."""
@@ -840,7 +1103,7 @@ class NormIsStatedTests(unittest.TestCase):
         resolved = json.loads(stdout.getvalue())
         self.assertEqual(resolved["tier"], "real-model")
         self.assertIsNone(resolved["gap"])
-        self.assertEqual(resolved["model"], record_eval_run.RECORDED_MODEL)
+        self.assertEqual(resolved["requested_model"], record_eval_run.RECORDED_MODEL)
         command = " ".join(resolved["command"])
         self.assertIn("skills/carve-changesets/scripts/evals/runner.py", command)
         self.assertIn(

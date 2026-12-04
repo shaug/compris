@@ -20,9 +20,22 @@ from test_bundled_copies import BUNDLING_SKILLS  # noqa: E402
 
 
 class ExecutorPolicyTests(unittest.TestCase):
-    def run_executor(self, executor, answers, repetitions=None):
+    def run_executor(self, executor, answers, repetitions=None, served=None):
+        """Run an executor's `main` over scripted samples.
+
+        Each answer that is not an exception is drawn as `(answer, models)`,
+        the shape `run_claude` returns: the models come from `served`, matched
+        by position, and default to none reported.
+        """
+        served = list(served or [])
+        samples = [
+            answer
+            if isinstance(answer, Exception)
+            else (answer, served.pop(0) if served else [])
+            for answer in answers
+        ]
         with (
-            mock.patch.object(executor, "run_claude", side_effect=answers),
+            mock.patch.object(executor, "run_claude", side_effect=samples),
             mock.patch.object(
                 sys,
                 "argv",
@@ -161,6 +174,34 @@ class ExecutorPolicyTests(unittest.TestCase):
                 self.assertEqual(result["repetitions"], 2)
                 self.assertEqual(result["failed_samples"], 1)
                 sleep.assert_not_called()
+
+    # #303: every voting executor reports the models its voted samples' envelopes
+    # named, and how many named none, so the recorder can tell one model
+    # serving the run from one model serving the samples that said so.
+    def test_each_executor_reports_the_models_that_served_its_samples(self):
+        for name, executor in voting_executors():
+            answer = (
+                "alpha"
+                if name == "router"
+                else {"terminal_state": "blocked", "actions": []}
+            )
+            refused = executor.core.SampleUnavailable("runtime unavailable")
+            for served, expected in (
+                ([["model-b"], ["model-b"]], (["model-b"], 0)),
+                ([["model-a", "model-b"], ["model-a"]], (["model-a", "model-b"], 0)),
+                ([["model-b"], []], (["model-b"], 1)),
+                ([[], []], ([], 2)),
+            ):
+                with self.subTest(executor=name, served=served):
+                    # The refused sample never reached the vote, so whatever its
+                    # envelope would have said is not part of the report.
+                    result = self.run_executor(
+                        executor, [answer, refused, answer], served=served
+                    )
+                    self.assertEqual(
+                        (result["served_models"], result["served_model_unreported"]),
+                        expected,
+                    )
 
     def test_router_unknown_answer_still_exits_nonzero(self):
         with tempfile.TemporaryDirectory() as directory:

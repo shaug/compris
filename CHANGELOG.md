@@ -4,36 +4,46 @@ summary: Chronological history of repository and skill changes.
 
 # Changelog
 
-## 2026-12-03 — Made implement-epic reopen an auto-closed child through implement-ticket, and kept its reopen check from blocking a split child
+## 2026-12-03 — Made implement-epic reopen an auto-closed child through implement-ticket, kept its reopen check from blocking a split child, and made real-model eval summaries name the model that served each run rather than the one requested
+
+- fix(evals): record the model that served each real-model eval run
 
 - chore(evals): record implement-epic after-stage run at d6b6aa3 for #215
+  (90aee7039891ea63dd28fb468df17c216ec8c3ba)
 
 - fix(implement-epic): reopen an auto-closed child through implement-ticket and
   check the reopen only when automation closed the issue
+  (c7ff73d26ed4a36455c8f7658a64ddc09cbc5fef)
 
 ## 2026-12-02 — Stopped the carve handoff from passing push authority to babysit-pr, said that carve recovery moves no content, listed every carve eval case in its corpus test, made each forward eval packet say where its run began, replaced three forward eval action terms that could not tell their cases apart, gave implement-epic its own acceptance-ledger rule, tried and reverted a phase-scoped forward eval vocabulary that recovered none of its target lines, and began stopping implement-epic from completing an auto-closed child whose acceptance is missing
 
 - chore(evals): record implement-epic after-stage run at 002a91f for #215
+  (4ef5611b13f964ae5f3e3f9099041d773cf4e0a0)
 
 - fix(implement-epic): leave a child's reopen to implement-ticket and check its
-  result
+  result (e42c8ce8fc1b73f66f9d14850dbe856fe44dfdf6)
 
 - chore(evals): record implement-epic after-stage run at 5479c7b for #215
+  (9ccdd671cc384b1dbf05ecc1415aa32eb1a693d8)
 
 - fix(implement-epic): keep a merged child's issue open while its acceptance is
-  pending
+  pending (7d04cb53258de438dc83eb03ce2a407a80a5a8c8)
 
 - chore(evals): record implement-epic after-stage run at 36d6cd3 for #215
+  (55d76719fdbaad14dda5c40f5b7cf901f1e51b0f)
 
 - fix(implement-epic): name the auto-closed refresh exception in step 4 and both
-  tracker guides
+  tracker guides (aebc5d896842b48157c810df6618af59122a495f)
 
 - chore(evals): record implement-epic after-stage run at 6bf458a for #215
+  (c58d25ee91bae462d6f592ca780f1ad08cb0f570)
 
 - fix(implement-epic): withhold acceptance completion and a graph refresh from
   an auto-closed child whose required acceptance is missing
+  (abc2dce2028fd4a612bc5e7d598d39739932f51b)
 
 - chore(evals): record implement-epic before-stage run for #215
+  (334a2bb51c388496036c70ee88f6d1189b937700)
 
 - revert(implement-ticket): restore the full forward eval vocabulary and record
   the negative result (4d502d49d54a7b286456f7cb1c88ac36c852e2e6)

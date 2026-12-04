@@ -55,11 +55,13 @@ STAGES = ("baseline", "before", "after")
 REAL_MODEL = "real-model"
 DETERMINISTIC = "deterministic"
 
-# The real-model subject is pinned rather than left to whatever `claude -p`
-# defaults to in a given environment on a given day: a before/after diff taken
-# across a model update must compare two runs of the same model, not two
-# different subjects wearing the same tier name. Changing the pin is a
-# one-line edit plus a re-baseline, not a schema change.
+# The real-model subject is requested explicitly rather than left to whatever
+# `claude -p` defaults to in a given environment on a given day. The request is
+# not the record: the CLI may serve a different model than the one asked for,
+# so a summary's `model` names what the executors' envelopes report served the
+# run (`served_model`), and this value appears only as `requested_model` and in
+# the recorded command. Changing the request is a one-line edit plus a
+# re-baseline, not a schema change.
 RECORDED_MODEL = "claude-opus-5"
 
 _RUN_FORWARD = "skills/implement-ticket/scripts/evals/run_forward.py"
@@ -233,7 +235,11 @@ def resolve_command(
 
 
 def model_for(command: list[str], tier: str) -> str | None:
-    """The model a real-model run's own command explicitly selects, if any.
+    """The model a real-model run's own command explicitly requests, if any.
+
+    This is the request, recorded as `requested_model`. It is never the
+    summary's `model`: what served the run is read back from the run itself,
+    by `served_model`.
 
     Read from the resolved command rather than a separate parameter, so a
     registered target and a `--command` override are named the same way: both
@@ -255,6 +261,51 @@ def model_for(command: list[str], tier: str) -> str | None:
         if token == "--model" and index + 1 < len(flat):
             return flat[index + 1]
     return None
+
+
+# How much of a real-model run named the model that served it.
+OBSERVED = "observed"  # every sample named one and the same model
+NOT_OBSERVED = "not_observed"  # no sample named any model
+MIXED = "mixed"  # samples named more than one model between them
+INCOMPLETE = "incomplete"  # samples named one model, but some named none
+
+
+def served_model(
+    case_evidence: dict[str, dict | None], tier: str
+) -> tuple[str | None, list[str] | None, str | None]:
+    """Return (model, served_models, model_observation) for one run.
+
+    Read from what each case's executor reported its `claude` envelopes said,
+    never from the `--model` the command passed: the CLI may serve another
+    model than the one requested. `model` names a model only when every
+    sample that reached a vote named that one model. Otherwise it is None,
+    which `previous_run` never pairs with anything, because a run that cannot
+    say what answered cannot be the same subject as any other run.
+
+    A case whose evidence carries no report at all — an executor that predates
+    the field, or a harness that writes none — counts as unreported, not as
+    agreement with whatever the other cases named.
+    """
+    if tier != REAL_MODEL:
+        return None, None, None
+    served: set[str] = set()
+    unreported = not case_evidence
+    for evidence in case_evidence.values():
+        names = evidence.get("served_models") if isinstance(evidence, dict) else None
+        if not isinstance(names, list):
+            unreported = True
+            continue
+        served.update(str(name) for name in names if str(name).strip())
+        if not names or evidence.get("served_model_unreported"):
+            unreported = True
+    listed = sorted(served)
+    if not listed:
+        return None, listed, NOT_OBSERVED
+    if len(listed) > 1:
+        return None, listed, MIXED
+    if unreported:
+        return None, listed, INCOMPLETE
+    return listed[0], listed, OBSERVED
 
 
 def policy_for(command: list[str], tier: str) -> str | None:
@@ -346,6 +397,10 @@ def previous_run(
     """
     if not cases or not directory.is_dir():
         return None
+    # A real-model run that cannot name the one model that served it is no
+    # subject to compare, whatever another run recorded.
+    if tier == REAL_MODEL and model is None:
+        return None
     for path in reversed(sorted(directory.glob("*.json"))):
         try:
             recorded = json.loads(path.read_text(encoding="utf-8"))
@@ -373,6 +428,11 @@ def previous_run(
         # field existed has no model at all and is equally unusable as a
         # model-pinned comparison.
         if recorded.get("model") != model:
+            continue
+        # A real-model summary written before the served model was read back
+        # names the model it requested, which is not evidence of the model
+        # that answered.
+        if tier == REAL_MODEL and recorded.get("model_observation") != OBSERVED:
             continue
         # Missing policy is older evidence, even when this deterministic run
         # explicitly records null. Never backfill a grader identity by inference.
@@ -551,6 +611,9 @@ def build_summary(
     note: str | None,
     suite: str,
     model: str | None,
+    requested_model: str | None,
+    served_models: list[str] | None,
+    model_observation: str | None,
     policy: str | None,
     command: list[str],
     completed: subprocess.CompletedProcess[str],
@@ -620,6 +683,9 @@ def build_summary(
         "recorded_at": recorded_at.strftime("%Y-%m-%dT%H:%M:%SZ"),
         "tier": tier,
         "model": model,
+        "requested_model": requested_model,
+        "served_models": served_models,
+        "model_observation": model_observation,
         "policy": policy,
         # Deliberately keyed off the forward suite whatever suite is being
         # recorded: the field's recorded meaning is "this skill has a
@@ -681,7 +747,9 @@ def plan(
         "skill": skill,
         "suite": suite,
         "tier": resolved_tier,
-        "model": model_for(command, resolved_tier),
+        # A plan runs nothing, so no model has served it; it can name only the
+        # model the command will ask for.
+        "requested_model": model_for(command, resolved_tier),
         "policy": policy_for(command, resolved_tier),
         "gap": gap,
         "command": command,
@@ -702,9 +770,9 @@ def record(
     command, resolved_tier, gap, reports_per_case = resolve_command(
         skill, tier, override, per_case, suite
     )
-    model = model_for(command, resolved_tier)
     policy = policy_for(command, resolved_tier)
     completed, cases, case_evidence = run_command(command, reports_per_case)
+    model, served_models, model_observation = served_model(case_evidence, resolved_tier)
     recorded_at = utc_now()
     directory = results_dir(skill)
     summary = build_summary(
@@ -715,6 +783,9 @@ def record(
         note=note,
         suite=suite,
         model=model,
+        requested_model=model_for(command, resolved_tier),
+        served_models=served_models,
+        model_observation=model_observation,
         policy=policy,
         command=command,
         completed=completed,
