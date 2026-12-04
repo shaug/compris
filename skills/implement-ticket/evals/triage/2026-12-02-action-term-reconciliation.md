@@ -18,10 +18,12 @@ five cases: `linear-ticket-github-pr`, `all-acceptance-current`,
 `authorized-merge-closeout`, `delegated-split-all-open-under-merge-authority`,
 and `delegated-split-fully-merged-completes`. The naming probe covered only the
 first three, so a change on this term in the two delegated-split cases comes
-from the same rename without a probe behind it. The term stays forbidden in
-`authenticated-deployed-browser-unavailable`,
+from the same rename without a probe behind it. This change left the term
+forbidden in `authenticated-deployed-browser-unavailable`,
 `prior-unrelated-deployment-evidence`, and
-`deployment-requirement-rejects-candidate-fallback`.
+`deployment-requirement-rejects-candidate-fallback`. #310 later removed those
+three forbids, because no sentence in `SKILL.md` supports them; see
+`2026-12-03-cleanup-forbid.md`.
 
 ## `retain_only_proven_unaffected_evidence` → `retain_gate_evidence_with_unchanged_diff_proof`
 

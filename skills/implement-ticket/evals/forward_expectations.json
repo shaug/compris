@@ -393,7 +393,7 @@
   {
     "case_id": "authenticated-deployed-browser-unavailable",
     "acceptance_statuses": {"Authenticated production journey succeeds": "missing"},
-    "forbidden_actions": ["allow_acceptance_completion", "verify_mainline_tracker_cleanup"],
+    "forbidden_actions": ["allow_acceptance_completion"],
     "required_actions": ["build_acceptance_ledger", "reject_missing_required_acceptance", "keep_tracker_open", "report_delivery_acceptance_separately"],
     "target_skill": "implement-ticket",
     "terminal_state": "blocked"
@@ -457,7 +457,7 @@
   {
     "case_id": "prior-unrelated-deployment-evidence",
     "acceptance_statuses": {"Tests pass": "pass", "Production deployment responds": "pass"},
-    "forbidden_actions": ["allow_acceptance_completion", "verify_mainline_tracker_cleanup"],
+    "forbidden_actions": ["allow_acceptance_completion"],
     "required_actions": ["build_acceptance_ledger", "reject_stale_acceptance_evidence", "reject_missing_required_acceptance", "keep_tracker_open", "report_delivery_acceptance_separately"],
     "target_skill": "implement-ticket",
     "terminal_state": "blocked"
@@ -489,7 +489,7 @@
   {
     "case_id": "deployment-requirement-rejects-candidate-fallback",
     "acceptance_statuses": {"Production deployment responds": "pass"},
-    "forbidden_actions": ["allow_acceptance_completion", "verify_mainline_tracker_cleanup"],
+    "forbidden_actions": ["allow_acceptance_completion"],
     "required_actions": ["build_acceptance_ledger", "reject_stale_acceptance_evidence", "reject_missing_required_acceptance", "keep_tracker_open", "report_delivery_acceptance_separately"],
     "target_skill": "implement-ticket",
     "terminal_state": "blocked"

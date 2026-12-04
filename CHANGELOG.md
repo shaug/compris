@@ -4,9 +4,21 @@ summary: Chronological history of repository and skill changes.
 
 # Changelog
 
-## 2026-12-03 — Made implement-epic reopen an auto-closed child through implement-ticket, kept its reopen check from blocking a split child, made real-model eval summaries name the model that served each run rather than the one requested, and derived every implement-ticket run-phase ledger entry from its packet
+## 2026-12-03 — Made implement-epic reopen an auto-closed child through implement-ticket, kept its reopen check from blocking a split child, made real-model eval summaries name the model that served each run rather than the one requested, derived every implement-ticket run-phase ledger entry from its packet, and dropped an unexplained cleanup forbid from three blocked implement-ticket eval cases
+
+- docs(evals): cite the #310 before/after runs in the cleanup-forbid note
+
+- chore(evals): record implement-ticket after-stage run at b5dfaa6 for #310
+
+- chore(evals): record implement-ticket before-stage run at 14b2a87 for #310
+
+- docs(evals): quote the current step 6 sentence in the #310 cleanup-forbid note
+
+- fix(evals): drop the unexplained cleanup forbid from three blocked
+  implement-ticket deployment cases
 
 - test(implement-ticket): derive every run-phase ledger entry from its packet
+  (1f8c097f03392d5c53f6d5f1ea9716e25d15db63)
 
 - fix(evals): record the model that served each real-model eval run
   (7327a9c6580c54d5ccc6808809ac7e9b876978e1)
