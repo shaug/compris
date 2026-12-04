@@ -430,6 +430,15 @@ class ImplementEpicContractTests(unittest.TestCase):
         # when the merge happened: a merge that predates the run but that step
         # 4 verifies now still triggers a refresh.
         self.assertNotIn("before this run", loop_intro)
+        # The definition names the auto-closed condition once, so it agrees
+        # with step 2 on its own rather than leaving step 2 to override it.
+        exclusion = (
+            "The earlier merge of an auto-closed child whose required "
+            "acceptance is still missing is not one; "
+            "[step 2](#2-select-one-child) says why."
+        )
+        self.assertIn(exclusion, loop_intro)
+        self.assertEqual(1, compact(self.skill).count(exclusion))
         self.assertIn(
             "A child result whose merge step 4 verified is one, even when its "
             "acceptance is still pending.",

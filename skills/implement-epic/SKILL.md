@@ -202,8 +202,10 @@ blocker requires user input.
 transition that a child's ticket result reports and
 [step 4](#4-verify-the-terminal-result) verified in this run. A child result
 whose merge step 4 verified is one, even when its acceptance is still pending.
-Each refresh trigger requires rereading the complete native graph before the
-next selection, whatever terminal state the child returned.
+The earlier merge of an auto-closed child whose required acceptance is still
+missing is not one; [step 2](#2-select-one-child) says why. Each refresh trigger
+requires rereading the complete native graph before the next selection, whatever
+terminal state the child returned.
 
 ### 1. Refresh live state
 
