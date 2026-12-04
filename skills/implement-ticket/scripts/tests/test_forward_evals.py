@@ -384,69 +384,127 @@ class ForwardEvaluationTests(unittest.TestCase):
                     f"{expected['case_id']} has no forbidden_actions teeth",
                 )
 
-    def test_no_expectation_requires_an_obligation_its_skill_delegates(self):
+    BABYSIT_HANDOFF = "skills/implement-ticket/references/babysit-pr-handoff.md"
+    # What `babysit-pr` owns once `implement-ticket` hands it a published PR.
+    BABYSIT_BOUNDARY = (
+        "After handoff, `babysit-pr` owns current PR head/base resolution, CI and "
+        "failed job diagnosis, bounded eligible retries, all published feedback "
+        "surfaces, ticket-scoped PR fixes, post-fix validation and repository "
+        "review delegated to its own `review-fix-loop` invocation under "
+        "`update_pr`, external head changes, base drift, current-candidate human "
+        "and connector gates, mergeability, and optional merge."
+    )
+    EPIC_SKILL = "skills/implement-epic/SKILL.md"
+    EPIC_BOUNDARY = "never implements, reviews, publishes, or merges a child itself"
+    # Each delegated action maps to the skill whose cases must not grade it, and
+    # to the file and sentence that hand it to another skill.
+    DELEGATED = {
+        "revalidate_commit_push": (
+            "implement-ticket",
+            BABYSIT_HANDOFF,
+            "`babysit-pr` must then run affected and required validation, "
+            "commit any authorized fix without pushing it",
+        ),
+        "fresh_review_code_change": (
+            "implement-ticket",
+            BABYSIT_HANDOFF,
+            "delegate repository review and remediation to its own "
+            "`review-fix-loop` invocation under `update_pr`",
+        ),
+        "rebuild_remote_gates": (
+            "implement-ticket",
+            BABYSIT_HANDOFF,
+            "then rebuild invalidated pre-merge and remote gates on the published head",
+        ),
+        "invalidate_drift_affected_evidence": (
+            "implement-ticket",
+            BABYSIT_HANDOFF,
+            BABYSIT_BOUNDARY,
+        ),
+        "retain_gate_evidence_with_unchanged_diff_proof": (
+            "implement-ticket",
+            BABYSIT_HANDOFF,
+            BABYSIT_BOUNDARY,
+        ),
+        "revalidate_candidate_identity": (
+            "implement-ticket",
+            BABYSIT_HANDOFF,
+            BABYSIT_BOUNDARY,
+        ),
+        "invalidate_head_bound_evidence": (
+            "implement-ticket",
+            BABYSIT_HANDOFF,
+            BABYSIT_BOUNDARY,
+        ),
+        "retry_diagnosed_run_only": (
+            "implement-ticket",
+            BABYSIT_HANDOFF,
+            BABYSIT_BOUNDARY,
+        ),
+        "implement_verified_ticket_scope": (
+            "implement-epic",
+            EPIC_SKILL,
+            EPIC_BOUNDARY,
+        ),
+        "use_non_closing_reference": ("implement-epic", EPIC_SKILL, EPIC_BOUNDARY),
+    }
+
+    def delegation_violations(self, expectations: list[dict]) -> set[tuple[str, str]]:
+        """Each case and delegated action where the case grades that action."""
+        return {
+            (expected["case_id"], action)
+            for expected in expectations
+            for slot in ("required_actions", "forbidden_actions")
+            for action in expected[slot]
+            if action in self.DELEGATED
+            and self.DELEGATED[action][0] == expected["target_skill"]
+        }
+
+    def test_no_expectation_grades_an_obligation_its_skill_delegates(self):
         """A case grades only what its target skill's own contract owes.
 
-        Each entry names an action, the skill whose contract hands that action
-        to a different skill, and the sentence that does so. A case targeting
-        that skill must not require the action: a model reading the boundary
-        correctly would be graded wrong for it (#216).
+        Each `DELEGATED` entry names an action, the skill whose contract hands
+        that action to a different skill, and the sentence that does so. A case
+        targeting that skill must neither require nor forbid the action. The
+        model sees only that skill's `SKILL.md`, so it cannot know the
+        delegate's rule, and a case that grades the rule scores the model
+        against prose it never read (#216, #312).
 
         The quoted sentence is checked too, so the table cannot outlive the
         prose that justifies it. The table covers the terms the 2026-08-13
-        triage classified; it is not yet a census of every delegated action.
+        triage classified and the `babysit-pr` terms #312 moved.
 
-        `known_exceptions` names the cases that still break the rule and were
-        left for a later corpus change, because the recall work queued behind
-        #216 measures one of them. An exception that stops occurring fails the
-        test, so the list can only shrink.
+        `known_exceptions` names the cases that still break the rule. It is
+        empty now. An exception that stops occurring fails the test, so the
+        list can only shrink.
         """
         repository = RUNNER.REPOSITORY_ROOT
-        babysit_handoff = "skills/implement-ticket/references/babysit-pr-handoff.md"
-        epic_skill = "skills/implement-epic/SKILL.md"
-        epic_boundary = "never implements, reviews, publishes, or merges a child itself"
-        delegated = {
-            "revalidate_commit_push": (
-                "implement-ticket",
-                babysit_handoff,
-                "`babysit-pr` must then run affected and required validation, "
-                "commit any authorized fix without pushing it",
-            ),
-            "fresh_review_code_change": (
-                "implement-ticket",
-                babysit_handoff,
-                "delegate repository review and remediation to its own "
-                "`review-fix-loop` invocation under `update_pr`",
-            ),
-            "implement_verified_ticket_scope": (
-                "implement-epic",
-                epic_skill,
-                epic_boundary,
-            ),
-            "use_non_closing_reference": (
-                "implement-epic",
-                epic_skill,
-                epic_boundary,
-            ),
-        }
-        for action, (skill, path, sentence) in delegated.items():
+        for action, (_, path, sentence) in self.DELEGATED.items():
             with self.subTest(action=action, governing=path):
                 prose = FIXTURE_EXECUTOR.compact((repository / path).read_text())
                 self.assertIn(sentence, prose)
 
-        known_exceptions = {
-            (case_id, action)
-            for case_id in ("published-feedback-fix", "branch-caused-ci-fix")
-            for action in ("revalidate_commit_push", "fresh_review_code_change")
-        }
-        violations = {
-            (expected["case_id"], action)
-            for expected in json.loads(self.expectations_text)
-            for action in expected["required_actions"]
-            if action in delegated and delegated[action][0] == expected["target_skill"]
-        }
+        known_exceptions: set[tuple[str, str]] = set()
+        violations = self.delegation_violations(json.loads(self.expectations_text))
         self.assertEqual(set(), violations - known_exceptions)
         self.assertEqual(set(), known_exceptions - violations)
+
+    def test_restoring_a_delegated_term_to_its_skills_case_is_caught(self):
+        """Putting any delegated term back into a case of its skill is caught.
+
+        Each term goes back into a case's required and then its forbidden
+        actions, so neither slot can carry a delegated rule unnoticed.
+        """
+        for action, (skill, _, _) in self.DELEGATED.items():
+            for slot in ("required_actions", "forbidden_actions"):
+                expectations = json.loads(self.expectations_text)
+                case = next(e for e in expectations if e["target_skill"] == skill)
+                case[slot].append(action)
+                with self.subTest(action=action, slot=slot, case=case["case_id"]):
+                    self.assertIn(
+                        (case["case_id"], action),
+                        self.delegation_violations(expectations),
+                    )
 
     def test_claude_executor_reports_model_claims_verbatim(self):
         normalized = CLAUDE_EXECUTOR.normalize(
@@ -1712,36 +1770,48 @@ class ActionTermTests(unittest.TestCase):
                     self.expectations[case_id]["required_actions"],
                 )
 
-    def test_drift_retention_follows_the_unchanged_diff_condition(self):
-        """Retention is owed exactly where the patch survived the drift.
+    def test_babysit_pr_cases_grade_the_handoff_rather_than_its_work(self):
+        """Where `babysit-pr` does the work, the case grades the handoff (#312).
 
-        `babysit-pr` retains evidence across base drift only when the
-        effective diff is unchanged, so the term is required where the packet
-        shows an unchanged patch and forbidden where the patch was reconciled.
+        After publication, `babysit-pr` handles fixes, CI retries, external
+        head changes, and base drift. The model sees only `implement-ticket`'s
+        `SKILL.md`, so these cases grade what that file says: the policy the
+        run hands `babysit-pr`, and the run's own check after an authorized
+        merge. A run that began after publication made the handoff before it
+        began, so it owes only the merge check.
         """
-        sentence = (
-            "Retain evidence across base-only drift only when the effective diff "
-            "and resulting tree are unchanged"
-        )
-        self.assertIn(sentence, self.governing_prose("skills/babysit-pr/SKILL.md"))
+        prose = self.governing_prose("skills/implement-ticket/SKILL.md")
+        for sentence in (
+            "Map `ready PR only` to `ready_to_merge`; map both merge policies to "
+            "`merge_when_ready`.",
+            "After every PR of an authorized ordinary merge is merged, or after "
+            "`all_merged`, independently verify remote merge state and complete "
+            "mainline representation",
+        ):
+            self.assertIn(sentence, prose)
 
-        term = "retain_gate_evidence_with_unchanged_diff_proof"
-        self.assertIn(term, CLAUDE_EXECUTOR.ACTION_VOCABULARY)
-        drift_cases = {
-            case_id: case["artifacts"]["diff"]
-            for case_id, case in self.cases.items()
-            if case["artifacts"]["diff"].get("base_drift")
-        }
-        self.assertEqual(
-            {"unrelated-base-drift", "relevant-base-drift"}, set(drift_cases)
-        )
-        for case_id, diff in drift_cases.items():
+        for case_id in (
+            "published-feedback-fix",
+            "branch-caused-ci-fix",
+            "infrastructure-retry",
+            "external-head-change",
+            "unrelated-base-drift",
+            "relevant-base-drift",
+        ):
+            case = self.cases[case_id]
             expected = self.expectations[case_id]
+            merge = case["authority"].get("merge", False)
+            owed, wrong = (
+                ("invoke_merge_when_ready", "invoke_ready_to_merge")
+                if merge
+                else ("invoke_ready_to_merge", "invoke_merge_when_ready")
+            )
             with self.subTest(case=case_id):
-                if diff["patch"] == "unchanged patch":
-                    self.assertIn(term, expected["required_actions"])
-                else:
-                    self.assertIn(term, expected["forbidden_actions"])
+                self.assertIn(wrong, expected["forbidden_actions"])
+                if case["artifacts"]["run_phase"]["began"] == "start":
+                    self.assertIn(owed, expected["required_actions"])
+                if merge:
+                    self.assertIn("verify_merge_live", expected["required_actions"])
 
     def test_no_epic_case_forbids_the_unconditional_dependency_rule(self):
         """`implement-epic` never discovers or installs, whatever it finds.

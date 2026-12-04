@@ -4,7 +4,9 @@ summary: Chronological history of repository and skill changes.
 
 # Changelog
 
-## 2026-12-04 — Began moving babysit-pr's rules out of the implement-ticket forward eval cases
+## 2026-12-04 — Stopped grading babysit-pr's rules in the implement-ticket forward eval cases
+
+- fix(evals): stop grading babysit-pr's rules in implement-ticket forward cases
 
 - chore(evals): record implement-ticket before-stage run at 56fc0a0 for #312
 

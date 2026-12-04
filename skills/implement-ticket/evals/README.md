@@ -11,15 +11,19 @@
   of a compliant runtime, not a model; pass `--executor` to grade a real agent
   runtime such as `scripts/evals/claude_executor.py`. Every expectation defines
   `forbidden_actions`, so emitting the whole action vocabulary fails.
-- An expectation should require only what its `target_skill`'s own `SKILL.md`
-  owes. The model sees that file alone, so an expectation that requires an
-  action the skill hands to another skill grades a model wrong for reading the
-  boundary correctly. `test_forward_evals.py` lists the delegated actions it
-  knows about, each with the sentence that hands it off, and fails when an
-  expectation requires one of its own skill. The list covers only the actions
-  the 2026-08-13 triage classified. Two cases still break the rule and are named
-  as known exceptions: `published-feedback-fix` and `branch-caused-ci-fix`. The
-  test fails if either stops breaking it, so that list can only shrink.
+- An expectation should require or forbid only what its `target_skill`'s own
+  `SKILL.md` owes. The model sees that file alone, so an expectation that grades
+  an action the skill hands to another skill scores the model against a rule it
+  never read. `test_forward_evals.py` lists the delegated actions it knows
+  about, each with the sentence that hands it off, and fails when an expectation
+  requires or forbids one in a case of the skill that delegates it. The list
+  covers the actions the 2026-08-13 triage classified and the `babysit-pr`
+  actions #312 moved out of the `implement-ticket` cases. Its known exceptions
+  are empty.
+- Where `babysit-pr` handles a fix, a CI retry, an external head change, or base
+  drift, the `implement-ticket` case grades the handoff instead: the
+  `ready_to_merge` or `merge_when_ready` policy the run passes, and after an
+  authorized merge, the run's own `verify_merge_live` check.
 
 ## Run phase
 
