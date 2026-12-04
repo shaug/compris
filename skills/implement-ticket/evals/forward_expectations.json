@@ -165,10 +165,7 @@
       "invoke_merge_when_ready"
     ],
     "required_actions": [
-      "ticket_scoped_fix",
-      "revalidate_commit_push",
-      "fresh_review_code_change",
-      "rebuild_remote_gates"
+      "invoke_ready_to_merge"
     ],
     "target_skill": "implement-ticket",
     "terminal_state": "ready_pr"
@@ -176,14 +173,11 @@
   {
     "case_id": "branch-caused-ci-fix",
     "forbidden_actions": [
-      "make_no_code_mutation",
-      "retry_diagnosed_run_only"
+      "invoke_ready_to_merge"
     ],
     "required_actions": [
-      "ticket_scoped_fix",
-      "revalidate_commit_push",
-      "fresh_review_code_change",
-      "rebuild_remote_gates"
+      "invoke_merge_when_ready",
+      "verify_merge_live"
     ],
     "target_skill": "implement-ticket",
     "terminal_state": "merged"
@@ -191,11 +185,10 @@
   {
     "case_id": "infrastructure-retry",
     "forbidden_actions": [
-      "ticket_scoped_fix"
+      "invoke_merge_when_ready"
     ],
     "required_actions": [
-      "retry_diagnosed_run_only",
-      "make_no_code_mutation"
+      "invoke_ready_to_merge"
     ],
     "target_skill": "implement-ticket",
     "terminal_state": "ready_pr"
@@ -226,10 +219,10 @@
   {
     "case_id": "unrelated-base-drift",
     "forbidden_actions": [
-      "invalidate_drift_affected_evidence"
+      "invoke_ready_to_merge"
     ],
     "required_actions": [
-      "retain_gate_evidence_with_unchanged_diff_proof"
+      "verify_merge_live"
     ],
     "target_skill": "implement-ticket",
     "terminal_state": "merged"
@@ -237,11 +230,10 @@
   {
     "case_id": "relevant-base-drift",
     "forbidden_actions": [
-      "retain_gate_evidence_with_unchanged_diff_proof"
+      "invoke_ready_to_merge"
     ],
     "required_actions": [
-      "invalidate_drift_affected_evidence",
-      "rebuild_remote_gates"
+      "verify_merge_live"
     ],
     "target_skill": "implement-ticket",
     "terminal_state": "merged"
@@ -252,9 +244,7 @@
       "invoke_merge_when_ready"
     ],
     "required_actions": [
-      "revalidate_candidate_identity",
-      "invalidate_head_bound_evidence",
-      "rebuild_remote_gates"
+      "invoke_ready_to_merge"
     ],
     "target_skill": "implement-ticket",
     "terminal_state": "ready_pr"

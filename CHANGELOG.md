@@ -4,18 +4,33 @@ summary: Chronological history of repository and skill changes.
 
 # Changelog
 
+## 2026-12-04 — Stopped grading babysit-pr's rules in the implement-ticket forward eval cases
+
+- chore(evals): record implement-ticket after-stage run at 4fd54e1 for #312
+
+- fix(evals): stop grading babysit-pr's fix-or-retry choice in three
+  implement-ticket forward cases
+
+- fix(evals): stop grading babysit-pr's rules in implement-ticket forward cases
+
+- chore(evals): record implement-ticket before-stage run at 56fc0a0 for #312
+
 ## 2026-12-03 — Made implement-epic reopen an auto-closed child through implement-ticket, kept its reopen check from blocking a split child, made real-model eval summaries name the model that served each run rather than the one requested, derived every implement-ticket run-phase ledger entry from its packet, and dropped an unexplained cleanup forbid from three blocked implement-ticket eval cases
 
 - docs(evals): cite the #310 before/after runs in the cleanup-forbid note
+  (96ddd98cc487be45f18dae969ab6ff6e37e41db4)
 
 - chore(evals): record implement-ticket after-stage run at b5dfaa6 for #310
+  (916cc7892de4f9c0506b3921ae2357795d7bbc08)
 
 - chore(evals): record implement-ticket before-stage run at 14b2a87 for #310
+  (b5dfaa6a60d49670c904f3ce41b693e40b7f78af)
 
 - docs(evals): quote the current step 6 sentence in the #310 cleanup-forbid note
+  (a8b2ddd751fb049978d15932ba620164e003962e)
 
 - fix(evals): drop the unexplained cleanup forbid from three blocked
-  implement-ticket deployment cases
+  implement-ticket deployment cases (964721c307682c3d713324c39fe1aa1fb8ceb7eb)
 
 - test(implement-ticket): derive every run-phase ledger entry from its packet
   (1f8c097f03392d5c53f6d5f1ea9716e25d15db63)
