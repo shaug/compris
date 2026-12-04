@@ -24,6 +24,18 @@ def compact(value: str) -> str:
     return re.sub(r"\s+", " ", value).strip()
 
 
+def section(text: str, heading: str) -> str:
+    """Return the body under `heading`, up to the next heading at its level or above."""
+    level = len(heading) - len(heading.lstrip("#"))
+    lines = text.splitlines()
+    start = lines.index(heading) + 1
+    for end in range(start, len(lines)):
+        line = lines[end]
+        if line.startswith("#") and len(line) - len(line.lstrip("#")) <= level:
+            return "\n".join(lines[start:end])
+    return "\n".join(lines[start:])
+
+
 class ImplementEpicContractTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -308,8 +320,9 @@ class ImplementEpicContractTests(unittest.TestCase):
 
     def test_verified_delivery_refreshes_graph_even_when_acceptance_blocks(self):
         self.assertIn(
-            "After every verified merge, delivery, or tracker transition",
-            self.skill,
+            "whatever terminal state the child returned and even when its "
+            "acceptance is still pending",
+            compact(self.skill),
         )
         for adapter in (self.github, self.linear):
             self.assertIn("regardless of the returned terminal state", adapter)
@@ -392,33 +405,63 @@ class ImplementEpicContractTests(unittest.TestCase):
             "Keep the child's issue open, or reopen it when automation closed it",
             skill,
         )
-        # Step 5's refresh rule names the exception, and keeps the refresh for
-        # a child result whose merge step 4 has just verified.
+        # Step 2 excludes the earlier merge by pointing at the one definition
+        # of what triggers a refresh.
         self.assertIn(
-            "The earlier merge of an auto-closed child recovered with required "
-            "acceptance still missing is not one of those events",
+            "not a new delivery result for step 4 to verify, so they are not a "
+            "[refresh trigger](#run-the-graph-loop)",
             skill,
         )
-        self.assertIn(
-            "A child result whose merge step 4 has just verified still is one, "
-            "even when its acceptance is pending.",
-            skill,
+
+    def test_refresh_trigger_is_defined_once_and_referenced(self):
+        # The forward corpus shows the model only SKILL.md, so the definition
+        # lives there, ahead of the steps that use it.
+        definition = (
+            "**The refresh trigger.** A refresh trigger is a merge, delivery, or "
+            "tracker transition that this run's ticket execution produced and "
+            "[step 4](#4-verify-the-terminal-result) verified."
         )
-        # Every other place that requires a refresh after a verified merge
-        # names the same exception, so no path into the graph loop skips it.
-        self.assertIn(
-            "The earlier merge of an auto-closed child recovered with required "
-            "acceptance still missing is not such a merge",
-            skill,
+        loop_intro = compact(
+            section(self.skill, "## Run the graph loop").split("### 1.")[0]
         )
+        self.assertIn(definition, loop_intro)
+        self.assertEqual(1, compact(self.skill).count("**The refresh trigger.**"))
+        self.assertIn(
+            "Nothing that happened before this run selected the child is a "
+            "refresh trigger",
+            loop_intro,
+        )
+        self.assertIn(
+            "A `ready_pr`, `ready_prs`, or `blocked` result is not one by itself",
+            loop_intro,
+        )
+
+        # Every other passage that needs the rule refers to the definition and
+        # does not restate the auto-closed exception.
+        passages = {
+            "step 4": section(self.skill, "### 4. Verify the terminal result"),
+            "step 5": section(
+                self.skill, "### 5. Refresh or stop at the requested boundary"
+            ),
+        }
         for name, guide in (("github", self.github), ("linear", self.linear)):
-            with self.subTest(guide=name):
-                self.assertIn(
-                    "The earlier merge of an auto-closed child recovered with "
-                    "required acceptance still missing is not one of those "
-                    "events: do not refresh the graph on it",
-                    compact(guide),
-                )
+            paragraphs = section(guide, "## Select and refresh").split("\n\n")
+            passages[name] = "\n\n".join(
+                paragraph for paragraph in paragraphs if "refresh" in paragraph
+            )
+        links = {
+            "step 4": "[refresh trigger](#run-the-graph-loop)",
+            "step 5": "On every [refresh trigger](#run-the-graph-loop)",
+            "github": "On every [refresh trigger](../SKILL.md#run-the-graph-loop)",
+            "linear": "On every [refresh trigger](../SKILL.md#run-the-graph-loop)",
+        }
+        for name, passage in passages.items():
+            with self.subTest(passage=name):
+                flat = compact(passage)
+                self.assertIn(links[name], flat)
+                self.assertNotIn("auto-closed child", flat)
+                self.assertNotIn("earlier merge", flat)
+                self.assertNotIn("A refresh trigger is", flat)
 
     def test_acceptance_ledger_keeps_one_entry_per_criterion(self):
         # The forward corpus shows the model only SKILL.md, so the rule has

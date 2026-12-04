@@ -198,6 +198,16 @@ reopened epic blocked until its affected journey is revalidated.
 Repeat until the requested scope reaches its completion policy or a genuine
 blocker requires user input.
 
+**The refresh trigger.** A refresh trigger is a merge, delivery, or tracker
+transition that this run's ticket execution produced and
+[step 4](#4-verify-the-terminal-result) verified. Each one requires rereading
+the complete native graph before the next selection, whatever terminal state the
+child returned and even when its acceptance is still pending. Nothing that
+happened before this run selected the child is a refresh trigger:
+[step 1](#1-refresh-live-state) already read the graph it left behind. A
+`ready_pr`, `ready_prs`, or `blocked` result is not one by itself either,
+because it changes nothing the native graph exposes to other children.
+
 ### 1. Refresh live state
 
 - Read every in-scope epic and its current children, including closed children.
@@ -250,7 +260,8 @@ earn:
   it as complete in the compaction ledger, leave its issue closed as though
   accepted, or count it toward parent closeout.
 - **A graph refresh on its merge.** Its merge and auto-close are not a new
-  delivery result for step 4 to verify. They happened before you selected the
+  delivery result for step 4 to verify, so they are not a
+  [refresh trigger](#run-the-graph-loop). They happened before you selected the
   child, and step 1 already read the graph they left behind, where the closed
   child no longer blocks its dependents. Do not refresh the graph on that merge
   as though delivery had just been verified, and do not unblock a dependent that
@@ -375,14 +386,12 @@ skill returns for itself. See "Report the epic result" below for that contract.
   or treat it as closed while required acceptance is pending. When automation
   closed the issue, verify from the `implement-ticket` result that it reopened
   the issue under granted reopen authority or names the missing reopen
-  authority. A verified merge, delivery, or tracker transition still requires a
-  complete graph refresh before any next selection; acceptance separately
-  determines which dependency edges are satisfied. The earlier merge of an
-  auto-closed child recovered with required acceptance still missing is not such
-  a merge, and [step 2](#2-select-one-child) withholds its refresh. Select
-  another independently ready child only when the refreshed graph and requested
-  scope permit; otherwise stop for the missing decision, outcome, evidence,
-  authority, or capability.
+  authority. A [refresh trigger](#run-the-graph-loop) in a `blocked` result
+  still requires a complete graph refresh before any next selection; acceptance
+  separately determines which dependency edges are satisfied. Select another
+  independently ready child only when the refreshed graph and requested scope
+  permit; otherwise stop for the missing decision, outcome, evidence, authority,
+  or capability.
 - `requires_epic`: treat it as an invalid child selection or malformed handoff.
   Stop or refresh and resolve scope; never recursively invoke this skill, bounce
   back to `implement-ticket`, or flatten the returned epic into the child.
@@ -400,19 +409,12 @@ incomplete.
 
 ### 5. Refresh or stop at the requested boundary
 
-After every verified merge, delivery, or tracker transition, reread the complete
-native graph regardless of the ticket terminal state. The earlier merge of an
-auto-closed child recovered with required acceptance still missing is not one of
-those events; [step 2](#2-select-one-child) withholds that refresh. A child
-result whose merge step 4 has just verified still is one, even when its
-acceptance is pending. A `ready_pr`, `ready_prs`, or `blocked` child result
-changes nothing the native graph exposes to other children, so it triggers no
-refresh by itself; refresh only after the merge, delivery, or transition that
-actually changed graph-visible state. Then separately determine which edges are
-satisfied by delivery and which require complete acceptance. A merged delivery
-with pending acceptance remains incomplete, but its graph-state change must
-still inform the next ready set. Do not reuse an earlier ready set. Report newly
-unblocked work even when the requested boundary has been reached.
+On every [refresh trigger](#run-the-graph-loop), reread the complete native
+graph regardless of the ticket terminal state. Then separately determine which
+edges are satisfied by delivery and which require complete acceptance. A merged
+delivery with pending acceptance remains incomplete, but its graph-state change
+must still inform the next ready set. Do not reuse an earlier ready set. Report
+newly unblocked work even when the requested boundary has been reached.
 
 For one named child, stop after that child's completion policy. For a named
 subset, process only that subset in dependency order. Do not implement unnamed
