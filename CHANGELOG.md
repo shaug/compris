@@ -6,13 +6,13 @@ summary: Chronological history of repository and skill changes.
 
 ## 2026-12-05 — Stopped the carve-changesets oversized-guardrail-negotiation eval case from requiring a guardrail decision its prose never asks for, stated each carve-changesets capability gap once, and formatted seven drifted carve-changesets files
 
-- docs(changelog): record the #306 review fix and re-recorded after-stage run
+- chore(evals): record carve-changesets after-stage run at 84125c2 for #306
+
+- fix(carve-changesets): give each handback gap its own heading
 
 - chore(evals): record carve-changesets after-stage run at c5754a2 for #306
 
 - fix(carve-changesets): link the handback mapping row to its gap owner
-
-- docs(changelog): record the #306 gap-owner change and backfill #304
 
 - chore(evals): record carve-changesets after-stage run at 0045065 for #306
 
