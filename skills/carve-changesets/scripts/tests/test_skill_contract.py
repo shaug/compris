@@ -322,6 +322,98 @@ OPERATION_ACKNOWLEDGEMENTS = (
     "--ack-suffix-recovery",
 )
 
+GAPS_HEADING = "### Capability gaps"
+
+MERGE_GAP = "merge-preview-of-an-open-suffix"
+RECOVERY_GAP = "content-movement-during-suffix-recovery"
+EMISSION_GAP = "stack-fix-handback-emission"
+CONSUMPTION_GAP = "stack-fix-handback-consumption"
+
+
+def merge_preview_refuses_an_open_suffix() -> bool:
+    transitions = (SCRIPTS_DIR / "transitions.py").read_text()
+    return "merge preview cannot approve unknown automatic suffix heads" in transitions
+
+
+def recovery_refuses_to_move_content() -> bool:
+    projection = (SCRIPTS_DIR / "projection.py").read_text()
+    return (
+        "does not recompose to the exact successor-source tree" in projection
+        and "is not propagated" in projection
+    )
+
+
+def babysit_pr_emits_no_handback() -> bool:
+    babysit = (SKILL_ROOT.parent / "babysit-pr" / "SKILL.md").read_text()
+    return "stack_fix_handback" not in babysit
+
+
+def no_command_parses_a_handback() -> bool:
+    return not [
+        path
+        for path in SCRIPTS_DIR.glob("*.py")
+        if path.name != "rehydrate.py"
+        and re.search(r"\b(parse|validate)_stack_fix_handback\(", path.read_text())
+    ]
+
+
+# Each capability gap the code still has. SPEC.md states it once, under the
+# heading the anchor names, for exactly as long as `is_open` reads the gap from
+# the code; `wordings` are the forms a restatement elsewhere would reuse. A
+# second copy keeps telling agents the gap exists after the code closes it, so
+# each fact has exactly one owner.
+CAPABILITY_GAPS = (
+    SimpleNamespace(
+        anchor=MERGE_GAP,
+        statement="the merge-propagate preview approves only a merge that leaves "
+        "no open suffix",
+        wordings=(r"leaves no open suffix", r"cannot yet name the heads"),
+        is_open=merge_preview_refuses_an_open_suffix,
+    ),
+    SimpleNamespace(
+        anchor=RECOVERY_GAP,
+        statement="recovery moves no content today",
+        wordings=(r"moves no content", r"no command brings"),
+        is_open=recovery_refuses_to_move_content,
+    ),
+    SimpleNamespace(
+        anchor=EMISSION_GAP,
+        statement="babysit-pr's own contract does not define the handback yet",
+        wordings=(r"contract (?:does not define|defines) the handback",),
+        is_open=babysit_pr_emits_no_handback,
+    ),
+    SimpleNamespace(
+        anchor=CONSUMPTION_GAP,
+        statement="no command consumes a handback yet",
+        wordings=(
+            r"\bconsumes? (?:a|the) (?:stack_fix_)?handback",
+            r"no open-layer native repair yet",
+        ),
+        is_open=no_command_parses_a_handback,
+    ),
+)
+
+# Every section that meets a gap, and the gap it must link to. A step that
+# returns blocked at a gap keeps that instruction and points at the owner.
+GAP_LINKS = (
+    ("SKILL.md", "### 4. Repair a stack after a head-changing fix", EMISSION_GAP),
+    ("SKILL.md", "### 4. Repair a stack after a head-changing fix", CONSUMPTION_GAP),
+    ("SKILL.md", "### 5. Merge", MERGE_GAP),
+    ("SKILL.md", "### 6. Recover onto a successor source", RECOVERY_GAP),
+    ("references/SPEC.md", "#### Recovered suffix", RECOVERY_GAP),
+    ("references/SPEC.md", "#### Merge-and-propagate", MERGE_GAP),
+    ("references/SPEC.md", "### Suite boundaries", EMISSION_GAP),
+    ("references/SPEC.md", "### Suite boundaries", CONSUMPTION_GAP),
+    ("references/cli.md", "## Repair and merge walkthrough", CONSUMPTION_GAP),
+    ("references/cli.md", "## Repair and merge walkthrough", MERGE_GAP),
+    ("references/cli.md", "## Successor-source suffix recovery", RECOVERY_GAP),
+    ("references/suite-handoffs.md", "## PR lifecycle handoff", EMISSION_GAP),
+    ("references/suite-handoffs.md", "## Stack-fix handback", EMISSION_GAP),
+    ("references/suite-handoffs.md", "## Stack-fix handback", CONSUMPTION_GAP),
+    ("references/suite-handoffs.md", "## Successor-source recovery", RECOVERY_GAP),
+    ("references/suite-handoffs.md", "## Terminal-result mapping", CONSUMPTION_GAP),
+)
+
 
 def plain(value: str) -> str:
     return compact(value.replace("`", "")).lower()
@@ -340,6 +432,13 @@ def section(text: str, heading: str) -> str:
     rest = text[start + len(heading) + 1 :]
     match = re.search(rf"^#{{1,{depth}}} ", rest, flags=re.MULTILINE)
     return rest[: match.start()] if match else rest
+
+
+def slug(heading: str) -> str:
+    """The anchor GitHub renders for a Markdown heading."""
+
+    words = heading.lstrip("#").strip().lower()
+    return re.sub(r"[^a-z0-9 _-]", "", words).replace(" ", "-")
 
 
 class NativeStackContractTests(unittest.TestCase):
@@ -473,11 +572,7 @@ class NativeStackContractTests(unittest.TestCase):
             parse_stack_fix_handback(json.dumps(payload))
         self.assertIn("the only phase a handback may request", plain(self.handback))
 
-    def test_babysit_pr_handback_is_required_but_not_yet_emitted(self):
-        """babysit-pr's own contract defines no handback, so every document
-        that asks for one must also say what arrives today."""
-        babysit = plain((SKILL_ROOT.parent / "babysit-pr" / "SKILL.md").read_text())
-        emitted = "stack_fix_handback" in babysit
+    def test_babysit_pr_must_return_a_handback(self):
         handoffs = plain(self.handoffs_text)
         self.assertIn(
             "must return a stack_fix_handback instead of pushing, whether or not a "
@@ -485,14 +580,6 @@ class NativeStackContractTests(unittest.TestCase):
             handoffs,
         )
         self.assertNotIn("recovery handback", handoffs)
-        caveat = "own contract does not define the handback yet"
-        for name, text in (
-            ("SKILL.md", self.skill_text),
-            ("SPEC.md", self.spec_text),
-            ("suite-handoffs.md", self.handoffs_text),
-        ):
-            with self.subTest(document=name):
-                self.assertEqual(caveat in plain(text), not emitted)
 
     def test_cli_reference_matches_what_the_cli_prints(self):
         reference = plain(read("references/cli.md"))
@@ -506,24 +593,6 @@ class NativeStackContractTests(unittest.TestCase):
                 self.assertIn(fragment, reference)
         self.assertNotIn("never fetches or moves trunk", plain(self.skill_text))
         self.assertIn("before pr-create opens or updates", plain(self.spec_text))
-
-    def test_handback_consumption_claim_matches_the_code(self):
-        """The prose must say no command consumes a handback for exactly as
-        long as no production module parses one."""
-        production = [
-            path
-            for path in SCRIPTS_DIR.glob("*.py")
-            if path.name != "rehydrate.py"
-            and re.search(r"\b(parse|validate)_stack_fix_handback\(", path.read_text())
-        ]
-        claim = "no command consumes a handback yet"
-        for name, text in (
-            ("SKILL.md", self.skill_text),
-            ("suite-handoffs.md", self.handoffs_text),
-            ("cli.md", read("references/cli.md")),
-        ):
-            with self.subTest(document=name):
-                self.assertEqual(claim in plain(text), not production)
 
     def test_repair_refuses_an_open_target_as_the_prose_says(self):
         for name, text in (
@@ -580,25 +649,7 @@ class NativeStackContractTests(unittest.TestCase):
             with self.subTest(document=name):
                 self.assertIn(phrase, plain(text))
 
-    def test_recovery_prose_admits_it_moves_no_content(self):
-        """The recovery projection only restamps lineage: it refuses a suffix
-        that is not already on current trunk or does not already reproduce the
-        successor. The prose must say so while those refusals exist."""
-        projection = (SCRIPTS_DIR / "projection.py").read_text()
-        refuses_content_move = (
-            "does not recompose to the exact successor-source tree" in projection
-            and "is not propagated" in projection
-        )
-        for name, text in (
-            ("SKILL.md", self.skill_text),
-            ("SPEC.md", self.spec_text),
-            ("suite-handoffs.md", self.handoffs_text),
-            ("cli.md", read("references/cli.md")),
-        ):
-            with self.subTest(document=name):
-                self.assertEqual(
-                    "moves no content" in plain(text), refuses_content_move
-                )
+    def test_recovery_is_not_the_only_route_for_a_change(self):
         self.assertNotIn(
             "recovery is the only way to make that change", plain(self.handoffs_text)
         )
@@ -668,19 +719,61 @@ class NativeStackContractTests(unittest.TestCase):
         )
         self.assertNotIn("exclusive mutation ownership", checklist)
 
-    def test_merge_preview_gap_is_stated(self):
-        """The merge preview rejects any open suffix whose heads it cannot
-        name, so every document describing the merge must say so."""
-        for name, text in (
-            ("SKILL.md", section(self.skill_text, "### 5. Merge")),
-            ("SPEC.md", self.spec_text),
-            ("cli.md", read("references/cli.md")),
-        ):
-            with self.subTest(document=name):
-                self.assertIn("leaves no open suffix", plain(text))
+    def test_merge_section_does_not_route_a_queued_merge_to_repair(self):
         self.assertNotIn(
             "as after a queued merge", plain(section(self.skill_text, "### 5. Merge"))
         )
+
+
+class CapabilityGapOwnershipTests(unittest.TestCase):
+    """SPEC.md owns each capability gap; every other document links to it."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.spec_text = read("references/SPEC.md")
+        cls.gaps = section(cls.spec_text, GAPS_HEADING)
+        cls.owners = {
+            slug(match.group(0)): section(cls.gaps, match.group(0))
+            for match in re.finditer(r"^#### .+$", cls.gaps, flags=re.MULTILINE)
+        }
+
+    def test_each_open_gap_is_stated_under_its_owner_heading(self):
+        """A closed gap loses its statement and its heading, so every section
+        still linking to it fails the link test below."""
+        for gap in CAPABILITY_GAPS:
+            with self.subTest(gap=gap.statement):
+                owner = plain(self.owners.get(gap.anchor, ""))
+                self.assertEqual(gap.statement in owner, gap.is_open())
+                self.assertEqual(gap.anchor in self.owners, gap.is_open())
+
+    def test_each_gap_heading_owns_exactly_one_open_gap(self):
+        open_gaps = [gap.anchor for gap in CAPABILITY_GAPS if gap.is_open()]
+        self.assertEqual(sorted(self.owners), sorted(open_gaps))
+
+    def test_no_gap_is_restated_outside_its_owner(self):
+        documents = {
+            path.relative_to(SKILL_ROOT).as_posix(): path.read_text()
+            for path in [SKILL_ROOT / "SKILL.md", *SKILL_ROOT.glob("references/*.md")]
+        }
+        documents["references/SPEC.md"] = self.spec_text.replace(self.gaps, "")
+        for relative, text in sorted(documents.items()):
+            for gap in CAPABILITY_GAPS:
+                for wording in gap.wordings:
+                    with self.subTest(document=relative, wording=wording):
+                        self.assertIsNone(re.search(wording, plain(text)))
+
+    def test_every_section_that_meets_a_gap_links_to_its_owner(self):
+        for relative, heading, anchor in GAP_LINKS:
+            with self.subTest(document=relative, section=heading, gap=anchor):
+                self.assertIn(anchor, self.owners)
+                target = (
+                    f"(#{anchor})"
+                    if relative == "references/SPEC.md"
+                    else f"(references/SPEC.md#{anchor})"
+                    if relative == "SKILL.md"
+                    else f"(SPEC.md#{anchor})"
+                )
+                self.assertIn(target, compact(section(read(relative), heading)))
 
 
 if __name__ == "__main__":

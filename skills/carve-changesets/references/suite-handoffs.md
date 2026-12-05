@@ -138,16 +138,18 @@ Ordinary pending CI or review time is not a reason for `carve-changesets` to
 reclaim ownership. A head-changing fix is: changing any layer's head invalidates
 every open layer above it and moves the stack away from its active source, so
 `babysit-pr` must return a `stack_fix_handback` instead of pushing, whether or
-not a prefix has merged. Until its own contract defines the handback, it returns
-`blocked` instead, and `carve-changesets` treats that as `blocked`.
+not a prefix has merged. Until the
+[handback gap](SPEC.md#stack-fix-handback-emission) closes, `carve-changesets`
+treats the `blocked` result it receives instead as `blocked`.
 
 ## Stack-fix handback
 
 This is the exact payload `babysit-pr` must return when an accepted fix would
 change a layer's head. It is a handback, not a terminal success, and it grants
-no authority of its own. `babysit-pr`'s own contract does not define the
-handback yet; until it does, a head-changing fix reaches `carve-changesets` as a
-`babysit-pr` `blocked` result, mapped below.
+no authority of its own.
+[Stack-fix handback emission](SPEC.md#stack-fix-handback-emission) states what
+reaches `carve-changesets` in its place today, and the `blocked` row below maps
+it.
 
 ```json
 {
@@ -199,26 +201,25 @@ repair grant:
    when the predecessor merged.
 
 Any disagreement rejects the handback. After acceptance, reclaim exclusive stack
-ownership. No command consumes a handback yet, and `repair` accepts only a
-verified merged PR as its target: it rejects an open target before building a
-manifest. An accepted handback for an open layer therefore returns `blocked`,
-naming the missing open-layer native repair and the fenced push and
-synchronization it would need. The resume command also names only the PR, while
-`repair` requires `--source` too. Never rebase, push, or edit the layer by hand
-instead. Once an open-layer repair exists, a completed repair invalidates every
-evidence identifier the handback named and every result bound to a changed head;
-rebuild them through a fresh `review-fix-loop` invocation per changed layer,
-re-prove live equivalence, and return each corrected PR to `babysit-pr` under
-the original bounded authority.
+ownership. `repair` accepts only a verified merged PR as its target: it rejects
+an open target before building a manifest. An accepted handback for an open
+layer therefore returns `blocked`, naming the missing open-layer native repair
+and the fenced push and synchronization it would need
+([the repair gap](SPEC.md#stack-fix-handback-consumption)). The resume command
+also names only the PR, while `repair` requires `--source` too. Never rebase,
+push, or edit the layer by hand instead. Once an open-layer repair exists, a
+completed repair invalidates every evidence identifier the handback named and
+every result bound to a changed head; rebuild them through a fresh
+`review-fix-loop` invocation per changed layer, re-prove live equivalence, and
+return each corrected PR to `babysit-pr` under the original bounded authority.
 
 ## Successor-source recovery
 
 An accepted fix changes the intended final result, so the active source must
 change with it. When a prefix has already merged, the merged prefix cannot move,
-so the open suffix must reproduce a new immutable source on top of it. Recovery
-moves no content today: it restamps lineage on an open suffix that already sits
-on current trunk and already reproduces the successor. No command brings an
-accepted fix or a moved trunk into an open layer yet, so that change returns
+so the open suffix must reproduce a new immutable source on top of it. When that
+needs content recovery cannot move yet
+([the recovery gap](SPEC.md#content-movement-during-suffix-recovery)), return
 `blocked`, naming the missing open-layer native repair.
 
 Recovery is a separate request, never a route for a `stack_fix_handback`.
@@ -268,7 +269,7 @@ progress.
 | -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `ready_to_merge`     | Accept only for the exact open, mergeable candidate after every applicable non-merge gate passes. With publish authority, this contributes to `prs_open`; merge remains withheld.                                                                                                                                                                                                                                                                                                                                                      |
 | `merged`             | `babysit-pr` holds no merge authority here, so the PR merged outside this skill. Independently verify the exact PR merged and its result is represented on the live base. Synchronize the native stack through `repair` under merge-and-propagate authority, verify the open suffix's new heads and bases, re-prove live equivalence, then hand the next exact PR to `babysit-pr`. Claim `all_merged` only after the final PR, empty suffix, synchronization, equivalence, validation, and cleanup requirements in `SPEC.md` all pass. |
-| `stack_fix_handback` | Validate the payload and then fresh state and repair authority as above, and reclaim exclusive stack ownership. With no open-layer native repair yet, return `blocked` naming it. Never route a handback to successor-source recovery.                                                                                                                                                                                                                                                                                                 |
+| `stack_fix_handback` | Validate the payload and then fresh state and repair authority as above, and reclaim exclusive stack ownership. For an open layer, return `blocked`, naming the missing open-layer native repair ([the repair gap](SPEC.md#stack-fix-handback-consumption)). Never route a handback to successor-source recovery.                                                                                                                                                                                                                      |
 | `closed`             | Return `blocked` with `PR closed without merge` unless a canonical replacement is independently verified; preserve partial artifacts.                                                                                                                                                                                                                                                                                                                                                                                                  |
 | `blocked`            | Return `blocked` with the concrete reason, exact candidate reached, preserved artifacts, and one action required to resume.                                                                                                                                                                                                                                                                                                                                                                                                            |
 

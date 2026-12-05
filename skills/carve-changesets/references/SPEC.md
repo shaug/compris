@@ -366,12 +366,8 @@ published suffix is recovered only when a distinct immutable successor source
 contains all accepted corrections and live evidence proves that the preceding
 prefix is already represented on current base.
 
-Recovery moves no content today. It restamps lineage on each open layer and
-replays each later layer onto its restamped predecessor, and it refuses unless
-the first open layer already descends from current trunk and the suffix tip
-already has the successor's tree. No command brings a new fix or a moved trunk
-into an open layer yet, so recovering either returns `blocked`, naming the
-missing open-layer native repair.
+[Content movement during suffix recovery](#content-movement-during-suffix-recovery)
+states which suffixes recovery can reach today.
 
 - May read: current base and source refs, exact commit trailers, same-repository
   PR heads and bases, immutable GitHub head-force-push before/after commit OIDs,
@@ -593,13 +589,12 @@ The grant covers the complete affected set its manifest lists: the merged prefix
 plus every suffix branch and PR the native merge may rebase or retarget. Merge
 authority stays with this skill. Each PR is still delegated to `babysit-pr` with
 `ready_to_merge` only, because its ordinary GitHub merge would bypass the fenced
-native merge; `merge-propagate` is the only merge path. Today its preview
-approves only a merge that leaves no open suffix, because it cannot yet name the
-heads that synchronization would give that suffix; a smaller prefix or a queued
-merge below the top PR returns `blocked`. Merge-and-propagate authority never
-permits rewriting the base branch, a source, a merged layer, or a branch not
-owned by the current chain. It does not imply issue mutation, deployment,
-production mutation, or destructive data operations.
+native merge; `merge-propagate` is the only merge path.
+[Merge preview of an open suffix](#merge-preview-of-an-open-suffix) states which
+merges its preview approves today. Merge-and-propagate authority never permits
+rewriting the base branch, a source, a merged layer, or a branch not owned by
+the current chain. It does not imply issue mutation, deployment, production
+mutation, or destructive data operations.
 
 Recovering a published suffix additionally requires explicit suffix-recovery
 acknowledgement. Under that acknowledgement, merge-and-propagate authority
@@ -658,15 +653,50 @@ invalidated evidence, authority still required, and resume command, as defined
 in [suite-handoffs.md](suite-handoffs.md#stack-fix-handback). `carve-changesets`
 then exclusively owns fix placement, native repair, live equivalence, and fresh
 review before re-delegation. Suffix recovery is a separate request with its own
-successor source and acknowledgement, never a handback route. No command
-consumes a handback yet and `repair` accepts only a merged target, so a handback
-for an open layer currently ends in `blocked`. `babysit-pr`'s own contract does
-not define the handback yet; until it does, a head-changing fix reaches
-`carve-changesets` as a `babysit-pr` `blocked` result.
+successor source and acknowledgement, never a handback route.
+[Stack-fix handback emission](#stack-fix-handback-emission) states what reaches
+`carve-changesets` in place of a handback today, and
+[Stack-fix handback consumption](#stack-fix-handback-consumption) states why an
+accepted one still ends in `blocked`.
 
 Neither delegated skill owns decomposition decisions, plan mutation, live
 equivalence, or stack mechanics. Authority passed to either skill must not
 exceed the active `carve-changesets` authority level.
+
+### Capability gaps
+
+Each gap below is stated only here. Every other document links to its entry
+instead of restating it, and each step that meets a gap still says what to
+return there. When a gap closes, remove its entry and the links to it.
+
+#### Merge preview of an open suffix
+
+The `merge-propagate` preview approves only a merge that leaves no open suffix,
+because it cannot yet name the heads the merge's own synchronization would give
+that suffix. A direct merge through the top open PR therefore works; a direct
+merge of a smaller prefix, or a queued merge below the top PR, returns
+`blocked`.
+
+#### Content movement during suffix recovery
+
+Recovery moves no content today. `recover-suffix` restamps lineage on each open
+layer and replays each later layer onto its restamped predecessor, and it
+refuses unless the first open layer already descends from current trunk and the
+suffix tip already has the successor's tree. No command brings a new fix or a
+moved trunk into an open layer yet, so recovering either returns `blocked`,
+naming the missing open-layer native repair.
+
+#### Stack-fix handback emission
+
+`babysit-pr`'s own contract does not define the handback yet, so a head-changing
+fix inside a stack reaches `carve-changesets` as a `babysit-pr` `blocked`
+result.
+
+#### Stack-fix handback consumption
+
+No command consumes a handback yet, and `repair` accepts only a verified merged
+PR as its target, so even an accepted handback for an open layer has no native
+repair path and returns `blocked`.
 
 ### Validation and safety
 
