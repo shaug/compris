@@ -903,10 +903,13 @@ class TransitionCliTests(unittest.TestCase):
                 allow_stack_state_refresh=True,
             )
 
-        with chdir(self.repo), self.assertRaisesRegex(
-            CommandError,
-            "fenced push executor is unavailable for exact refs "
-            "feature/report-1, feature/report-2; no push effect was applied",
+        with (
+            chdir(self.repo),
+            self.assertRaisesRegex(
+                CommandError,
+                "fenced push executor is unavailable for exact refs "
+                "feature/report-1, feature/report-2; no push effect was applied",
+            ),
         ):
             cli_mod._execute_push_manifest(approved)
 
