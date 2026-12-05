@@ -4,18 +4,27 @@ summary: Chronological history of repository and skill changes.
 
 # Changelog
 
-## 2026-12-05 — Stopped the carve-changesets oversized-guardrail-negotiation eval case from requiring a guardrail decision its prose never asks for, and formatted seven drifted carve-changesets files
+## 2026-12-05 — Stopped the carve-changesets oversized-guardrail-negotiation eval case from requiring a guardrail decision its prose never asks for, stated each carve-changesets capability gap once, and formatted seven drifted carve-changesets files
+
+- docs(changelog): record the #306 gap-owner change and backfill #304
+
+- chore(evals): record carve-changesets after-stage run at 0045065 for #306
+
+- docs(carve-changesets): state each capability gap once, in SPEC.md
+
+- chore(evals): record carve-changesets before-stage run at 02c8e06 for #306
 
 - docs(evals): quote the doctrine passages closest to asking for a guardrail
-  decision in the #304 triage record
+  decision in the #304 triage record (f87722e8a696e117b98d0377822e52784b093020)
 
 - chore(evals): record the carve-changesets after-stage run at 964ba87 for #304
+  (b1b8c0d1bdf8f58e7af25032b80fb72bf57441d6)
 
 - fix(evals): stop requiring a guardrail decision the carve-changesets prose
-  never asks for
+  never asks for (964ba873ff5ef1f3d5e9757f8c377ce8f376b808)
 
 - chore(evals): record three carve-changesets before-stage runs at 1cc9c77 for
-  #304
+  #304 (5773b6a9e7d50e5bf918ec45f3c4d1ae906a3141)
 
 - style(carve-changesets): apply just format to seven drifted files
   (396a8c002254d4a23cbe20685560cda6f07b612f)
