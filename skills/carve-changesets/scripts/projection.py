@@ -618,7 +618,9 @@ def project_suffix_recovery_from_live(
                 git("branch", temp, record.head)
                 git("checkout", temp)
                 if record.position == first_open:
-                    base_head = _resolve_optional(f"refs/remotes/{remote}/{chain.base_branch}")
+                    base_head = _resolve_optional(
+                        f"refs/remotes/{remote}/{chain.base_branch}"
+                    )
                     if base_head is None or not _is_ancestor(base_head, record.head):
                         raise CommandError(
                             f"First suffix branch {record.branch} is not propagated "
