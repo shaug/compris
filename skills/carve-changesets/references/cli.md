@@ -232,9 +232,11 @@ in [the suite handoffs](suite-handoffs.md).
 `repair` rebases an open suffix with `gh stack rebase --no-trunk --upstack`,
 publishes it with a fenced `gh stack push`, and synchronizes the native stack.
 Its `--pr` or `--index` must name a verified merged PR; an open target fails
-before any manifest is built. No command consumes a handback yet, so a
-`babysit-pr` [stack-fix handback](suite-handoffs.md#stack-fix-handback) for an
-open layer has no repair path here. Preview the repair from live state:
+before any manifest is built, so a `babysit-pr`
+[stack-fix handback](suite-handoffs.md#stack-fix-handback) for an open layer has
+no repair path here; see
+[the handback gap](SPEC.md#stack-fix-handback-delivery). Preview the repair from
+live state:
 
 ```bash
 python3 scripts/cli.py repair \
@@ -265,11 +267,10 @@ python3 scripts/cli.py repair \
 `ready_to_merge` for the exact PR; `babysit-pr` never receives merge authority.
 A direct merge selects one exact contiguous prefix through its boundary PR; a
 queued merge admits only the current bottom PR. Execution blocks unless the
-profile can fence the complete affected set through the merge. The preview
-approves only a merge that leaves no open suffix: it cannot yet name the heads
-the merge's synchronization would give that suffix, so a smaller prefix or a
-queued merge below the top PR fails with "merge preview cannot approve unknown
-automatic suffix heads":
+profile can fence the complete affected set through the merge. A merge the
+preview cannot approve because of the
+[open-suffix gap](SPEC.md#merge-preview-of-an-open-suffix) fails with "merge
+preview cannot approve unknown automatic suffix heads":
 
 ```bash
 python3 scripts/cli.py merge-propagate \
@@ -311,12 +312,10 @@ python3 scripts/cli.py recover-suffix \
 The preview rehydrates live branches and PRs, requires every lineage source at
 its exact SHA on the selected remote, verifies same-repository ownership, builds
 the corrected suffix locally, and proves base-plus-suffix equivalence without a
-remote write. A local-only successor is rejected. The preview moves no content:
-it restamps lineage and replays each later layer onto its restamped predecessor.
-It rejects a suffix whose first open layer is not already on current trunk or
-whose tip tree does not already equal the successor's, because no command brings
-a new fix or a moved trunk into an open layer yet. After every identity and the
-separate recovery authority are confirmed, execute:
+remote write. A local-only successor is rejected, and so is a suffix the
+[recovery gap](SPEC.md#content-movement-during-suffix-recovery) puts out of
+reach. After every identity and the separate recovery authority are confirmed,
+execute:
 
 ```bash
 python3 scripts/cli.py recover-suffix \

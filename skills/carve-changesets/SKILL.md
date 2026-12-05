@@ -266,17 +266,16 @@ stack itself. The contract calls for it to return a `stack_fix_handback` naming
 the reviewed PR and exact head, the invalidated open suffix, the evidence that
 suffix invalidates, the authority still required, and the resume command; the
 payload is defined in
-[the suite handoffs](references/suite-handoffs.md#stack-fix-handback).
-`babysit-pr`'s own contract does not define the handback yet, so today a
+[the suite handoffs](references/suite-handoffs.md#stack-fix-handback). Until the
+[handback gap](references/SPEC.md#stack-fix-handback-delivery) closes, a
 head-changing fix arrives as a `babysit-pr` `blocked` result; treat it as
 `blocked` and preserve the published stack.
 
 Accept a handback only after a fresh native and GitHub readback agrees with it,
-then reclaim exclusive stack ownership. No command consumes a handback yet, and
-`repair` accepts only a verified merged PR as its target, so an open layer has
-no native repair path today. Return `blocked`, naming the missing open-layer
-native repair and the fenced push and synchronization it would need. Never
-rebase, push, or edit the layer by hand instead. Once an open-layer repair
+then reclaim exclusive stack ownership. `repair` accepts only a verified merged
+PR as its target, so for an open layer return `blocked`, naming the missing
+open-layer native repair and the fenced push and synchronization it would need.
+Never rebase, push, or edit the layer by hand instead. Once an open-layer repair
 exists, it places the fix in the owning layer, rebuilds every invalidated
 validation, review, CI, and feedback result, re-proves live equivalence, and
 returns each corrected PR to `babysit-pr`.
@@ -289,11 +288,10 @@ GitHub UI. Start from a `babysit-pr` `ready_to_merge` result for the exact PR,
 freshly reread, then preview `merge-propagate` on it. A direct merge selects one
 exact contiguous prefix through its boundary PR; a queued merge admits only the
 current bottom PR. Either execution blocks before any effect unless the profile
-can fence the complete affected set from request through merge. Today the
-preview approves only a merge that leaves no open suffix, because it cannot yet
-name the heads the merge's own synchronization would give that suffix. A direct
-merge through the top open PR therefore works; a smaller prefix, or a queued
-merge below the top, returns `blocked`.
+can fence the complete affected set from request through merge. When the preview
+refuses a merge because of the
+[open-suffix gap](references/SPEC.md#merge-preview-of-an-open-suffix), return
+`blocked`.
 
 After the merge, independently verify the exact merged candidate on the live
 base. When a PR merged outside this skill leaves the open suffix on the
@@ -319,16 +317,15 @@ active source, required validation passes, and authorized cleanup is verified.
 
 Recovery starts only when the caller supplies a distinct immutable successor
 source containing the accepted result, together with explicit suffix-recovery
-authority. It is never a route for a `stack_fix_handback`, which always ends in
-`blocked` today. This skill never publishes a source branch. The successor must
-already exist at its exact SHA on the selected remote, published by whoever
-holds separate source-publication authority; a successor that is missing from
-the remote, or exists only locally, returns `blocked` naming that prerequisite.
-A moved trunk is not a new comparison base for the old source. Recovery moves no
-content today: it restamps lineage on an open suffix that already sits on
-current trunk and already reproduces the successor. Bringing a new fix or a
-moved trunk into an open layer returns `blocked`, naming the missing open-layer
-native repair.
+authority. It is never a route for a `stack_fix_handback`. This skill never
+publishes a source branch. The successor must already exist at its exact SHA on
+the selected remote, published by whoever holds separate source-publication
+authority; a successor that is missing from the remote, or exists only locally,
+returns `blocked` naming that prerequisite. A moved trunk is not a new
+comparison base for the old source. When the successor needs content that
+recovery cannot move yet
+([the recovery gap](references/SPEC.md#content-movement-during-suffix-recovery)),
+return `blocked`, naming the missing open-layer native repair.
 
 Preview, then run `recover-suffix` with the explicit recovery acknowledgement.
 It verifies the merged prefix on current trunk, preserves merged layers and PR
