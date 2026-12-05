@@ -384,7 +384,10 @@ CAPABILITY_GAPS = (
     SimpleNamespace(
         anchor=HANDBACK_GAP,
         statement="no command consumes a handback yet",
-        wordings=(r"\bconsumes? (?:a|the) (?:stack_fix_)?handback",),
+        wordings=(
+            r"\bconsumes? (?:a|the) (?:stack_fix_)?handback",
+            r"no open-layer native repair yet",
+        ),
         is_open=no_command_parses_a_handback,
     ),
 )
@@ -403,6 +406,7 @@ GAP_LINKS = (
     ("references/cli.md", "## Successor-source suffix recovery", RECOVERY_GAP),
     ("references/suite-handoffs.md", "## Stack-fix handback", HANDBACK_GAP),
     ("references/suite-handoffs.md", "## Successor-source recovery", RECOVERY_GAP),
+    ("references/suite-handoffs.md", "## Terminal-result mapping", HANDBACK_GAP),
 )
 
 
