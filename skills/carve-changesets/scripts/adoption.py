@@ -62,7 +62,9 @@ def legacy_adoption_to_json(result: LegacyAdoptionResult) -> str:
 
 
 def _local_head(branch: str) -> str | None:
-    result = git("rev-parse", "--verify", f"refs/heads/{branch}^{{commit}}", check=False)
+    result = git(
+        "rev-parse", "--verify", f"refs/heads/{branch}^{{commit}}", check=False
+    )
     return result.stdout.strip() if result.returncode == 0 else None
 
 
@@ -171,10 +173,8 @@ def adopt_legacy_native_stack(
     )
     if native_layers:
         return blocked(
-            "chain is not legacy: native v3 trailers on "
-            + ", ".join(native_layers),
-            "read native state with status --allow-stack-state-refresh; "
-            f"{unchanged}",
+            "chain is not legacy: native v3 trailers on " + ", ".join(native_layers),
+            f"read native state with status --allow-stack-state-refresh; {unchanged}",
         )
 
     validation = validate_live_chain(chain, cwd=Path.cwd(), remote=remote)
@@ -190,9 +190,7 @@ def adopt_legacy_native_stack(
             f"{unchanged}",
         )
 
-    merged = tuple(
-        record for record in chain.changesets if record.pr_state == "MERGED"
-    )
+    merged = tuple(record for record in chain.changesets if record.pr_state == "MERGED")
     open_layers = chain.changesets[len(merged) :]
     if any(record.pr_state == "MERGED" for record in open_layers):
         return blocked(

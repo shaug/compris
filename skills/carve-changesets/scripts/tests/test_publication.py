@@ -147,7 +147,9 @@ class PublicationLineageTests(unittest.TestCase):
                 )
             return actual_git(*args, **kwargs)
 
-        with mock.patch.object(publication_mod, "git", side_effect=duplicate_remote_ref):
+        with mock.patch.object(
+            publication_mod, "git", side_effect=duplicate_remote_ref
+        ):
             with self.assertRaisesRegex(CommandError, "one exact branch ref"):
                 self._verify()
 
@@ -239,7 +241,9 @@ class RemoteBranchHeadTests(unittest.TestCase):
 
         missing = mock.Mock(returncode=0, stdout="")
         with mock.patch.object(publication_mod, "git", return_value=missing):
-            self.assertIsNone(publication_mod.remote_branch_head("origin", "feature/test"))
+            self.assertIsNone(
+                publication_mod.remote_branch_head("origin", "feature/test")
+            )
             with self.assertRaisesRegex(CommandError, "is unavailable"):
                 publication_mod.remote_identity_head(
                     SourceIdentity("origin", "feature/test", "a" * 40)

@@ -13,7 +13,6 @@ from cli import COMMAND_MUTATION_CLASSES, build_parser
 from gh_stack import GhStackError
 from native_stack import NativeStackError
 
-
 FORBIDDEN_PULL_REQUEST_WRITES = frozenset({"create", "edit", "merge", "ready", "close"})
 RETIRED_MANAGER_SYMBOLS = frozenset(
     {
@@ -42,8 +41,10 @@ def _stack_write_errors(filename: str, source: str) -> list[str]:
             ]
             if values[:1] == ["gh"]:
                 values = values[1:]
-            if values[:1] == ["pr"] and values[1:2] and (
-                values[1] in FORBIDDEN_PULL_REQUEST_WRITES
+            if (
+                values[:1] == ["pr"]
+                and values[1:2]
+                and (values[1] in FORBIDDEN_PULL_REQUEST_WRITES)
             ):
                 errors.append(f"{filename} writes pull requests with gh pr {values[1]}")
             if values[:2] == ["stack", "link"] or (
@@ -52,9 +53,7 @@ def _stack_write_errors(filename: str, source: str) -> list[str]:
                 errors.append(f"{filename} invokes gh stack link")
         if isinstance(node, (ast.FunctionDef, ast.Name, ast.alias)):
             name = (
-                node.name
-                if isinstance(node, (ast.FunctionDef, ast.alias))
-                else node.id
+                node.name if isinstance(node, (ast.FunctionDef, ast.alias)) else node.id
             )
             if name in RETIRED_MANAGER_SYMBOLS:
                 errors.append(f"{filename} references retired manager {name}")

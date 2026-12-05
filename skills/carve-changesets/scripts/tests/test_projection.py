@@ -414,14 +414,18 @@ class SuffixRecoveryProjectionTests(unittest.TestCase):
 
     def test_projection_rebuilds_successor_without_moving_named_refs(self) -> None:
         refs_before = self._named_refs()
-        checkout_before = helpers.run(self.repo, "git", "rev-parse", "--abbrev-ref", "HEAD")
+        checkout_before = helpers.run(
+            self.repo, "git", "rev-parse", "--abbrev-ref", "HEAD"
+        )
 
         projection = self._run_recovery()
 
         candidate = projection.candidates["feature/report-2"]
         self.assertNotEqual(self.fixed_head, candidate)
         self.assertEqual(
-            helpers.run(self.repo, "git", "rev-parse", f"{self.successor_sha}^{{tree}}"),
+            helpers.run(
+                self.repo, "git", "rev-parse", f"{self.successor_sha}^{{tree}}"
+            ),
             helpers.run(self.repo, "git", "rev-parse", f"{candidate}^{{tree}}"),
         )
         metadata = parse_commit_message(
@@ -441,7 +445,14 @@ class SuffixRecoveryProjectionTests(unittest.TestCase):
         self.assertEqual(self.fixed_head, self._remote_head("feature/report-2"))
 
     def test_projection_rejects_successor_that_the_suffix_cannot_rebuild(self) -> None:
-        helpers.run(self.repo, "git", "checkout", "-b", "feature/report-other", "feature/report-corrected")
+        helpers.run(
+            self.repo,
+            "git",
+            "checkout",
+            "-b",
+            "feature/report-other",
+            "feature/report-corrected",
+        )
         (self.repo / "unrelated.txt").write_text("not in the suffix\n")
         helpers.run(self.repo, "git", "add", "unrelated.txt")
         other = helpers.commit(self.repo, "feat: unrelated successor content")
@@ -449,7 +460,9 @@ class SuffixRecoveryProjectionTests(unittest.TestCase):
         refs_before = self._named_refs()
 
         with self.assertRaisesRegex(CommandError, "does not recompose"):
-            self._run_recovery(successor_branch="feature/report-other", successor_sha=other)
+            self._run_recovery(
+                successor_branch="feature/report-other", successor_sha=other
+            )
 
         self.assertEqual(refs_before, self._named_refs())
 

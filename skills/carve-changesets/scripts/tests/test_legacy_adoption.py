@@ -205,7 +205,9 @@ class LegacyAdoptionTests(unittest.TestCase):
         self.assertEqual(
             SOURCE, helpers.run(self.repo, "git", "rev-parse", "--abbrev-ref", "HEAD")
         )
-        self.assertEqual(f"origin {SOURCE} @ {self.source_sha}", result.active_source.trailer)
+        self.assertEqual(
+            f"origin {SOURCE} @ {self.source_sha}", result.active_source.trailer
+        )
 
     def test_open_pull_requests_block_native_registration_before_any_effect(
         self,
@@ -277,9 +279,7 @@ class LegacyAdoptionTests(unittest.TestCase):
         (self.repo / "source.txt").write_text("divergent result\n")
         helpers.run(self.repo, "git", "add", "source.txt")
         helpers.run(self.repo, "git", "commit", "--amend", "--no-edit")
-        helpers.run(
-            self.repo, "git", "push", "--force", "origin", f"HEAD:{LAYERS[1]}"
-        )
+        helpers.run(self.repo, "git", "push", "--force", "origin", f"HEAD:{LAYERS[1]}")
         helpers.run(self.repo, "git", "checkout", SOURCE)
 
         result = self._adopt()
@@ -302,7 +302,9 @@ class LegacyAdoptionTests(unittest.TestCase):
         result = self._adopt()
 
         self.assertEqual(BLOCKED, result.state)
-        self.assertIn(f"open layer {LAYERS[1]} is at {self.heads[LAYERS[0]]}", result.blocker)
+        self.assertIn(
+            f"open layer {LAYERS[1]} is at {self.heads[LAYERS[0]]}", result.blocker
+        )
         self.assertIn("no local or remote state changed", result.next_action)
         self.assertEqual([], self.client.init_calls)
         self.assertEqual(self.heads, self._current_heads())
@@ -396,9 +398,7 @@ class LegacyAdoptionTests(unittest.TestCase):
         pull_requests = self._merge_first_layer()
         helpers.run(self.repo, "git", "checkout", LAYERS[1])
         helpers.run(self.repo, "git", "rebase", "--onto", "main", LAYERS[0])
-        helpers.run(
-            self.repo, "git", "push", "--force", "origin", f"HEAD:{LAYERS[1]}"
-        )
+        helpers.run(self.repo, "git", "push", "--force", "origin", f"HEAD:{LAYERS[1]}")
         helpers.run(self.repo, "git", "checkout", SOURCE)
 
         result = self._adopt(pull_requests=pull_requests)
@@ -423,9 +423,7 @@ class LegacyAdoptionTests(unittest.TestCase):
             "-",
             input_text=stamp_commit_message(message.split("\n\n")[0], native),
         )
-        helpers.run(
-            self.repo, "git", "push", "--force", "origin", f"HEAD:{LAYERS[1]}"
-        )
+        helpers.run(self.repo, "git", "push", "--force", "origin", f"HEAD:{LAYERS[1]}")
         helpers.run(self.repo, "git", "checkout", SOURCE)
 
         result = self._adopt()
@@ -465,7 +463,14 @@ class LegacyAdoptionTests(unittest.TestCase):
             redirect_stdout(stdout),
         ):
             exit_code = cli_mod.main(
-                ["adopt", "--source", SOURCE, "--base", "main", "--ack-local-stack-state"]
+                [
+                    "adopt",
+                    "--source",
+                    SOURCE,
+                    "--base",
+                    "main",
+                    "--ack-local-stack-state",
+                ]
             )
 
         payload = json.loads(stdout.getvalue().split("[ERROR]")[0])
@@ -486,7 +491,14 @@ class LegacyAdoptionTests(unittest.TestCase):
             redirect_stdout(stdout),
         ):
             exit_code = cli_mod.main(
-                ["adopt", "--source", SOURCE, "--base", "main", "--ack-local-stack-state"]
+                [
+                    "adopt",
+                    "--source",
+                    SOURCE,
+                    "--base",
+                    "main",
+                    "--ack-local-stack-state",
+                ]
             )
 
         payload = json.loads(stdout.getvalue())

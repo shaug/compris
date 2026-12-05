@@ -4,7 +4,7 @@ summary: Chronological history of repository and skill changes.
 
 # Changelog
 
-## 2026-12-05 — Stopped the carve-changesets oversized-guardrail-negotiation eval case from requiring a guardrail decision its prose never asks for
+## 2026-12-05 — Stopped the carve-changesets oversized-guardrail-negotiation eval case from requiring a guardrail decision its prose never asks for, and formatted seven drifted carve-changesets files
 
 - docs(evals): quote the doctrine passages closest to asking for a guardrail
   decision in the #304 triage record
@@ -16,6 +16,9 @@ summary: Chronological history of repository and skill changes.
 
 - chore(evals): record three carve-changesets before-stage runs at 1cc9c77 for
   #304
+
+- style(carve-changesets): apply just format to seven drifted files
+  (396a8c002254d4a23cbe20685560cda6f07b612f)
 
 ## 2026-12-04 — Stopped grading babysit-pr's rules in the implement-ticket forward eval cases, and defined implement-epic's graph-refresh trigger once
 
