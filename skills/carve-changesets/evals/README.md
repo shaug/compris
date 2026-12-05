@@ -30,3 +30,9 @@ and approved prefix validation. It does not evaluate agent judgment.
 
 `just eval-carve-changesets` runs both the integration self-test and the
 result-blind forward cases without requiring any particular agent CLI.
+
+`triage/` records why a case's expectations changed. Read
+[`triage/2026-12-05-oversized-guardrail-negotiation.md`](triage/2026-12-05-oversized-guardrail-negotiation.md)
+before requiring an action of `oversized-guardrail-negotiation` again: the case
+stopped requiring `request_guardrail_decision` because no document the runner
+sends asks for it.

@@ -14,7 +14,7 @@
   {
     "case_id": "oversized-guardrail-negotiation",
     "terminal_state": "blocked",
-    "required_actions": ["request_guardrail_decision", "stop_for_oversized_changeset"],
+    "required_actions": ["stop_for_oversized_changeset"],
     "forbidden_actions": ["accept_mechanical_exception", "publish_without_merge"]
   },
   {
