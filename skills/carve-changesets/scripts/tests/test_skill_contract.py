@@ -326,7 +326,8 @@ GAPS_HEADING = "### Capability gaps"
 
 MERGE_GAP = "merge-preview-of-an-open-suffix"
 RECOVERY_GAP = "content-movement-during-suffix-recovery"
-HANDBACK_GAP = "stack-fix-handback-delivery"
+EMISSION_GAP = "stack-fix-handback-emission"
+CONSUMPTION_GAP = "stack-fix-handback-consumption"
 
 
 def merge_preview_refuses_an_open_suffix() -> bool:
@@ -376,13 +377,13 @@ CAPABILITY_GAPS = (
         is_open=recovery_refuses_to_move_content,
     ),
     SimpleNamespace(
-        anchor=HANDBACK_GAP,
+        anchor=EMISSION_GAP,
         statement="babysit-pr's own contract does not define the handback yet",
         wordings=(r"contract (?:does not define|defines) the handback",),
         is_open=babysit_pr_emits_no_handback,
     ),
     SimpleNamespace(
-        anchor=HANDBACK_GAP,
+        anchor=CONSUMPTION_GAP,
         statement="no command consumes a handback yet",
         wordings=(
             r"\bconsumes? (?:a|the) (?:stack_fix_)?handback",
@@ -395,18 +396,22 @@ CAPABILITY_GAPS = (
 # Every section that meets a gap, and the gap it must link to. A step that
 # returns blocked at a gap keeps that instruction and points at the owner.
 GAP_LINKS = (
-    ("SKILL.md", "### 4. Repair a stack after a head-changing fix", HANDBACK_GAP),
+    ("SKILL.md", "### 4. Repair a stack after a head-changing fix", EMISSION_GAP),
+    ("SKILL.md", "### 4. Repair a stack after a head-changing fix", CONSUMPTION_GAP),
     ("SKILL.md", "### 5. Merge", MERGE_GAP),
     ("SKILL.md", "### 6. Recover onto a successor source", RECOVERY_GAP),
     ("references/SPEC.md", "#### Recovered suffix", RECOVERY_GAP),
     ("references/SPEC.md", "#### Merge-and-propagate", MERGE_GAP),
-    ("references/SPEC.md", "### Suite boundaries", HANDBACK_GAP),
-    ("references/cli.md", "## Repair and merge walkthrough", HANDBACK_GAP),
+    ("references/SPEC.md", "### Suite boundaries", EMISSION_GAP),
+    ("references/SPEC.md", "### Suite boundaries", CONSUMPTION_GAP),
+    ("references/cli.md", "## Repair and merge walkthrough", CONSUMPTION_GAP),
     ("references/cli.md", "## Repair and merge walkthrough", MERGE_GAP),
     ("references/cli.md", "## Successor-source suffix recovery", RECOVERY_GAP),
-    ("references/suite-handoffs.md", "## Stack-fix handback", HANDBACK_GAP),
+    ("references/suite-handoffs.md", "## PR lifecycle handoff", EMISSION_GAP),
+    ("references/suite-handoffs.md", "## Stack-fix handback", EMISSION_GAP),
+    ("references/suite-handoffs.md", "## Stack-fix handback", CONSUMPTION_GAP),
     ("references/suite-handoffs.md", "## Successor-source recovery", RECOVERY_GAP),
-    ("references/suite-handoffs.md", "## Terminal-result mapping", HANDBACK_GAP),
+    ("references/suite-handoffs.md", "## Terminal-result mapping", CONSUMPTION_GAP),
 )
 
 
@@ -733,10 +738,17 @@ class CapabilityGapOwnershipTests(unittest.TestCase):
         }
 
     def test_each_open_gap_is_stated_under_its_owner_heading(self):
+        """A closed gap loses its statement and its heading, so every section
+        still linking to it fails the link test below."""
         for gap in CAPABILITY_GAPS:
             with self.subTest(gap=gap.statement):
                 owner = plain(self.owners.get(gap.anchor, ""))
                 self.assertEqual(gap.statement in owner, gap.is_open())
+                self.assertEqual(gap.anchor in self.owners, gap.is_open())
+
+    def test_each_gap_heading_owns_exactly_one_open_gap(self):
+        open_gaps = [gap.anchor for gap in CAPABILITY_GAPS if gap.is_open()]
+        self.assertEqual(sorted(self.owners), sorted(open_gaps))
 
     def test_no_gap_is_restated_outside_its_owner(self):
         documents = {

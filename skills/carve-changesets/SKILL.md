@@ -267,15 +267,16 @@ the reviewed PR and exact head, the invalidated open suffix, the evidence that
 suffix invalidates, the authority still required, and the resume command; the
 payload is defined in
 [the suite handoffs](references/suite-handoffs.md#stack-fix-handback). Until the
-[handback gap](references/SPEC.md#stack-fix-handback-delivery) closes, a
+[handback gap](references/SPEC.md#stack-fix-handback-emission) closes, a
 head-changing fix arrives as a `babysit-pr` `blocked` result; treat it as
 `blocked` and preserve the published stack.
 
 Accept a handback only after a fresh native and GitHub readback agrees with it,
 then reclaim exclusive stack ownership. `repair` accepts only a verified merged
 PR as its target, so for an open layer return `blocked`, naming the missing
-open-layer native repair and the fenced push and synchronization it would need.
-Never rebase, push, or edit the layer by hand instead. Once an open-layer repair
+open-layer native repair and the fenced push and synchronization it would need
+([the repair gap](references/SPEC.md#stack-fix-handback-consumption)). Never
+rebase, push, or edit the layer by hand instead. Once an open-layer repair
 exists, it places the fix in the owning layer, rebuilds every invalidated
 validation, review, CI, and feedback result, re-proves live equivalence, and
 returns each corrected PR to `babysit-pr`.

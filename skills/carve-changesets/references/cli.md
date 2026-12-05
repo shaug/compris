@@ -235,8 +235,8 @@ Its `--pr` or `--index` must name a verified merged PR; an open target fails
 before any manifest is built, so a `babysit-pr`
 [stack-fix handback](suite-handoffs.md#stack-fix-handback) for an open layer has
 no repair path here; see
-[the handback gap](SPEC.md#stack-fix-handback-delivery). Preview the repair from
-live state:
+[the repair gap](SPEC.md#stack-fix-handback-consumption). Preview the repair
+from live state:
 
 ```bash
 python3 scripts/cli.py repair \

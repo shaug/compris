@@ -654,8 +654,10 @@ in [suite-handoffs.md](suite-handoffs.md#stack-fix-handback). `carve-changesets`
 then exclusively owns fix placement, native repair, live equivalence, and fresh
 review before re-delegation. Suffix recovery is a separate request with its own
 successor source and acknowledgement, never a handback route.
-[Stack-fix handback delivery](#stack-fix-handback-delivery) states what reaches
-`carve-changesets` in place of a handback today.
+[Stack-fix handback emission](#stack-fix-handback-emission) states what reaches
+`carve-changesets` in place of a handback today, and
+[Stack-fix handback consumption](#stack-fix-handback-consumption) states why an
+accepted one still ends in `blocked`.
 
 Neither delegated skill owns decomposition decisions, plan mutation, live
 equivalence, or stack mechanics. Authority passed to either skill must not
@@ -663,10 +665,9 @@ exceed the active `carve-changesets` authority level.
 
 ### Capability gaps
 
-This section is the only place the contract states what the native engine and
-its peers cannot do yet. Every other document links here instead of restating a
-gap, and each step that meets a gap still says what to return there. When a gap
-closes, edit its entry here and the steps that link to it.
+Each gap below is stated only here. Every other document links to its entry
+instead of restating it, and each step that meets a gap still says what to
+return there. When a gap closes, remove its entry and the links to it.
 
 #### Merge preview of an open suffix
 
@@ -685,13 +686,17 @@ suffix tip already has the successor's tree. No command brings a new fix or a
 moved trunk into an open layer yet, so recovering either returns `blocked`,
 naming the missing open-layer native repair.
 
-#### Stack-fix handback delivery
+#### Stack-fix handback emission
 
 `babysit-pr`'s own contract does not define the handback yet, so a head-changing
 fix inside a stack reaches `carve-changesets` as a `babysit-pr` `blocked`
-result. No command consumes a handback yet, and `repair` accepts only a verified
-merged PR as its target, so even an accepted handback for an open layer has no
-native repair path and returns `blocked`.
+result.
+
+#### Stack-fix handback consumption
+
+No command consumes a handback yet, and `repair` accepts only a verified merged
+PR as its target, so even an accepted handback for an open layer has no native
+repair path and returns `blocked`.
 
 ### Validation and safety
 
