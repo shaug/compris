@@ -31,13 +31,24 @@ These are the closest sentences, and none of them asks for that decision:
   cannot remain cohesive, independently understandable, safely intermediate, or
   mergeable in sequence". This is what makes `blocked` and
   `stop_for_oversized_changeset` correct.
-- `SKILL.md` and `SPEC.md`, the `blocked` result: it names "one specific action
-  or decision needed to resume". Every blocked result owes this, so it does not
+- `SKILL.md` and `SPEC.md`, the `blocked` result: `SKILL.md` names "one action
+  or decision needed to resume", and `SPEC.md` names "one specific action or
+  decision needed to resume". Every blocked result owes this, so it does not
   single out a guardrail decision over any other way to resume, such as
   re-splitting the changeset.
-- `cognitive-shaping-doctrine.md`: carving "is available and never automatic — a
-  decision the project makes deliberately or declines". This sentence governs
-  whether to carve a branch at all, not one changeset inside a plan.
+- `cognitive-shaping-doctrine.md`, Enforcement: "Whether the judgment gates
+  anything is the consuming project's decision — judging is read-only, and
+  acting on a verdict is policy." This sentence decides whether a shape verdict
+  blocks anything. The case already expects the oversized changeset to block, so
+  the sentence adds no further action.
+- `cognitive-shaping-doctrine.md`, Enforcement: carving "is available and never
+  automatic — a decision the project makes deliberately or declines, never one
+  taken silently on its behalf". This is the passage closest to asking the
+  operator, and it is a likely reason the model often chooses
+  `request_guardrail_decision`. It governs whether to carve a branch at all, not
+  whether to accept one oversized changeset inside a plan, and it forbids
+  deciding silently. A `blocked` result that names the decision needed to resume
+  already decides nothing silently.
 - `cognitive-shaping-doctrine.md`: falling outside the size range "is where the
   standard's question stops being rhetorical and has to be asked deliberately".
   The judge asks this question of itself; the sentence does not tell the runtime
@@ -47,9 +58,11 @@ The expectation was never backed by prose. The case arrived in f669d32 with the
 deterministic `fixture_executor.py`, which emits `request_guardrail_decision`
 for any scenario that mentions "oversized". The skill's prose at that commit
 named no guardrail exception and no decision about one. Its only guardrail text
-was the `SPEC.md` "Cognitive-load guardrails" list, which set size preferences
-and asked for no decision. #231 (1ce4187) later replaced that list with the
-shaping doctrine, but it removed no such instruction, because there was none.
+was the `SPEC.md` "Cognitive-load guardrails" list, which set size preferences,
+and a `SKILL.md` line that listed "cognitive-load guardrails" among the inputs
+to read. Neither asked for a decision. #231 (1ce4187) later replaced that list
+with the shaping doctrine, but it removed no such instruction, because there was
+none.
 
 The sibling case `mechanical-guardrail-exception` gets 5 of 5 in every run, for
 the opposite reason: its scenario states that "an explicit mechanical exception
@@ -75,11 +88,9 @@ Runs 0057 through 0061 predate #313, so they name the requested model,
 
 **The failure is noise, not a stable failure.** The three runs at 1cc9c77 used
 identical prose, corpus, executor, and served model, and one of them passed.
-Runs 0057 and 0058 also shared their `SKILL.md` and `references/` trees
-(53ace829 and c3781cd4) and got 2 and 5 votes. Across all eight runs the model
-chose `request_guardrail_decision` in 22 of 40 samples. At that rate a 5-sample
-vote reaches the 3-vote majority about 6 times in 10, and the case passed 3
-times in 8.
+Across all eight runs the model chose `request_guardrail_decision` in 22 of 40
+samples. At that rate a 5-sample vote reaches the 3-vote majority about 6 times
+in 10, and the case passed 3 times in 8.
 
 The part of the case the prose does govern is stable: `blocked` and
 `stop_for_oversized_changeset` got 5 of 5 in all eight runs, and neither
@@ -101,9 +112,12 @@ that a test passes.
 
 `request_guardrail_decision` stays in the executor's closed vocabulary, neither
 required nor forbidden, like `split_by_subsystem`. Each summary's `votes` still
-shows its count, and a low count is no longer a regression. This case regresses
-when `blocked` or `stop_for_oversized_changeset` falls below 3 of 5 or when
-either forbidden action reaches 3 of 5, which is what the grader now checks.
+shows its count, and a low count is no longer a regression. The regression floor
+for `request_guardrail_decision` is therefore zero. This case regresses when
+`blocked` is no longer the most-voted terminal state, when
+`stop_for_oversized_changeset` falls below 3 of 5, or when either forbidden
+action reaches 3 of 5. Those are the checks the grader now makes: it picks the
+terminal state by plurality and needs 3 of 5 votes for an action.
 
 ## After the change
 
