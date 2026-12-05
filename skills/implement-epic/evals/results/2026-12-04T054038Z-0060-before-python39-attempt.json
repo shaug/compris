@@ -1,0 +1,50 @@
+{
+  "candidate": {
+    "branch": "scott/t311-epic-refresh-trigger-b09df2",
+    "sha": "33f4a8566c9a02738a56a52b3e172ae1fcf9889e",
+    "tree": "3ded9f2ccdf80c671fd9e072012302f89d96c5b2",
+    "trees": {
+      "skills/implement-epic": "24374900626912064634a83a64629725748030bf",
+      "skills/implement-ticket": "385a0740276e7501b7aad92a529d55f385e45e73"
+    },
+    "trees_unresolved": [],
+    "worktree_clean": true
+  },
+  "case_evidence": {},
+  "cases": {},
+  "command": [
+    "/Library/Developer/CommandLineTools/usr/bin/python3",
+    "skills/implement-ticket/scripts/evals/run_forward.py",
+    "--executor",
+    "/Library/Developer/CommandLineTools/usr/bin/python3 skills/implement-ticket/scripts/evals/claude_executor.py --model claude-opus-5",
+    "--target-skill",
+    "implement-epic"
+  ],
+  "compared_to": null,
+  "diff": {
+    "newly_failing": [],
+    "newly_passing": [],
+    "still_failing": [],
+    "unchanged": 0
+  },
+  "exit_code": 1,
+  "failures": [],
+  "forward_evals": true,
+  "gap": null,
+  "limitation": "eval command exited 1 without an aggregate summary; model-behavior evidence not collected",
+  "model": null,
+  "model_observation": "not_observed",
+  "note": "Re-records the attempt the 3.9 interpreter could not run on 274681c for #311: the claude_executor sampling core calls Counter.total(), which Python 3.9 lacks. The original attempted record was deleted before commit; this run reproduces it at the current head.",
+  "output_tail": "Traceback (most recent call last):\n  File \"/Users/scott.haug/Projects/shaug/compris/.claude/worktrees/t311-epic-refresh-trigger-b09df2/skills/implement-ticket/scripts/evals/run_forward.py\", line 201, in <module>\n    raise SystemExit(main())\n  File \"/Users/scott.haug/Projects/shaug/compris/.claude/worktrees/t311-epic-refresh-trigger-b09df2/skills/implement-ticket/scripts/evals/run_forward.py\", line 179, in main\n    observations, failures = evaluate(\n  File \"/Users/scott.haug/Projects/shaug/compris/.claude/worktrees/t311-epic-refresh-trigger-b09df2/skills/implement-ticket/scripts/evals/run_forward.py\", line 152, in evaluate\n    observed = run_executor(command, payload)\n  File \"/Users/scott.haug/Projects/shaug/compris/.claude/worktrees/t311-epic-refresh-trigger-b09df2/skills/implement-ticket/scripts/evals/run_forward.py\", line 50, in run_executor\n    raise RuntimeError(\nRuntimeError: executor exited 1: Traceback (most recent call last):\n  File \"/Users/scott.haug/Projects/shaug/compris/.claude/worktrees/t311-epic-refresh-trigger-b09df2/skills/implement-ticket/scripts/evals/claude_executor.py\", line 417, in <module>\n    raise SystemExit(main())\n  File \"/Users/scott.haug/Projects/shaug/compris/.claude/worktrees/t311-epic-refresh-trigger-b09df2/skills/implement-ticket/scripts/evals/claude_executor.py\", line 408, in main\n    result = combine([normalize(item) for item, _ in drawn])\n  File \"/Users/scott.haug/Projects/shaug/compris/.claude/worktrees/t311-epic-refresh-trigger-b09df2/skills/implement-ticket/scripts/evals/claude_executor.py\", line 346, in combine\n    winning_skill, _, skill_votes = core.vote_single(\n  File \"/Users/scott.haug/Projects/shaug/compris/.claude/worktrees/t311-epic-refresh-trigger-b09df2/skills/implement-ticket/scripts/evals/sampling_core.py\", line 186, in vote_single\n    agreement / votes.total(),\nAttributeError: 'Counter' object has no attribute 'total'",
+  "policy": "1",
+  "recorded_at": "2026-12-04T05:40:38Z",
+  "requested_model": "claude-opus-5",
+  "schema": "eval-run-summary/1",
+  "served_models": [],
+  "skill": "implement-epic",
+  "stage": "before",
+  "status": "attempted",
+  "suite": "forward",
+  "tier": "real-model",
+  "totals": null
+}

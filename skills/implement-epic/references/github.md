@@ -31,17 +31,14 @@ authority. Do not select an accepted, superseded, or otherwise terminal closed
 child. Treat canceled or not-planned blockers with missing outcomes as
 unresolved.
 
-After every caller-verified merge, delivery, or GitHub issue transition, reread
-the complete graph regardless of the returned terminal state. The earlier merge
-of an auto-closed child recovered with required acceptance still missing is not
-one of those events: do not refresh the graph on it, and keep that child an
-unresolved blocker for every dependent that needs its acceptance. Verify the
-live transition first, then separately decide which edges require delivery and
-which require the child's complete current acceptance ledger. A `ready_pr`,
-`ready_prs`, or merged delivery with acceptance pending remains incomplete but
-still changes graph state. For a stacked delivery, also verify reported
-topology, every completed PR transition, and full-chain representation on the
-base without taking ownership of decomposition mechanics.
+On every [refresh trigger](../SKILL.md#run-the-graph-loop), reread the complete
+graph regardless of the returned terminal state. Verify the live transition
+first, then separately decide which edges require delivery and which require the
+child's complete current acceptance ledger. A `ready_pr`, `ready_prs`, or merged
+delivery with acceptance pending remains incomplete but still changes graph
+state. For a stacked delivery, also verify reported topology, every completed PR
+transition, and full-chain representation on the base without taking ownership
+of decomposition mechanics.
 
 When duplicate implementation paths exist, do not choose a competing path; pass
 the canonical ownership evidence into `implement-ticket` or return `blocked`
