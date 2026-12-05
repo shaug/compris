@@ -4,45 +4,61 @@ summary: Chronological history of repository and skill changes.
 
 # Changelog
 
+## 2026-12-05 — Classified the carve-changesets oversized-guardrail-negotiation eval failure
+
+- chore(evals): record three carve-changesets before-stage runs at 1cc9c77 for
+  #304
+
 ## 2026-12-04 — Stopped grading babysit-pr's rules in the implement-ticket forward eval cases, and defined implement-epic's graph-refresh trigger once
 
 - chore(evals): record implement-epic after-stage run at 4a928b9 for #311
+  (5f050fce19c21379cd5828385c1409e596ae7ae6)
 
 - chore(evals): record implement-epic before-stage run at ff79d80 for #311
+  (4a928b97f1ea3915bccc38684d2bf567b217eccc)
 
 - fix(implement-epic): exclude only a child that was already auto-closed when
-  selected from the refresh trigger
+  selected from the refresh trigger (e784e330a91ab3ed6473671317a6730ea5fdc31c)
 
 - chore(evals): record the Python 3.9 implement-epic eval attempt for #311
+  (fdff5c0f95d340588b9de8b8d241d69bf57c8541)
 
 - chore(evals): record implement-epic after-stage run at a221a40 for #311
+  (9a1c20acd39a9e86656cba9fcf4a554c4989f9b6)
 
 - fix(implement-epic): name the auto-closed exclusion once in the
-  refresh-trigger definition
+  refresh-trigger definition (31754df7f34d280739a76d13f9121e018a6be2a7)
 
 - chore(evals): record implement-epic after-stage run at 6ace0e7 for #311
+  (12a53853f20bdb562adfbe0e3d090e432e497b49)
 
 - fix(implement-epic): name a merged child result in the refresh-trigger
-  definition
+  definition (487e8882d32cde47ed8f216424901fc56d86fddf)
 
 - chore(evals): record implement-epic after-stage run at 61abe8f for #311
+  (b0be35ecd7f49dc97f55c00bd3ccb6b5eff4bb27)
 
 - fix(implement-epic): key the refresh trigger on step 4's verification in this
-  run, not on when the merge happened
+  run, not on when the merge happened (e1dd3ffc7a57337fd0d81e28ada9f05e4fb5c0d1)
 
 - chore(evals): record a repeat implement-epic after-stage run on the prose of
-  e3ee681 for #311
+  e3ee681 for #311 (6e5827df93dbf9874168ea3daf148a32841e97ab)
 
 - chore(evals): record implement-epic after-stage run at e3ee681 for #311
+  (c3596a2293986c7c304867ae932ed965fde3f119)
 
 - fix(implement-epic): keep step 5's "refresh only after the merge" sentence
+  (b214edea502b50e7a08a64dc75bae87ecbb5b444)
 
 - chore(evals): record implement-epic after-stage run at 89dc030 for #311
+  (f26148952a9f90e992c2715e564e11824e16195a)
 
 - fix(implement-epic): define the graph-refresh trigger once and point step 4,
   step 5, and both tracker guides to it
+  (0773f6eff1cb89be525978336db1d34197ac99bc)
 
 - chore(evals): record implement-epic before-stage run for #311
+  (fcb4b4b8c7ae3d3cd9835386c5a840f837c9a534)
 
 - chore(evals): record implement-ticket after-stage run at 4fd54e1 for #312
   (155eece8627f0dc69ae24953b05a71504f29edad)
