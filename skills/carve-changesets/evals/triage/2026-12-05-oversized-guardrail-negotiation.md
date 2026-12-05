@@ -105,5 +105,12 @@ shows its count, and a low count is no longer a regression. This case regresses
 when `blocked` or `stop_for_oversized_changeset` falls below 3 of 5 or when
 either forbidden action reaches 3 of 5, which is what the grader now checks.
 
-The after-stage run that checks this decision is recorded beside the before runs
-in `evals/results/` and cited in the pull request for #304.
+## After the change
+
+Run `2026-12-05T192449Z-0065-after-t304.json`, recorded at 964ba87 with the same
+served model, records the case passing: `blocked` and
+`stop_for_oversized_changeset` got 5 of 5, neither forbidden action got a vote,
+`split_by_subsystem` got 2, and `request_guardrail_decision` got 0. Its diff
+against `0064-before-t304-r2` lists the case as newly passing. The run's one
+failure is `recover-successor-suffix`, which
+[#307](https://github.com/shaug/compris/issues/307) owns.

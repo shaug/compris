@@ -6,6 +6,8 @@ summary: Chronological history of repository and skill changes.
 
 ## 2026-12-05 — Stopped the carve-changesets oversized-guardrail-negotiation eval case from requiring a guardrail decision its prose never asks for
 
+- chore(evals): record the carve-changesets after-stage run at 964ba87 for #304
+
 - fix(evals): stop requiring a guardrail decision the carve-changesets prose
   never asks for
 
