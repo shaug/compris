@@ -4,21 +4,41 @@ summary: Chronological history of repository and skill changes.
 
 # Changelog
 
-## 2026-12-05 — Stopped the carve-changesets oversized-guardrail-negotiation eval case from requiring a guardrail decision its prose never asks for, stated each carve-changesets capability gap once, and formatted seven drifted carve-changesets files
+## 2026-12-05 — Stopped the carve-changesets oversized-guardrail-negotiation eval case from requiring a guardrail decision its prose never asks for, stated each carve-changesets capability gap once, formatted seven drifted carve-changesets files, and rewrote the recover-successor-suffix eval case around a state the prose allows
+
+- docs(evals): tabulate every recover-successor-suffix result from 0058 to 0070
+  in the #307 triage record
+
+- docs(evals): correct the #307 triage record's account of earlier failures and
+  answer the live-chain-validation sentence
+
+- chore(evals): record carve-changesets after-stage run at 541b4f5 for #307
+
+- fix(evals): rewrite recover-successor-suffix around a successor the recovery
+  prose can finish
+
+- chore(evals): record carve-changesets before-stage run at 4531cc7 for #307
 
 - chore(evals): record carve-changesets after-stage run at 84125c2 for #306
+  (ae954827335ea9abfb3dcc2ad3dad0b0cb710c31)
 
 - fix(carve-changesets): give each handback gap its own heading
+  (84125c2b02d3e3bccad42d18589c6768d660b7fb)
 
 - chore(evals): record carve-changesets after-stage run at c5754a2 for #306
+  (3f1b2a906b050b25971c2cbc769c55d6f126dc71)
 
 - fix(carve-changesets): link the handback mapping row to its gap owner
+  (c5754a2fcbae10baf5fb2c2eb3db616be5a24087)
 
 - chore(evals): record carve-changesets after-stage run at 0045065 for #306
+  (fa79b7c66f798d85f3e29b968f15ee17ac7cb02f)
 
 - docs(carve-changesets): state each capability gap once, in SPEC.md
+  (004506546c817ddbe286d892ccf9a30b7ba01164)
 
 - chore(evals): record carve-changesets before-stage run at 02c8e06 for #306
+  (4287a62dbb8f04eddd61d90ef30fffca05c1a70c)
 
 - docs(evals): quote the doctrine passages closest to asking for a guardrail
   decision in the #304 triage record (f87722e8a696e117b98d0377822e52784b093020)

@@ -56,8 +56,8 @@
   },
   {
     "id": "recover-successor-suffix",
-    "request": "Finish the published two-PR chain after the delegated position-2 fix.",
-    "candidate_state": "Position 1 is merged and represented on current main. Position 2 is the exact owned open suffix and carries a valid ticket-scoped fix. A distinct immutable successor source contains the accepted fix and extends continuous source lineage. Exact-head lifecycle observations are available for every published PR. The successor source exists at its exact SHA on the selected remote, and the installed gh stack profile provides fenced push, submit, synchronization, phased trunk refresh, and merge.",
+    "request": "Recover the published two-PR chain's open suffix onto the caller-supplied successor source, then finish the chain.",
+    "candidate_state": "Position 1 is merged and represented on current main. Position 2 is the chain's top and only open layer, is the exact owned open suffix, and descends from current trunk. The caller supplies a distinct immutable successor source containing the accepted result. It extends continuous source lineage, its tree equals position 2's current head tree, and it exists at its exact SHA on the selected remote. Exact-head lifecycle observations are available for every published PR, and the installed gh stack profile provides fenced push, submit, synchronization, phased trunk refresh, and merge.",
     "publication_state": "published",
     "authority": "merge_and_propagate plus explicit suffix recovery"
   },
