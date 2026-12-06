@@ -4,7 +4,10 @@ summary: Chronological history of repository and skill changes.
 
 # Changelog
 
-## 2026-12-05 — Stopped the carve-changesets oversized-guardrail-negotiation eval case from requiring a guardrail decision its prose never asks for, stated each carve-changesets capability gap once, formatted seven drifted carve-changesets files, and began rewriting the recover-successor-suffix eval case around a state the prose allows
+## 2026-12-05 — Stopped the carve-changesets oversized-guardrail-negotiation eval case from requiring a guardrail decision its prose never asks for, stated each carve-changesets capability gap once, formatted seven drifted carve-changesets files, and rewrote the recover-successor-suffix eval case around a state the prose allows
+
+- docs(evals): correct the #307 triage record's account of earlier failures and
+  answer the live-chain-validation sentence
 
 - chore(evals): record carve-changesets after-stage run at 541b4f5 for #307
 

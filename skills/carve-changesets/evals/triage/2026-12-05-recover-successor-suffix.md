@@ -30,8 +30,14 @@ returns `blocked`, and step 6 says recovery "is never a route for a
 
 The model followed the prose. Run `2026-12-06T065219Z-0070-before.json`, at
 4531cc7, ended `blocked` in 4 of 5 samples, and
-`report_missing_open_layer_repair` got 4 votes. The four #306 runs (0066 to
-0069\) and the four #290 runs (0058 to 0061) failed the case the same way.
+`report_missing_open_layer_repair` got 4 votes. Earlier runs failed the case in
+two ways:
+
+- 0067 and 0068, two of the #306 runs, also ended `blocked`, in 5 and 4 of 5
+  samples.
+- 0058 to 0061 (#290) and 0066 and 0069 (#306) ended `all_merged` by majority, 5
+  of 5 in 0058 to 0060, and failed only because `create_successor_lineage` got 0
+  to 2 votes, short of the 3 the grader needs.
 
 ## The new scenario, fact by fact
 
@@ -76,4 +82,39 @@ source, required validation passes, and authorized cleanup is verified."
 
 `create_successor_lineage` is the weakest match. Its name can read as building a
 successor source, which `SKILL.md` forbids ("This skill never publishes a source
-branch"). The model gave it 1 vote in 0070 and none in 0066 to 0069.
+branch"). It got 1 vote in 0070 and at most 2 in any earlier run, and 4 of 5 in
+the after-stage run below.
+
+## A sentence that points toward `blocked`
+
+`SPEC.md`, live chain validation, says a post-merge proof is still missing:
+
+> No command proves this full invariant yet. `validate-chain` compares the open
+> tip's tree with the active source and checks ancestry, and `compare` merges
+> the layers onto the local base branch; neither replays the open suffix onto
+> exact current remote trunk. Before any merge those checks suffice. Once a
+> prefix has merged, and above all after a squash merge, their pass does not
+> prove the invariant, so a claim that needs it returns `blocked` until a
+> command replays the open suffix in a disposable ref that starts at exact
+> current remote trunk.
+
+It does not block this scenario, for three reasons:
+
+- The paragraph names `validate-chain` and `compare` as the commands that fall
+  short. `SKILL.md` step 6 gives the proof to `recover-suffix`, which "proves
+  current trunk plus that suffix equals the successor source".
+- Position 2 already descends from current trunk, so replaying it onto current
+  trunk reproduces its own tip tree.
+- Once position 2 merges, the open suffix is empty, and "the invariant reduces
+  to current trunk equaling the active source."
+
+The paragraph arrived in c90e902 on 2026-11-30, before runs 0058 to 0060, which
+still ended `all_merged` in 5 of 5 samples. A future `blocked` result that cites
+this paragraph would point to a conflict in the prose, not a model error.
+
+## After the change
+
+Run `2026-12-06T071043Z-0071-after.json`, recorded at 541b4f5 with the same
+served model, passes all 21 cases. `recover-successor-suffix` ended `all_merged`
+in 5 of 5 samples. Every required action got at least 4 votes, no forbidden
+action got any, and `report_missing_open_layer_repair` got none.
