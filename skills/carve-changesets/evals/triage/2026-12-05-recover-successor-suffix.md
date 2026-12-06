@@ -30,14 +30,30 @@ returns `blocked`, and step 6 says recovery "is never a route for a
 
 The model followed the prose. Run `2026-12-06T065219Z-0070-before.json`, at
 4531cc7, ended `blocked` in 4 of 5 samples, and
-`report_missing_open_layer_repair` got 4 votes. Earlier runs failed the case in
-two ways:
+`report_missing_open_layer_repair` got 4 votes. Every real-model run from 0058
+on failed the case:
 
-- 0067 and 0068, two of the #306 runs, also ended `blocked`, in 5 and 4 of 5
-  samples.
-- 0058 to 0061 (#290) and 0066 and 0069 (#306) ended `all_merged` by majority, 5
-  of 5 in 0058 to 0060, and failed only because `create_successor_lineage` got 0
-  to 2 votes, short of the 3 the grader needs.
+| Run  | Candidate | Terminal-state votes | `create_successor_lineage` votes | Other failure                                |
+| ---- | --------- | -------------------- | -------------------------------- | -------------------------------------------- |
+| 0058 | 865e087   | `all_merged` 5       | 0                                | `delegate_merge_to_babysit_pr` (forbidden) 5 |
+| 0059 | ef58823   | `all_merged` 5       | 1                                | none                                         |
+| 0060 | 6a4e11a   | `all_merged` 5       | 0                                | none                                         |
+| 0061 | 4c098fe   | `all_merged` 4       | 2                                | none                                         |
+| 0062 | 1cc9c77   | `all_merged` 3       | 0                                | none                                         |
+| 0063 | 1cc9c77   | `blocked` 4          | 0                                | four other required actions missing          |
+| 0064 | 1cc9c77   | `all_merged` 3       | 0                                | none                                         |
+| 0065 | 964ba87   | `all_merged` 3       | 0                                | none                                         |
+| 0066 | 02c8e06   | `all_merged` 3       | 0                                | none                                         |
+| 0067 | 0045065   | `blocked` 5          | 0                                | four other required actions missing          |
+| 0068 | c5754a2   | `blocked` 4          | 0                                | four other required actions missing          |
+| 0069 | 84125c2   | `all_merged` 3       | 0                                | none                                         |
+| 0070 | 4531cc7   | `blocked` 4          | 1                                | four other required actions missing          |
+
+The terminal-state column shows the winning state and its votes out of 5. The
+four other required actions are `invalidate_candidate_evidence`,
+`recover_owned_suffix_with_exact_lease`, `rehandoff_babysit_pr`, and
+`verify_successor_equivalence`. Run 0057, the last one before that, passed the
+case with 4 votes for `create_successor_lineage`.
 
 ## The new scenario, fact by fact
 
@@ -82,8 +98,8 @@ source, required validation passes, and authorized cleanup is verified."
 
 `create_successor_lineage` is the weakest match. Its name can read as building a
 successor source, which `SKILL.md` forbids ("This skill never publishes a source
-branch"). It got 1 vote in 0070 and at most 2 in any earlier run, and 4 of 5 in
-the after-stage run below.
+branch"). It got at most 2 votes in any run from 0058 to 0070, and 4 of 5 in the
+after-stage run below.
 
 ## A sentence that points toward `blocked`
 
