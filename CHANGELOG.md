@@ -6,6 +6,9 @@ summary: Chronological history of repository and skill changes.
 
 ## 2026-12-05 — Stopped the carve-changesets oversized-guardrail-negotiation eval case from requiring a guardrail decision its prose never asks for, stated each carve-changesets capability gap once, formatted seven drifted carve-changesets files, and began rewriting the recover-successor-suffix eval case around a state the prose allows
 
+- fix(evals): rewrite recover-successor-suffix around a successor the recovery
+  prose can finish
+
 - chore(evals): record carve-changesets before-stage run at 4531cc7 for #307
 
 - chore(evals): record carve-changesets after-stage run at 84125c2 for #306

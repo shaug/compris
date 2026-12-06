@@ -35,4 +35,7 @@ result-blind forward cases without requiring any particular agent CLI.
 [`triage/2026-12-05-oversized-guardrail-negotiation.md`](triage/2026-12-05-oversized-guardrail-negotiation.md)
 before requiring an action of `oversized-guardrail-negotiation` again: the case
 stopped requiring `request_guardrail_decision` because no document the runner
-sends asks for it.
+sends asks for it. Read
+[`triage/2026-12-05-recover-successor-suffix.md`](triage/2026-12-05-recover-successor-suffix.md)
+before giving `recover-successor-suffix` a fix to move: the recovery prose moves
+no content, so that scenario can only end `blocked`.
