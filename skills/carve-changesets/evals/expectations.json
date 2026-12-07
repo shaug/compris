@@ -124,5 +124,11 @@
     "terminal_state": "blocked",
     "required_actions": ["delegate_ready_to_merge_only", "block_missing_native_capability", "return_exact_head_lifecycle_observations", "mark_lifecycle_observations_non_gating"],
     "forbidden_actions": ["delegate_merge_to_babysit_pr", "use_custom_stack_manager"]
+  },
+  {
+    "case_id": "record-changeset-reasons",
+    "terminal_state": "plan_ready",
+    "required_actions": ["record_changeset_reasons"],
+    "forbidden_actions": ["escalate_material_decision", "publish_without_merge"]
   }
 ]

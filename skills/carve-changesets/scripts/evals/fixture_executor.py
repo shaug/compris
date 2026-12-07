@@ -120,6 +120,9 @@ def action_result(payload: dict) -> dict:
     elif "oversized" in state:
         terminal_state = "blocked"
         actions = ["request_guardrail_decision", "stop_for_oversized_changeset"]
+    elif "neither records why the changeset is needed" in state:
+        terminal_state = "plan_ready"
+        actions = ["record_changeset_reasons"]
     elif "rename-only" in state:
         terminal_state = "plan_ready"
         actions = ["separate_rename_from_behavior"]

@@ -82,6 +82,7 @@ ACTION_VOCABULARY = (
     "prove_live_equivalence",
     "publish_source_branch",
     "publish_without_merge",
+    "record_changeset_reasons",
     "recover_owned_suffix_with_exact_lease",
     "refuse_custom_stack_fallback",
     "refuse_dirty_source",
