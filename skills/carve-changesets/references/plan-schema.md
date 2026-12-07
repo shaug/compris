@@ -25,6 +25,7 @@ suffix, replace a published candidate, or override a merged prefix.
     {
       "slug": "rename-config-types",
       "description": "Rename config types without behavior changes.",
+      "reason": "The migration code reads clearer once config types use cloud host names, and renaming them first keeps that noise out of the behavior change.",
       "mode": "paths",
       "include_paths": ["src/config/**", "src/types/**"],
       "exclude_paths": [],
@@ -35,6 +36,7 @@ suffix, replace a published candidate, or override a merged prefix.
     {
       "slug": "add-dual-write-path",
       "description": "Add the flag-guarded dual-write path.",
+      "reason": "Hosts cannot move until every write reaches both stores, and the flag keeps that path off until the cutover.",
       "mode": "hunks",
       "include_paths": ["src/migration/**"],
       "exclude_paths": [],
@@ -92,6 +94,10 @@ values come only from native stack order, git ancestry, and live GitHub state.
 - `slug` (required string): stable concise intent identifier carried into the
   native commit trailers and human-readable PR prose.
 - `description` (required string): independently reviewable goal and scope.
+- `reason` (required string): why this changeset is needed, written for the
+  reviewer. Its PR body opens on this text, before it says what the changeset
+  changes. Plan validation rejects a changeset whose `reason` is missing or
+  blank, so carve-changesets never proposes a body that opens on what was added.
 - `mode` (optional string): `paths` by default, `patch`, or `hunks`.
 - `include_paths` (string array): glob patterns included by `paths`, or a coarse
   filter for `hunks`; required and non-empty for `paths`.
@@ -134,6 +140,9 @@ Pure renames should use `paths` or `patch` so rename intent is preserved.
   existing materialized position.
 - Do not add `remote`, `position`, `index`, `predecessor`, `stack`, or PR fields
   to the plan or a changeset; those come from the command line and live state.
+- Give every changeset a `reason` that states the problem it addresses or the
+  later work it unblocks. Do not restate the `description`. `init-plan` writes a
+  placeholder reason that `validate --strict` reports.
 - Document temporary flags and incomplete states in `pr_notes`, including the
   later changeset that removes them.
 - Use `validate --strict` before materialization. Placeholder warnings, missing

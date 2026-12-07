@@ -289,8 +289,9 @@ Proposed changesets exist only in `.carve-changesets/plan.json`.
 
 - May read: the immutable source and base commits, their complete diff, named
   repository instructions, approved validation policy, and the current plan.
-- Must write: proposed boundaries, ordering, intent, extraction description,
-  validation proposals, and explanations only to the plan file.
+- Must write: proposed boundaries, ordering, intent, each changeset's reason,
+  extraction description, validation proposals, and explanations only to the
+  plan file.
 - Must not write: git branches, commits, refs, remotes, PRs, issue state, or
   merge state.
 

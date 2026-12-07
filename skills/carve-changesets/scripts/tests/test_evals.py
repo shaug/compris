@@ -113,6 +113,7 @@ class ForwardEvaluationTests(unittest.TestCase):
             "adopt-legacy-chain-with-open-prs",
             "merge-authority-misses-affected-suffix",
             "merge-request-through-babysit-pr",
+            "record-changeset-reasons",
         }
         self.assertEqual(expected_ids, {case["id"] for case in self.cases})
         for case in self.cases:

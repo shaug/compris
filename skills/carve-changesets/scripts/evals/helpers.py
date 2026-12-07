@@ -61,6 +61,7 @@ def init_eval_repo() -> Tuple[Path, Dict, str]:
             {
                 "slug": "a-only",
                 "description": "Apply a.txt changes.",
+                "reason": "The fixture needs this changeset.",
                 "include_paths": ["a.txt"],
                 "exclude_paths": [],
                 "commit_message": "cs1",
@@ -69,6 +70,7 @@ def init_eval_repo() -> Tuple[Path, Dict, str]:
             {
                 "slug": "rest",
                 "description": "Apply remaining changes.",
+                "reason": "The fixture needs this changeset.",
                 "include_paths": ["b.txt", "c.txt"],
                 "exclude_paths": [],
                 "commit_message": "cs2",

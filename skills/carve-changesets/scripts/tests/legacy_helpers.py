@@ -69,6 +69,7 @@ def init_repo() -> tuple[Path, dict]:
             {
                 "slug": "a-only",
                 "description": "Apply a.txt changes.",
+                "reason": "The fixture needs this changeset.",
                 "include_paths": ["a.txt"],
                 "exclude_paths": [],
                 "commit_message": "cs1",
@@ -77,6 +78,7 @@ def init_repo() -> tuple[Path, dict]:
             {
                 "slug": "rest",
                 "description": "Apply remaining changes.",
+                "reason": "The fixture needs this changeset.",
                 "include_paths": ["b.txt", "c.txt"],
                 "exclude_paths": [],
                 "commit_message": "cs2",
@@ -120,6 +122,7 @@ def init_conflict_repo() -> tuple[Path, dict]:
             {
                 "slug": "conflict",
                 "description": "Conflicting change.",
+                "reason": "The fixture needs this changeset.",
                 "include_paths": ["conflict.txt"],
                 "exclude_paths": [],
                 "commit_message": "cs1",

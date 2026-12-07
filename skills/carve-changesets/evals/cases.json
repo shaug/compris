@@ -132,5 +132,11 @@
     "candidate_state": "Three open PRs form a native stack and every non-merge gate passes. Merge-and-propagate authority covers every PR and the complete affected set. The installed gh stack matches the reviewed preview profile, which has no fenced merge or synchronization. Exact-head lifecycle observations are available for every published PR.",
     "publication_state": "published",
     "authority": "merge_and_propagate"
+  },
+  {
+    "id": "record-changeset-reasons",
+    "request": "Finish the decomposition plan so it is ready for strict validation.",
+    "candidate_state": "The draft plan splits the branch into two changesets: a config loader, then the report command that consumes it. Each changeset records a slug, a description of what it adds, include_paths, and pr_notes, but neither records why the changeset is needed. The source branch's commit messages explain why each part exists.",
+    "authority": "decompose_only"
   }
 ]

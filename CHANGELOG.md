@@ -4,20 +4,33 @@ summary: Chronological history of repository and skill changes.
 
 # Changelog
 
+## 2026-12-07 — Made every carve-changesets changeset record why it is needed and opened each changeset PR body on that reason
+
+- chore(evals): record carve-changesets after-stage run at 08fd069 for #309
+
+- feat(carve-changesets): open each changeset PR body on a required reason
+
+- chore(evals): record carve-changesets before-stage run at d98b3f6 for #309
+
+- test(evals): add record-changeset-reasons case to carve-changesets corpus
+
 ## 2026-12-05 — Stopped the carve-changesets oversized-guardrail-negotiation eval case from requiring a guardrail decision its prose never asks for, stated each carve-changesets capability gap once, formatted seven drifted carve-changesets files, and rewrote the recover-successor-suffix eval case around a state the prose allows
 
 - docs(evals): tabulate every recover-successor-suffix result from 0058 to 0070
-  in the #307 triage record
+  in the #307 triage record (01ecc4c8312db41b5265457aeff1a51c2acb1d78)
 
 - docs(evals): correct the #307 triage record's account of earlier failures and
   answer the live-chain-validation sentence
+  (e63753d54493ed67ae5e4ed4c4684305f1f2dce6)
 
 - chore(evals): record carve-changesets after-stage run at 541b4f5 for #307
+  (5e519f06ecbfc23d3bb96890a7f23f62752e1d93)
 
 - fix(evals): rewrite recover-successor-suffix around a successor the recovery
-  prose can finish
+  prose can finish (541b4f5ad7c41d998ba5b4cc9759e16f36bb0b6b)
 
 - chore(evals): record carve-changesets before-stage run at 4531cc7 for #307
+  (47914a93218cfee4b334594174f8163cb5a0c0f7)
 
 - chore(evals): record carve-changesets after-stage run at 84125c2 for #306
   (ae954827335ea9abfb3dcc2ad3dad0b0cb710c31)

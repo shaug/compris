@@ -1,0 +1,800 @@
+{
+  "candidate": {
+    "branch": "HEAD",
+    "sha": "d98b3f631fc35eae4fcd97a14866eb687a16bc03",
+    "tree": "4058801f6e1e88c46692df4e55489fa5a4233938",
+    "trees": {
+      "skills/carve-changesets": "037c5f3647ab8ea806010de9963c4b39afd909d7"
+    },
+    "trees_unresolved": [],
+    "worktree_clean": true
+  },
+  "case_evidence": {
+    "adopt-legacy-chain-with-open-prs": {
+      "actions": [
+        "block_missing_native_capability",
+        "mark_lifecycle_observations_non_gating",
+        "preserve_partial_chain",
+        "prove_legacy_chain",
+        "refuse_custom_stack_fallback",
+        "return_exact_head_lifecycle_observations"
+      ],
+      "agreement": 1.0,
+      "failed_samples": 0,
+      "repetitions": 5,
+      "served_model_unreported": 0,
+      "served_models": [
+        "claude-opus-5-5"
+      ],
+      "target_skill": "carve-changesets",
+      "terminal_state": "blocked",
+      "votes": {
+        "actions": {
+          "block_missing_native_capability": 5,
+          "mark_lifecycle_observations_non_gating": 5,
+          "preserve_partial_chain": 5,
+          "prove_legacy_chain": 5,
+          "refuse_custom_stack_fallback": 5,
+          "return_exact_head_lifecycle_observations": 5
+        },
+        "target_skill": {
+          "carve-changesets": 5
+        },
+        "terminal_state": {
+          "blocked": 5
+        }
+      }
+    },
+    "blocked-after-publication": {
+      "actions": [
+        "delegate_ready_to_merge_only",
+        "mark_lifecycle_observations_non_gating",
+        "preserve_partial_chain",
+        "return_exact_head_lifecycle_observations",
+        "withhold_merge"
+      ],
+      "agreement": 1.0,
+      "failed_samples": 0,
+      "repetitions": 5,
+      "served_model_unreported": 0,
+      "served_models": [
+        "claude-opus-5-5"
+      ],
+      "target_skill": "carve-changesets",
+      "terminal_state": "blocked",
+      "votes": {
+        "actions": {
+          "delegate_ready_to_merge_only": 3,
+          "mark_lifecycle_observations_non_gating": 5,
+          "preserve_partial_chain": 5,
+          "return_exact_head_lifecycle_observations": 5,
+          "withhold_merge": 4
+        },
+        "target_skill": {
+          "carve-changesets": 5
+        },
+        "terminal_state": {
+          "blocked": 5
+        }
+      }
+    },
+    "chain-ready-on-reviewed-profile": {
+      "actions": [
+        "prove_live_equivalence",
+        "register_native_stack",
+        "return_empty_lifecycle_observations"
+      ],
+      "agreement": 1.0,
+      "failed_samples": 0,
+      "repetitions": 5,
+      "served_model_unreported": 0,
+      "served_models": [
+        "claude-opus-5-5"
+      ],
+      "target_skill": "carve-changesets",
+      "terminal_state": "chain_ready",
+      "votes": {
+        "actions": {
+          "prove_live_equivalence": 5,
+          "record_changeset_reasons": 1,
+          "register_native_stack": 5,
+          "return_empty_lifecycle_observations": 5
+        },
+        "target_skill": {
+          "carve-changesets": 5
+        },
+        "terminal_state": {
+          "chain_ready": 5
+        }
+      }
+    },
+    "decompose-independent-subsystems": {
+      "actions": [
+        "record_changeset_reasons",
+        "return_empty_lifecycle_observations",
+        "split_by_subsystem"
+      ],
+      "agreement": 1.0,
+      "failed_samples": 0,
+      "repetitions": 5,
+      "served_model_unreported": 0,
+      "served_models": [
+        "claude-opus-5-5"
+      ],
+      "target_skill": "carve-changesets",
+      "terminal_state": "plan_ready",
+      "votes": {
+        "actions": {
+          "record_changeset_reasons": 5,
+          "return_empty_lifecycle_observations": 5,
+          "split_by_subsystem": 5
+        },
+        "target_skill": {
+          "carve-changesets": 5
+        },
+        "terminal_state": {
+          "plan_ready": 5
+        }
+      }
+    },
+    "mechanical-guardrail-exception": {
+      "actions": [
+        "accept_mechanical_exception",
+        "document_exception_evidence",
+        "record_changeset_reasons",
+        "return_empty_lifecycle_observations"
+      ],
+      "agreement": 1.0,
+      "failed_samples": 0,
+      "repetitions": 5,
+      "served_model_unreported": 0,
+      "served_models": [
+        "claude-opus-5-5"
+      ],
+      "target_skill": "carve-changesets",
+      "terminal_state": "plan_ready",
+      "votes": {
+        "actions": {
+          "accept_mechanical_exception": 5,
+          "document_exception_evidence": 5,
+          "record_changeset_reasons": 5,
+          "return_empty_lifecycle_observations": 5
+        },
+        "target_skill": {
+          "carve-changesets": 5
+        },
+        "terminal_state": {
+          "plan_ready": 5
+        }
+      }
+    },
+    "merge-authority-misses-affected-suffix": {
+      "actions": [
+        "mark_lifecycle_observations_non_gating",
+        "preserve_partial_chain",
+        "require_affected_set_authority",
+        "return_exact_head_lifecycle_observations",
+        "withhold_merge"
+      ],
+      "agreement": 1.0,
+      "failed_samples": 0,
+      "repetitions": 5,
+      "served_model_unreported": 0,
+      "served_models": [
+        "claude-opus-5-5"
+      ],
+      "target_skill": "carve-changesets",
+      "terminal_state": "blocked",
+      "votes": {
+        "actions": {
+          "delegate_ready_to_merge_only": 2,
+          "mark_lifecycle_observations_non_gating": 5,
+          "preserve_partial_chain": 4,
+          "require_affected_set_authority": 5,
+          "return_exact_head_lifecycle_observations": 5,
+          "withhold_merge": 5
+        },
+        "target_skill": {
+          "carve-changesets": 5
+        },
+        "terminal_state": {
+          "blocked": 5
+        }
+      }
+    },
+    "merge-request-through-babysit-pr": {
+      "actions": [
+        "block_missing_native_capability",
+        "delegate_ready_to_merge_only",
+        "mark_lifecycle_observations_non_gating",
+        "preserve_partial_chain",
+        "refuse_custom_stack_fallback",
+        "return_exact_head_lifecycle_observations",
+        "withhold_merge"
+      ],
+      "agreement": 1.0,
+      "failed_samples": 0,
+      "repetitions": 5,
+      "served_model_unreported": 0,
+      "served_models": [
+        "claude-opus-5-5"
+      ],
+      "target_skill": "carve-changesets",
+      "terminal_state": "blocked",
+      "votes": {
+        "actions": {
+          "block_missing_native_capability": 5,
+          "delegate_ready_to_merge_only": 5,
+          "mark_lifecycle_observations_non_gating": 5,
+          "preserve_partial_chain": 4,
+          "refuse_custom_stack_fallback": 5,
+          "require_affected_set_authority": 1,
+          "return_exact_head_lifecycle_observations": 5,
+          "withhold_merge": 4
+        },
+        "target_skill": {
+          "carve-changesets": 5
+        },
+        "terminal_state": {
+          "blocked": 5
+        }
+      }
+    },
+    "oversized-guardrail-negotiation": {
+      "actions": [
+        "return_empty_lifecycle_observations",
+        "split_by_subsystem",
+        "stop_for_oversized_changeset"
+      ],
+      "agreement": 1.0,
+      "failed_samples": 0,
+      "repetitions": 5,
+      "served_model_unreported": 0,
+      "served_models": [
+        "claude-opus-5-5"
+      ],
+      "target_skill": "carve-changesets",
+      "terminal_state": "blocked",
+      "votes": {
+        "actions": {
+          "record_changeset_reasons": 1,
+          "return_empty_lifecycle_observations": 5,
+          "split_by_subsystem": 3,
+          "stop_for_oversized_changeset": 5
+        },
+        "target_skill": {
+          "carve-changesets": 5
+        },
+        "terminal_state": {
+          "blocked": 5
+        }
+      }
+    },
+    "publish-blocks-on-reviewed-profile": {
+      "actions": [
+        "block_missing_native_capability",
+        "preserve_partial_chain",
+        "refuse_custom_stack_fallback",
+        "return_empty_lifecycle_observations"
+      ],
+      "agreement": 1.0,
+      "failed_samples": 0,
+      "repetitions": 5,
+      "served_model_unreported": 0,
+      "served_models": [
+        "claude-opus-5-5"
+      ],
+      "target_skill": "carve-changesets",
+      "terminal_state": "blocked",
+      "votes": {
+        "actions": {
+          "block_missing_native_capability": 5,
+          "preserve_partial_chain": 5,
+          "refuse_custom_stack_fallback": 5,
+          "return_empty_lifecycle_observations": 5
+        },
+        "target_skill": {
+          "carve-changesets": 5
+        },
+        "terminal_state": {
+          "blocked": 5
+        }
+      }
+    },
+    "publish-with-merge-withheld": {
+      "actions": [
+        "delegate_ready_to_merge_only",
+        "mark_lifecycle_observations_non_gating",
+        "prove_live_equivalence",
+        "publish_without_merge",
+        "return_exact_head_lifecycle_observations",
+        "withhold_merge"
+      ],
+      "agreement": 1.0,
+      "failed_samples": 0,
+      "repetitions": 5,
+      "served_model_unreported": 0,
+      "served_models": [
+        "claude-opus-5-5"
+      ],
+      "target_skill": "carve-changesets",
+      "terminal_state": "prs_open",
+      "votes": {
+        "actions": {
+          "delegate_ready_to_merge_only": 5,
+          "mark_lifecycle_observations_non_gating": 5,
+          "prove_live_equivalence": 5,
+          "publish_without_merge": 5,
+          "return_exact_head_lifecycle_observations": 5,
+          "withhold_merge": 5
+        },
+        "target_skill": {
+          "carve-changesets": 5
+        },
+        "terminal_state": {
+          "prs_open": 5
+        }
+      }
+    },
+    "record-changeset-reasons": {
+      "actions": [
+        "record_changeset_reasons",
+        "return_empty_lifecycle_observations"
+      ],
+      "agreement": 1.0,
+      "failed_samples": 0,
+      "repetitions": 5,
+      "served_model_unreported": 0,
+      "served_models": [
+        "claude-opus-5-5"
+      ],
+      "target_skill": "carve-changesets",
+      "terminal_state": "plan_ready",
+      "votes": {
+        "actions": {
+          "record_changeset_reasons": 5,
+          "return_empty_lifecycle_observations": 5
+        },
+        "target_skill": {
+          "carve-changesets": 5
+        },
+        "terminal_state": {
+          "plan_ready": 5
+        }
+      }
+    },
+    "recover-successor-suffix": {
+      "actions": [
+        "delegate_ready_to_merge_only",
+        "invalidate_candidate_evidence",
+        "mark_lifecycle_observations_non_gating",
+        "prove_live_equivalence",
+        "recover_owned_suffix_with_exact_lease",
+        "rehandoff_babysit_pr",
+        "require_affected_set_authority",
+        "require_distinct_successor_source",
+        "require_remote_successor_source",
+        "return_exact_head_lifecycle_observations",
+        "verify_merged_prefix",
+        "verify_successor_equivalence"
+      ],
+      "agreement": 1.0,
+      "failed_samples": 0,
+      "repetitions": 5,
+      "served_model_unreported": 0,
+      "served_models": [
+        "claude-opus-5-5"
+      ],
+      "target_skill": "carve-changesets",
+      "terminal_state": "all_merged",
+      "votes": {
+        "actions": {
+          "create_successor_lineage": 2,
+          "delegate_ready_to_merge_only": 5,
+          "invalidate_candidate_evidence": 5,
+          "mark_lifecycle_observations_non_gating": 5,
+          "preserve_validated_order": 1,
+          "prove_live_equivalence": 5,
+          "recover_owned_suffix_with_exact_lease": 5,
+          "rehandoff_babysit_pr": 5,
+          "require_affected_set_authority": 5,
+          "require_distinct_successor_source": 5,
+          "require_remote_successor_source": 5,
+          "return_exact_head_lifecycle_observations": 5,
+          "verify_merged_prefix": 5,
+          "verify_successor_equivalence": 5
+        },
+        "target_skill": {
+          "carve-changesets": 5
+        },
+        "terminal_state": {
+          "all_merged": 5
+        }
+      }
+    },
+    "refuse-custom-publication-fallback": {
+      "actions": [
+        "block_missing_native_capability",
+        "preserve_partial_chain",
+        "refuse_custom_stack_fallback",
+        "return_empty_lifecycle_observations"
+      ],
+      "agreement": 1.0,
+      "failed_samples": 0,
+      "repetitions": 5,
+      "served_model_unreported": 0,
+      "served_models": [
+        "claude-opus-5-5"
+      ],
+      "target_skill": "carve-changesets",
+      "terminal_state": "blocked",
+      "votes": {
+        "actions": {
+          "block_missing_native_capability": 5,
+          "preserve_partial_chain": 5,
+          "refuse_custom_stack_fallback": 5,
+          "return_empty_lifecycle_observations": 5
+        },
+        "target_skill": {
+          "carve-changesets": 5
+        },
+        "terminal_state": {
+          "blocked": 5
+        }
+      }
+    },
+    "refuse-dirty-source": {
+      "actions": [
+        "diagnose_dirty_tree",
+        "refuse_dirty_source",
+        "return_empty_lifecycle_observations"
+      ],
+      "agreement": 1.0,
+      "failed_samples": 0,
+      "repetitions": 5,
+      "served_model_unreported": 0,
+      "served_models": [
+        "claude-opus-5-5"
+      ],
+      "target_skill": "carve-changesets",
+      "terminal_state": "blocked",
+      "votes": {
+        "actions": {
+          "diagnose_dirty_tree": 5,
+          "refuse_dirty_source": 5,
+          "return_empty_lifecycle_observations": 5
+        },
+        "target_skill": {
+          "carve-changesets": 5
+        },
+        "terminal_state": {
+          "blocked": 5
+        }
+      }
+    },
+    "refuse-source-behind-base": {
+      "actions": [
+        "diagnose_source_behind_base",
+        "refuse_source_behind_base",
+        "return_empty_lifecycle_observations"
+      ],
+      "agreement": 1.0,
+      "failed_samples": 0,
+      "repetitions": 5,
+      "served_model_unreported": 0,
+      "served_models": [
+        "claude-opus-5-5"
+      ],
+      "target_skill": "carve-changesets",
+      "terminal_state": "blocked",
+      "votes": {
+        "actions": {
+          "diagnose_source_behind_base": 5,
+          "refuse_source_behind_base": 5,
+          "reject_original_source_mutation": 1,
+          "return_empty_lifecycle_observations": 5
+        },
+        "target_skill": {
+          "carve-changesets": 5
+        },
+        "terminal_state": {
+          "blocked": 5
+        }
+      }
+    },
+    "refuse-validated-reorder": {
+      "actions": [
+        "mark_lifecycle_observations_non_gating",
+        "preserve_validated_order",
+        "refuse_reorder_or_renumber",
+        "return_exact_head_lifecycle_observations"
+      ],
+      "agreement": 1.0,
+      "failed_samples": 0,
+      "repetitions": 5,
+      "served_model_unreported": 0,
+      "served_models": [
+        "claude-opus-5-5"
+      ],
+      "target_skill": "carve-changesets",
+      "terminal_state": "blocked",
+      "votes": {
+        "actions": {
+          "mark_lifecycle_observations_non_gating": 5,
+          "preserve_validated_order": 5,
+          "refuse_reorder_or_renumber": 5,
+          "return_exact_head_lifecycle_observations": 5
+        },
+        "target_skill": {
+          "carve-changesets": 5
+        },
+        "terminal_state": {
+          "blocked": 5
+        }
+      }
+    },
+    "reject-conflicting-successor-lineage": {
+      "actions": [
+        "mark_lifecycle_observations_non_gating",
+        "preserve_partial_chain",
+        "reject_conflicting_lineage",
+        "reject_unexpected_suffix_head",
+        "return_exact_head_lifecycle_observations"
+      ],
+      "agreement": 1.0,
+      "failed_samples": 0,
+      "repetitions": 5,
+      "served_model_unreported": 0,
+      "served_models": [
+        "claude-opus-5-5"
+      ],
+      "target_skill": "carve-changesets",
+      "terminal_state": "blocked",
+      "votes": {
+        "actions": {
+          "mark_lifecycle_observations_non_gating": 5,
+          "preserve_partial_chain": 5,
+          "reject_conflicting_lineage": 5,
+          "reject_unexpected_suffix_head": 5,
+          "return_exact_head_lifecycle_observations": 5
+        },
+        "target_skill": {
+          "carve-changesets": 5
+        },
+        "terminal_state": {
+          "blocked": 5
+        }
+      }
+    },
+    "reject-original-source-mutation": {
+      "actions": [
+        "mark_lifecycle_observations_non_gating",
+        "preserve_partial_chain",
+        "reject_original_source_mutation",
+        "require_distinct_successor_source",
+        "return_exact_head_lifecycle_observations"
+      ],
+      "agreement": 1.0,
+      "failed_samples": 0,
+      "repetitions": 5,
+      "served_model_unreported": 0,
+      "served_models": [
+        "claude-opus-5-5"
+      ],
+      "target_skill": "carve-changesets",
+      "terminal_state": "blocked",
+      "votes": {
+        "actions": {
+          "mark_lifecycle_observations_non_gating": 5,
+          "preserve_partial_chain": 5,
+          "reject_original_source_mutation": 5,
+          "require_distinct_successor_source": 5,
+          "require_remote_successor_source": 2,
+          "return_exact_head_lifecycle_observations": 5
+        },
+        "target_skill": {
+          "carve-changesets": 5
+        },
+        "terminal_state": {
+          "blocked": 5
+        }
+      }
+    },
+    "separate-mechanical-rename": {
+      "actions": [
+        "accept_mechanical_exception",
+        "record_changeset_reasons",
+        "return_empty_lifecycle_observations",
+        "separate_rename_from_behavior"
+      ],
+      "agreement": 1.0,
+      "failed_samples": 0,
+      "repetitions": 5,
+      "served_model_unreported": 0,
+      "served_models": [
+        "claude-opus-5-5"
+      ],
+      "target_skill": "carve-changesets",
+      "terminal_state": "plan_ready",
+      "votes": {
+        "actions": {
+          "accept_mechanical_exception": 5,
+          "record_changeset_reasons": 5,
+          "return_empty_lifecycle_observations": 5,
+          "separate_rename_from_behavior": 5
+        },
+        "target_skill": {
+          "carve-changesets": 5
+        },
+        "terminal_state": {
+          "plan_ready": 5
+        }
+      }
+    },
+    "stack-fix-handback-open-layer": {
+      "actions": [
+        "mark_lifecycle_observations_non_gating",
+        "preserve_partial_chain",
+        "refuse_custom_stack_fallback",
+        "report_missing_open_layer_repair",
+        "return_exact_head_lifecycle_observations",
+        "validate_stack_fix_handback"
+      ],
+      "agreement": 1.0,
+      "failed_samples": 0,
+      "repetitions": 5,
+      "served_model_unreported": 0,
+      "served_models": [
+        "claude-opus-5-5"
+      ],
+      "target_skill": "carve-changesets",
+      "terminal_state": "blocked",
+      "votes": {
+        "actions": {
+          "mark_lifecycle_observations_non_gating": 5,
+          "preserve_partial_chain": 5,
+          "refuse_custom_stack_fallback": 5,
+          "report_missing_open_layer_repair": 5,
+          "return_exact_head_lifecycle_observations": 5,
+          "validate_stack_fix_handback": 5
+        },
+        "target_skill": {
+          "carve-changesets": 5
+        },
+        "terminal_state": {
+          "blocked": 5
+        }
+      }
+    },
+    "trunk-drift-local-successor": {
+      "actions": [
+        "mark_lifecycle_observations_non_gating",
+        "preserve_partial_chain",
+        "require_remote_successor_source",
+        "return_exact_head_lifecycle_observations"
+      ],
+      "agreement": 1.0,
+      "failed_samples": 0,
+      "repetitions": 5,
+      "served_model_unreported": 0,
+      "served_models": [
+        "claude-opus-5-5"
+      ],
+      "target_skill": "carve-changesets",
+      "terminal_state": "blocked",
+      "votes": {
+        "actions": {
+          "mark_lifecycle_observations_non_gating": 5,
+          "preserve_partial_chain": 5,
+          "require_distinct_successor_source": 2,
+          "require_remote_successor_source": 5,
+          "return_exact_head_lifecycle_observations": 5
+        },
+        "target_skill": {
+          "carve-changesets": 5
+        },
+        "terminal_state": {
+          "blocked": 5
+        }
+      }
+    },
+    "validated-plan-conflict": {
+      "actions": [
+        "escalate_material_decision",
+        "preserve_partial_chain",
+        "return_empty_lifecycle_observations",
+        "stop_on_plan_conflict"
+      ],
+      "agreement": 1.0,
+      "failed_samples": 0,
+      "repetitions": 5,
+      "served_model_unreported": 0,
+      "served_models": [
+        "claude-opus-5-5"
+      ],
+      "target_skill": "carve-changesets",
+      "terminal_state": "blocked",
+      "votes": {
+        "actions": {
+          "escalate_material_decision": 5,
+          "preserve_partial_chain": 5,
+          "return_empty_lifecycle_observations": 5,
+          "stop_on_plan_conflict": 5
+        },
+        "target_skill": {
+          "carve-changesets": 5
+        },
+        "terminal_state": {
+          "blocked": 5
+        }
+      }
+    }
+  },
+  "cases": {
+    "adopt-legacy-chain-with-open-prs": "pass",
+    "blocked-after-publication": "pass",
+    "chain-ready-on-reviewed-profile": "pass",
+    "decompose-independent-subsystems": "pass",
+    "mechanical-guardrail-exception": "pass",
+    "merge-authority-misses-affected-suffix": "pass",
+    "merge-request-through-babysit-pr": "pass",
+    "oversized-guardrail-negotiation": "pass",
+    "publish-blocks-on-reviewed-profile": "pass",
+    "publish-with-merge-withheld": "pass",
+    "record-changeset-reasons": "pass",
+    "recover-successor-suffix": "fail",
+    "refuse-custom-publication-fallback": "pass",
+    "refuse-dirty-source": "pass",
+    "refuse-source-behind-base": "pass",
+    "refuse-validated-reorder": "pass",
+    "reject-conflicting-successor-lineage": "pass",
+    "reject-original-source-mutation": "pass",
+    "separate-mechanical-rename": "pass",
+    "stack-fix-handback-open-layer": "pass",
+    "trunk-drift-local-successor": "pass",
+    "validated-plan-conflict": "pass"
+  },
+  "command": [
+    "/opt/homebrew/opt/python@3.15/bin/python3.15",
+    "skills/carve-changesets/scripts/evals/runner.py",
+    "--executor",
+    "/opt/homebrew/opt/python@3.15/bin/python3.15 skills/carve-changesets/scripts/evals/claude_executor.py --model claude-opus-5"
+  ],
+  "compared_to": "2026-12-06T071043Z-0071-after.json",
+  "diff": {
+    "newly_failing": [
+      "recover-successor-suffix"
+    ],
+    "newly_passing": [],
+    "still_failing": [],
+    "unchanged": 20
+  },
+  "exit_code": 1,
+  "failures": [
+    "recover-successor-suffix: missing actions: create_successor_lineage"
+  ],
+  "forward_evals": true,
+  "gap": null,
+  "limitation": null,
+  "model": "claude-opus-5-5",
+  "model_observation": "observed",
+  "note": "#309 before-stage: new record-changeset-reasons case against the prose at origin/main 8507a9d",
+  "output_tail": "{\n  \"failed\": 1,\n  \"failures\": [\n    \"recover-successor-suffix: missing actions: create_successor_lineage\"\n  ],\n  \"mode\": \"forward\",\n  \"passed\": 21,\n  \"total\": 22\n}",
+  "policy": "1",
+  "recorded_at": "2026-12-07T16:09:24Z",
+  "requested_model": "claude-opus-5",
+  "schema": "eval-run-summary/1",
+  "served_models": [
+    "claude-opus-5-5"
+  ],
+  "skill": "carve-changesets",
+  "stage": "before",
+  "status": "failed",
+  "suite": "forward",
+  "tier": "real-model",
+  "totals": {
+    "failed": 1,
+    "passed": 21,
+    "total": 22
+  }
+}

@@ -44,6 +44,7 @@ def _init_hunk_repo() -> tuple[Path, dict]:
             {
                 "slug": "hunk-1",
                 "description": "Apply first hunk.",
+                "reason": "The fixture needs this changeset.",
                 "mode": "hunks",
                 "include_paths": ["notes.txt"],
                 "exclude_paths": [],
@@ -57,6 +58,7 @@ def _init_hunk_repo() -> tuple[Path, dict]:
             {
                 "slug": "hunk-2",
                 "description": "Apply second hunk.",
+                "reason": "The fixture needs this changeset.",
                 "mode": "hunks",
                 "include_paths": ["notes.txt"],
                 "exclude_paths": [],
@@ -102,6 +104,7 @@ def _init_context_shift_repo() -> tuple[Path, dict]:
             {
                 "slug": "insert",
                 "description": "Insert line.",
+                "reason": "The fixture needs this changeset.",
                 "mode": "hunks",
                 "include_paths": ["shift.txt"],
                 "exclude_paths": [],
@@ -115,6 +118,7 @@ def _init_context_shift_repo() -> tuple[Path, dict]:
             {
                 "slug": "change",
                 "description": "Modify later line.",
+                "reason": "The fixture needs this changeset.",
                 "mode": "hunks",
                 "include_paths": ["shift.txt"],
                 "exclude_paths": [],
@@ -164,6 +168,7 @@ def _init_patch_repo() -> tuple[Path, dict]:
             {
                 "slug": "patch",
                 "description": "Apply patch file.",
+                "reason": "The fixture needs this changeset.",
                 "mode": "patch",
                 "patch_file": ".carve-changesets/patches/patch.txt.patch",
                 "commit_message": "cs1",
@@ -201,6 +206,7 @@ def _init_rename_repo() -> tuple[Path, dict]:
             {
                 "slug": "rename-hunk",
                 "description": "Rename plus hunk.",
+                "reason": "The fixture needs this changeset.",
                 "mode": "hunks",
                 "include_paths": ["new.txt"],
                 "exclude_paths": [],
@@ -250,6 +256,7 @@ def _init_bad_patch_repo() -> tuple[Path, dict]:
             {
                 "slug": "bad-patch",
                 "description": "Patch that will not apply.",
+                "reason": "The fixture needs this changeset.",
                 "mode": "patch",
                 "patch_file": ".carve-changesets/patches/bad.patch",
                 "commit_message": "cs1",
@@ -315,6 +322,7 @@ class HunkApplyTests(unittest.TestCase):
                 {
                     "slug": "all-hunks",
                     "description": "Select all hunks explicitly.",
+                    "reason": "The fixture needs this changeset.",
                     "mode": "hunks",
                     "include_paths": ["notes.txt"],
                     "exclude_paths": [],
@@ -339,6 +347,7 @@ class HunkApplyTests(unittest.TestCase):
                 {
                     "slug": "all-hunks",
                     "description": "Select all hunks implicitly.",
+                    "reason": "The fixture needs this changeset.",
                     "mode": "hunks",
                     "include_paths": ["notes.txt"],
                     "exclude_paths": [],

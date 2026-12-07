@@ -266,16 +266,11 @@ def validate_plan(plan: Dict) -> Tuple[bool, List[str]]:
             errors.append(f"Changeset {idx} must be an object.")
             continue
 
-        for key in ("slug", "description"):
+        for key in ("slug", "description", "reason"):
             if key not in cs:
                 errors.append(f"Changeset {idx} missing required field: {key}")
-
-        if "slug" in cs and (not isinstance(cs["slug"], str) or not cs["slug"].strip()):
-            errors.append(f"Changeset {idx} has invalid slug.")
-        if "description" in cs and (
-            not isinstance(cs["description"], str) or not cs["description"].strip()
-        ):
-            errors.append(f"Changeset {idx} has invalid description.")
+            elif not isinstance(cs[key], str) or not cs[key].strip():
+                errors.append(f"Changeset {idx} has invalid {key}.")
 
         mode = str(cs.get("mode", "paths")).strip() or "paths"
         if mode not in ("paths", "patch", "hunks"):
@@ -347,6 +342,7 @@ def default_changeset(index: int) -> Dict:
         "mode": "paths",
         "slug": f"changeset-{index}",
         "description": f"Describe the intent for changeset {index}.",
+        "reason": f"Replace with why changeset {index} is needed.",
         "include_paths": ["src/**"],
         "exclude_paths": [],
         "allow_partial_files": True,

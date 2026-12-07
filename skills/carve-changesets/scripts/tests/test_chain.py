@@ -150,6 +150,7 @@ class ChainTests(unittest.TestCase):
                     {
                         "slug": "noop-3",
                         "description": "Placeholder changeset to test append-only behavior.",
+                        "reason": "The fixture needs this changeset.",
                         "include_paths": ["does-not-exist.txt"],
                         "exclude_paths": [],
                         "commit_message": "cs3",
@@ -182,6 +183,7 @@ class ChainTests(unittest.TestCase):
                     {
                         "slug": "noop-3",
                         "description": "Append only after validating the prefix.",
+                        "reason": "The fixture needs this changeset.",
                         "include_paths": ["does-not-exist.txt"],
                         "exclude_paths": [],
                         "commit_message": "cs3",
@@ -216,6 +218,7 @@ class ChainTests(unittest.TestCase):
                     {
                         "slug": "later",
                         "description": "Append only after validating the prefix.",
+                        "reason": "The fixture needs this changeset.",
                         "include_paths": ["later.txt"],
                         "exclude_paths": [],
                         "commit_message": "cs3",
