@@ -55,6 +55,10 @@ def _warn_placeholders(changeset: Dict, index: int, warnings: List[str]) -> None
     if slug.startswith("changeset-") or slug.startswith("cs-"):
         warnings.append(f"Changeset {index}: slug looks like a placeholder.")
 
+    reason = str(changeset.get("reason", "")).strip().lower()
+    if "replace with" in reason:
+        warnings.append(f"Changeset {index}: reason contains placeholder text.")
+
     pr_notes = changeset.get("pr_notes", [])
     if isinstance(pr_notes, list):
         for note in pr_notes:

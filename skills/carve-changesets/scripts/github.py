@@ -135,14 +135,17 @@ def pr_title_for(feature_title: str, index: int, total: int) -> str:
 
 
 def pr_body_for(plan: Dict, index: int, total: int, changeset: Dict) -> str:
+    # Plan validation guarantees a non-empty reason, so every body opens on
+    # why the changeset is needed before it says what changed.
     notes = changeset.get("pr_notes", []) or []
     lines = [
-        "## Overall Feature",
-        plan["feature_title"].strip(),
+        changeset["reason"].strip(),
         "",
         f"## This Changeset ({index} of {total})",
-        str(changeset.get("description", "")).strip()
-        or "Describe the intent of this changeset.",
+        changeset["description"].strip(),
+        "",
+        "## Overall Feature",
+        plan["feature_title"].strip(),
         "",
         "## Scaffolding, Flags, And Intentional Incompleteness",
     ]

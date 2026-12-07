@@ -174,8 +174,11 @@ ledger does not show as completed and live-verified.
 Run `preflight` against the exact source and base with the approved test argv.
 Use `init-plan` to create `.carve-changesets/plan.json`, then replace every
 placeholder with cohesive boundaries, ordering, intent, extraction selectors,
-validation, and intentional incompleteness. Use `hunk-preview` when textual hunk
-selection needs inspection, and require `validate --strict` before promotion.
+validation, and intentional incompleteness. Give every changeset a `reason`
+stating why it is needed, drawn from the source's commits, ticket, or
+discussion. Plan validation rejects a changeset without one, so no command
+proposes a PR body for it. Use `hunk-preview` when textual hunk selection needs
+inspection, and require `validate --strict` before promotion.
 
 At this phase the plan is the only writable truth. Do not create changeset refs
 or perform remote operations. Return `plan_ready` when proposal is the requested
@@ -237,16 +240,17 @@ missing remote source blocks with the prerequisite named.
 `push-chain` manifest names the exact remote, trunk, ordered branches,
 expected-old and proposed heads, and lineage refs. A `pr-create` manifest adds
 each layer's PR identity or expected absence, draft or ready state, and
-human-readable title and body; read
-[the cognitive prose contract](references/cognitive-prose.md) before approving
-one. Executing a manifest needs `--execute`, the exact approved manifest, and
-the operation's acknowledgement, and it re-derives the manifest from fresh state
-before invoking `gh stack push` or `gh stack submit`. Under a profile without
-fenced push or submit, execution returns `blocked` before any effect. Use
-`status --allow-stack-state-refresh` to reconstruct published truth from native
-topology, live git, and GitHub rather than a local cache; plain `status` is
-side-effect-free passive evidence with native topology unavailable, and
-`--local-only` cannot be combined with the refresh flag.
+human-readable title and body. Each body opens on its changeset's `reason`, then
+gives the changeset's description, the overall feature, and its scaffolding
+notes; read [the cognitive prose contract](references/cognitive-prose.md) before
+approving one. Executing a manifest needs `--execute`, the exact approved
+manifest, and the operation's acknowledgement, and it re-derives the manifest
+from fresh state before invoking `gh stack push` or `gh stack submit`. Under a
+profile without fenced push or submit, execution returns `blocked` before any
+effect. Use `status --allow-stack-state-refresh` to reconstruct published truth
+from native topology, live git, and GitHub rather than a local cache; plain
+`status` is side-effect-free passive evidence with native topology unavailable,
+and `--local-only` cannot be combined with the refresh flag.
 
 Delegate each exact PR to `babysit-pr` using the policy and evidence in the
 suite handoff reference, with stack mutation and merge authority withheld from

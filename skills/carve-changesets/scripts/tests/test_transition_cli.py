@@ -116,11 +116,13 @@ class TransitionCliTests(unittest.TestCase):
                         {
                             "slug": "one",
                             "description": "Layer one",
+                            "reason": "Reports cannot start until layer one exists.",
                             "include_paths": ["one.txt"],
                         },
                         {
                             "slug": "two",
                             "description": "Layer two",
+                            "reason": "Layer two lets reports finish.",
                             "include_paths": ["two.txt"],
                         },
                     ],
@@ -1036,6 +1038,59 @@ class TransitionCliTests(unittest.TestCase):
         )
         self.assertEqual("changed_unexpectedly", lineage["disposition"])
         self.assertIn("[ERROR]", errors.getvalue())
+
+    def _pr_create_preview(self) -> tuple[int, str, str]:
+        output = StringIO()
+        errors = StringIO()
+        with (
+            mock.patch.object(cli_mod, "pull_requests_for_source", return_value=[]),
+            chdir(self.repo),
+            redirect_stdout(output),
+            redirect_stderr(errors),
+        ):
+            status = main(
+                (
+                    "pr-create",
+                    "--plan",
+                    str(self.plan),
+                    "--allow-stack-state-refresh",
+                )
+            )
+        return status, output.getvalue(), errors.getvalue()
+
+    def test_pr_create_preview_opens_each_body_on_its_reason(self) -> None:
+        status, output, errors = self._pr_create_preview()
+
+        self.assertEqual(0, status, errors)
+        manifest = json.loads(output)
+        bodies = [item["body"] for item in manifest["expected_pull_requests"]]
+        self.assertEqual(2, len(bodies))
+        for body, reason, description, index in (
+            (bodies[0], "Reports cannot start until layer one exists.", "Layer one", 1),
+            (bodies[1], "Layer two lets reports finish.", "Layer two", 2),
+        ):
+            with self.subTest(index=index):
+                self.assertTrue(body.startswith(reason + "\n\n"), body)
+                headings = [
+                    f"## This Changeset ({index} of 2)\n{description}\n",
+                    "## Overall Feature\nFeature report\n",
+                    "## Scaffolding, Flags, And Intentional Incompleteness\n",
+                ]
+                positions = [body.index(heading) for heading in headings]
+                self.assertEqual(sorted(positions), positions, body)
+
+    def test_pr_create_preview_proposes_no_body_for_a_changeset_without_reason(
+        self,
+    ) -> None:
+        plan = json.loads(self.plan.read_text())
+        del plan["changesets"][1]["reason"]
+        self.plan.write_text(json.dumps(plan) + "\n")
+
+        status, output, _errors = self._pr_create_preview()
+
+        self.assertEqual(1, status)
+        self.assertNotIn("expected_pull_requests", output)
+        self.assertIn("[ERROR] Changeset 2 missing required field: reason", output)
 
     def test_submit_execution_does_not_fall_back_to_legacy_pr_creation(self) -> None:
         plan = json.loads(self.plan.read_text())

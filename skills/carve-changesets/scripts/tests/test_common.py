@@ -45,6 +45,7 @@ class CommonTests(unittest.TestCase):
                 {
                     "slug": "one",
                     "description": "One.",
+                    "reason": "The fixture needs this changeset.",
                     "include_paths": ["a.txt"],
                 }
             ],
