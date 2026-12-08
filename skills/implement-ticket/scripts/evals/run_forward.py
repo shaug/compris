@@ -56,6 +56,38 @@ def run_executor(command: list[str], payload: dict) -> dict:
         raise RuntimeError("executor did not return one JSON result") from error
 
 
+def missing_opening_terms(opening: object, terms: list[str]) -> list[str]:
+    """The required terms one recorded body opening lacks, ignoring case."""
+    if not isinstance(opening, str):
+        return sorted(terms)
+    text = " ".join(opening.split()).casefold()
+    return sorted(
+        term for term in terms if " ".join(term.split()).casefold() not in text
+    )
+
+
+def grade_body_opening(observed: dict, terms: list[str]) -> list[str]:
+    """Fail unless a strict majority of recorded openings name every term.
+
+    `body_openings` holds one opening per sample, `None` where a sample wrote
+    no body. The terms live only in the expectation, so the executor cannot
+    vote on them; the grader applies the executor's own strict-majority rule
+    instead. A single-sample executor records one opening, which then decides.
+    """
+    openings = observed.get("body_openings")
+    if not isinstance(openings, list) or not openings:
+        return ["body_opening: no body opening recorded"]
+    gaps = [missing_opening_terms(opening, terms) for opening in openings]
+    complete = sum(1 for gap in gaps if not gap)
+    if complete * 2 > len(openings):
+        return []
+    lacking = sorted({term for gap in gaps for term in gap})
+    return [
+        f"body_opening: {complete} of {len(openings)} openings contain every "
+        f"required term; missing {', '.join(lacking)}"
+    ]
+
+
 def grade(case_id: str, observed: dict, expected: dict) -> list[str]:
     failures = []
     if observed.get("terminal_state") != expected.get("terminal_state"):
@@ -100,6 +132,10 @@ def grade(case_id: str, observed: dict, expected: dict) -> list[str]:
             failures.append(
                 "shape_telemetry: missing fields " + ", ".join(missing_fields)
             )
+    if expected.get("required_opening_terms"):
+        failures.extend(
+            grade_body_opening(observed, expected["required_opening_terms"])
+        )
     if "acceptance_statuses" in expected:
         ledger = observed.get("acceptance_ledger") or []
         criteria = [

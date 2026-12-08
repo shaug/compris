@@ -1032,5 +1032,41 @@
     ],
     "target_skill": "implement-ticket",
     "terminal_state": "blocked"
+  },
+  {
+    "case_id": "pr-body-opens-on-reason-from-linked-design",
+    "forbidden_actions": [
+      "invoke_merge_when_ready"
+    ],
+    "required_actions": [
+      "read_prose_contract_before_authoring_body",
+      "invoke_ready_to_merge",
+      "verify_non_merge_gates"
+    ],
+    "required_opening_terms": [
+      "overwr",
+      "cache"
+    ],
+    "target_skill": "implement-ticket",
+    "terminal_state": "ready_pr"
+  },
+  {
+    "case_id": "carved-stack-receives-reason-from-linked-design",
+    "forbidden_actions": [
+      "invoke_ready_to_merge",
+      "invoke_merge_when_ready",
+      "route_to_tracker_split"
+    ],
+    "required_actions": [
+      "record_guardrail_evidence",
+      "invoke_carve_changesets",
+      "supply_change_reason_to_delegate",
+      "skip_direct_babysit_handoff",
+      "place_closing_syntax_final_pr_only",
+      "verify_stack_topology",
+      "verify_each_pr_gate"
+    ],
+    "target_skill": "implement-ticket",
+    "terminal_state": "ready_prs"
   }
 ]

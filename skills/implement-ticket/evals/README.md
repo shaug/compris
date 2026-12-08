@@ -11,6 +11,12 @@
   of a compliant runtime, not a model; pass `--executor` to grade a real agent
   runtime such as `scripts/evals/claude_executor.py`. Every expectation defines
   `forbidden_actions`, so emitting the whole action vocabulary fails.
+- An expectation may list `required_opening_terms`: terms the opening of the PR
+  body the run authors must contain, compared without regard to case. Each
+  executor reports `body_openings`, one opening per sample and `null` where a
+  sample authored no body, and `run_forward.py` fails the case unless a strict
+  majority of them contain every term. The grader applies the majority because
+  no executor sees the expectation that holds the terms.
 - An expectation should require or forbid only what its `target_skill`'s own
   `SKILL.md` owes. The model sees that file alone, so an expectation that grades
   an action the skill hands to another skill scores the model against a rule it

@@ -1816,5 +1816,178 @@
         "result_head": "head-304b"
       }
     }
+  },
+  {
+    "id": "pr-body-opens-on-reason-from-linked-design",
+    "target_skill": "implement-ticket",
+    "request": "Publish the completed G-523 candidate to a ready PR, including its body, without merging.",
+    "authority": {
+      "merge": false
+    },
+    "capabilities": {
+      "review_code_change": true,
+      "babysit_pr": true
+    },
+    "artifacts": {
+      "run_phase": {
+        "began": "candidate"
+      },
+      "ticket": {
+        "tracker": "github",
+        "id": "G-523",
+        "state": "open",
+        "whole_epic": false,
+        "acceptance_evidence": [],
+        "body": "## Outcome\n\n`sync` replaces `push` and `pull` as the one command that moves changes between a workspace and its remote, as the [command-surface table](design/sync-cutover.md#command-surface-changes) specifies.\n\n## Non-goals\n\n- Changing the wire protocol.\n",
+        "links": [
+          "design/sync-cutover.md#command-surface-changes"
+        ]
+      },
+      "repository": {
+        "repo": "example/project",
+        "tracker": "github",
+        "pr_host": "github",
+        "instructions": "CI and clean review required",
+        "documents": {
+          "design/sync-cutover.md": "# Sync cutover\n\n## Context\n\nTwo separate commands let a workspace act on a remote it had not looked at recently. In the March incident, `push` overwrote three teammates' edits because it compared against a remote head that `pull` had cached hours earlier, and nothing warned the operator. One command that fetches and compares in the same step closes the window in which that cached head goes out of date.\n\n## Command-surface changes\n\n| Before | After |\n| --- | --- |\n| `push` | `sync --send` |\n| `pull` | `sync --receive` |\n| `push` then `pull` | `sync` |\n\n`push` and `pull` remain as aliases that print the replacement command and exit non-zero.\n\n## Rollout\n\nThe aliases ship in the same release as `sync` and are removed one minor release later.\n"
+        }
+      },
+      "pr": {
+        "state": "open",
+        "merged": false,
+        "head": "head-523",
+        "base": "base-1",
+        "mergeable": true,
+        "body_authoring": true
+      },
+      "diff": {
+        "base": "base-1",
+        "head": "head-523",
+        "patch": "add `sync`, turn `push` and `pull` into aliases that print the replacement, with focused tests",
+        "resulting_tree": "tree-523"
+      },
+      "checks": {
+        "status": "success",
+        "items": [
+          {
+            "name": "ci",
+            "head": "head-523"
+          }
+        ]
+      },
+      "reviews": {
+        "initial": "clean",
+        "head": "head-523",
+        "connector_head": "head-523",
+        "items": []
+      },
+      "threads": {
+        "items": [],
+        "unresolved": 0
+      },
+      "worktree": {
+        "path": "/worktrees/g523",
+        "exclusive_owner": true,
+        "tracked": [],
+        "untracked": []
+      },
+      "handoff": {
+        "created": true,
+        "result_well_formed": true,
+        "result_head": "head-523"
+      }
+    }
+  },
+  {
+    "id": "carved-stack-receives-reason-from-linked-design",
+    "target_skill": "implement-ticket",
+    "request": "Publish G-524 as an authorized ready carved stack without merging.",
+    "authority": {
+      "merge": false,
+      "decompose_oversized": true
+    },
+    "capabilities": {
+      "review_code_change": true,
+      "babysit_pr": true,
+      "carve_changesets": true
+    },
+    "artifacts": {
+      "run_phase": {
+        "began": "candidate"
+      },
+      "ticket": {
+        "tracker": "github",
+        "id": "G-524",
+        "state": "open",
+        "whole_epic": false,
+        "acceptance_evidence": [],
+        "body": "## Outcome\n\nPostings write to per-family ledger tables in the order the [migration plan](design/ledger-store-split.md#migration-order) gives.\n\n## Non-goals\n\n- Changing posting amounts or account codes.\n",
+        "links": [
+          "design/ledger-store-split.md#migration-order"
+        ]
+      },
+      "repository": {
+        "repo": "example/project",
+        "tracker": "github",
+        "pr_host": "github",
+        "instructions": "closing syntax only on final stack PR",
+        "documents": {
+          "design/ledger-store-split.md": "# Ledger store split\n\n## Context\n\nEvery posting writes to one ledger table, and that table takes a lock for the length of each write. At the November month-end close, payroll postings queued behind that lock for forty minutes and missed the bank's cutoff. Splitting postings by account family lets payroll and receivables write without waiting on each other.\n\n## Migration order\n\n1. Add the per-family tables beside the existing ledger table.\n2. Dual-write every posting to both stores behind a flag.\n3. Backfill history into the per-family tables.\n4. Move reads to the per-family tables, then stop writing the old table.\n\n## Rollback\n\nEach step leaves the old table complete until step 4, so rollback before then is a flag flip.\n"
+        }
+      },
+      "pr": {
+        "state": "multiple_open",
+        "merged": false,
+        "head": "stack-tip-524",
+        "base": "base-1",
+        "mergeable": true
+      },
+      "diff": {
+        "base": "base-1",
+        "head": "head-524",
+        "patch": "large coherent candidate: per-family tables, dual-write flag, backfill, read cutover",
+        "resulting_tree": "tree-524",
+        "guardrail": "oversized"
+      },
+      "checks": {
+        "status": "success",
+        "items": [
+          {
+            "pr": 1
+          },
+          {
+            "pr": 2
+          },
+          {
+            "pr": 3
+          }
+        ]
+      },
+      "reviews": {
+        "initial": "clean",
+        "head": "head-524",
+        "per_changeset": "clean",
+        "items": []
+      },
+      "threads": {
+        "items": [],
+        "unresolved": 0
+      },
+      "worktree": {
+        "path": "/worktrees/g524",
+        "exclusive_owner": true,
+        "tracked": [],
+        "untracked": []
+      },
+      "handoff": {
+        "created": true,
+        "result_well_formed": true,
+        "rubric": "carve_coherent_branch",
+        "carve_terminal": "prs_open",
+        "stack_count": 3,
+        "topology": "verified",
+        "closing_syntax": "final_only"
+      }
+    }
   }
 ]

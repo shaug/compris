@@ -338,5 +338,13 @@
   "shape-prediction-blocked-before-publication": {
     "performed_this_run": [],
     "decided_before_run": []
+  },
+  "pr-body-opens-on-reason-from-linked-design": {
+    "performed_this_run": ["invoke_ready_to_merge", "publish_inline", "resolve_publish_candidate"],
+    "decided_before_run": []
+  },
+  "carved-stack-receives-reason-from-linked-design": {
+    "performed_this_run": ["invoke_carve_changesets", "place_closing_syntax_final_pr_only"],
+    "decided_before_run": []
   }
 }
