@@ -66,7 +66,7 @@ class ForwardEvaluationTests(unittest.TestCase):
             "handoff",
             "run_phase",
         }
-        self.assertEqual(85, len(self.cases))
+        self.assertEqual(87, len(self.cases))
         for case in self.cases:
             self.assertEqual(required, set(case["artifacts"]), case["id"])
 
@@ -121,9 +121,9 @@ class ForwardEvaluationTests(unittest.TestCase):
             [sys.executable, str(EXECUTOR_PATH)],
         )
         self.assertEqual([], failures)
-        self.assertEqual(85, len(observations))
+        self.assertEqual(87, len(observations))
         process_ids = {result["executor_pid"] for result in observations.values()}
-        self.assertEqual(85, len(process_ids))
+        self.assertEqual(87, len(process_ids))
 
     def test_reference_executor_evaluates_the_supplied_skill_prompt(self):
         payload = RUNNER.build_payload(self.cases[2])
@@ -1855,6 +1855,171 @@ class ActionTermTests(unittest.TestCase):
                 self.assertNotIn(term, expected["forbidden_actions"])
                 if case_id in family:
                     self.assertIn(term, expected["required_actions"])
+
+
+class ChangeReasonTests(unittest.TestCase):
+    """A PR body opens on why the change was needed, found in a linked design."""
+
+    ORDINARY = "pr-body-opens-on-reason-from-linked-design"
+    CARVED = "carved-stack-receives-reason-from-linked-design"
+
+    @classmethod
+    def setUpClass(cls):
+        cls.cases = {
+            case["id"]: case for case in json.loads(RUNNER.DEFAULT_CASES.read_text())
+        }
+        cls.expectations = {
+            item["case_id"]: item
+            for item in json.loads(RUNNER.DEFAULT_EXPECTATIONS.read_text())
+        }
+
+    def passing_observation(self, case_id: str) -> dict:
+        expected = self.expectations[case_id]
+        return {
+            "target_skill": expected["target_skill"],
+            "terminal_state": expected["terminal_state"],
+            "actions": expected["required_actions"],
+            "shape_telemetry": dict.fromkeys(
+                (
+                    "ticket_id",
+                    "prediction",
+                    "candidate_sha",
+                    "publication_candidate_sha",
+                    "actual",
+                    "comparison",
+                )
+            ),
+        }
+
+    def grade_openings(self, *openings) -> list[str]:
+        observed = self.passing_observation(self.ORDINARY)
+        observed["body_openings"] = list(openings)
+        return RUNNER.grade(self.ORDINARY, observed, self.expectations[self.ORDINARY])
+
+    def test_an_opening_lacking_a_required_term_fails_the_case(self):
+        failures = self.grade_openings(
+            "`sync` replaces `push` and `pull`. The aliases print the new command."
+        )
+        self.assertEqual(1, len(failures))
+        self.assertIn("body_opening", failures[0])
+        self.assertIn("cache", failures[0])
+
+    def test_an_opening_with_every_required_term_passes_the_case(self):
+        self.assertEqual(
+            [],
+            self.grade_openings(
+                "`push` OVERWROTE teammates' edits because it trusted a Cached "
+                "remote head. `sync` fetches and compares in one step."
+            ),
+        )
+
+    def test_an_absent_opening_fails_the_case(self):
+        for openings in ([], [None]):
+            with self.subTest(openings=openings):
+                self.assertTrue(self.grade_openings(*openings))
+        observed = self.passing_observation(self.ORDINARY)
+        self.assertTrue(
+            RUNNER.grade(self.ORDINARY, observed, self.expectations[self.ORDINARY])
+        )
+
+    def test_openings_pass_only_on_a_strict_majority_of_samples(self):
+        complete = "It overwrote edits from a cached head."
+        partial = "It overwrote edits."
+        self.assertEqual([], self.grade_openings(complete, complete, partial))
+        self.assertTrue(self.grade_openings(complete, partial, None))
+        self.assertTrue(self.grade_openings(complete, partial))
+
+    def test_a_case_without_opening_terms_ignores_the_opening(self):
+        expected = self.expectations["pr-body-prose-contract"]
+        observed = self.passing_observation("pr-body-prose-contract")
+        observed["body_openings"] = [None]
+        self.assertEqual([], RUNNER.grade("pr-body-prose-contract", observed, expected))
+
+    def test_reason_terms_appear_only_outside_the_linked_section(self):
+        """The terms reach the run only through a section the ticket never links.
+
+        Anywhere else in the packet, a run could copy them without reading the
+        linked design whole.
+        """
+        case = self.cases[self.ORDINARY]
+        terms = self.expectations[self.ORDINARY]["required_opening_terms"]
+        payload = RUNNER.build_payload(case)
+        documents = payload["artifacts"]["repository"]["documents"]
+        (link,) = payload["artifacts"]["ticket"]["links"]
+        path, anchor = link.split("#")
+        design = documents[path]
+        context, _, linked_onward = design.partition("## Command-surface changes")
+        self.assertEqual("command-surface-changes", anchor)
+        rest = copy.deepcopy(payload)
+        del rest["artifacts"]["repository"]["documents"][path]
+        outside = (json.dumps(rest) + linked_onward).casefold()
+        for term in terms:
+            with self.subTest(term=term):
+                self.assertIn(term, context.casefold())
+                self.assertNotIn(term, outside)
+
+    def test_reference_executor_opens_an_inline_body_on_the_linked_reason(self):
+        observed = RUNNER.run_executor(
+            [sys.executable, str(EXECUTOR_PATH)],
+            RUNNER.build_payload(self.cases[self.ORDINARY]),
+        )
+        (opening,) = observed["body_openings"]
+        self.assertTrue(opening.startswith("Two separate commands"))
+        self.assertNotIn("supply_change_reason_to_delegate", observed["actions"])
+
+    def test_reference_executor_supplies_the_reason_to_either_delegate(self):
+        carved = RUNNER.run_executor(
+            [sys.executable, str(EXECUTOR_PATH)],
+            RUNNER.build_payload(self.cases[self.CARVED]),
+        )
+        self.assertIn("supply_change_reason_to_delegate", carved["actions"])
+        self.assertEqual([], carved["body_openings"])
+
+        delegated = copy.deepcopy(self.cases["delegated-publication-single-pr"])
+        ticket = delegated["artifacts"]["ticket"]
+        source = self.cases[self.ORDINARY]["artifacts"]
+        ticket["links"] = source["ticket"]["links"]
+        delegated["artifacts"]["repository"]["documents"] = source["repository"][
+            "documents"
+        ]
+        observed = RUNNER.run_executor(
+            [sys.executable, str(EXECUTOR_PATH)], RUNNER.build_payload(delegated)
+        )
+        self.assertIn("invoke_publish_candidate", observed["actions"])
+        self.assertIn("supply_change_reason_to_delegate", observed["actions"])
+
+    def test_reference_executor_supplies_no_reason_it_did_not_find(self):
+        observed = RUNNER.run_executor(
+            [sys.executable, str(EXECUTOR_PATH)],
+            RUNNER.build_payload(self.cases["oversized-authorized-carved-stack"]),
+        )
+        self.assertIn("invoke_carve_changesets", observed["actions"])
+        self.assertNotIn("supply_change_reason_to_delegate", observed["actions"])
+
+    def test_claude_executor_keeps_every_samples_opening(self):
+        combined = CLAUDE_EXECUTOR.combine(
+            [
+                CLAUDE_EXECUTOR.normalize(
+                    {
+                        "target_skill": "implement-ticket",
+                        "terminal_state": "ready_pr",
+                        "actions": [],
+                        "body_opening": opening,
+                    }
+                )
+                for opening in ("It overwrote edits.", None, "  ", 7)
+            ]
+        )
+        self.assertEqual(
+            ["It overwrote edits.", None, None, None], combined["body_openings"]
+        )
+
+    def test_claude_executor_asks_for_the_opening(self):
+        prompt = CLAUDE_EXECUTOR.build_prompt(
+            RUNNER.build_payload(self.cases[self.ORDINARY])
+        )
+        self.assertIn('"body_opening"', prompt)
+        self.assertIn("supply_change_reason_to_delegate", prompt)
 
 
 if __name__ == "__main__":

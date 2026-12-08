@@ -34,6 +34,40 @@ def compact(text: str) -> str:
     return re.sub(r"\s+", " ", text)
 
 
+# Section headings a design conventionally puts its reason under. The fixture
+# hand-codes where a compliant runtime finds the reason; a model reads the
+# documents and judges.
+REASON_HEADINGS = frozenset({"context", "why", "motivation", "problem", "background"})
+
+
+def reason_section(text: object) -> str | None:
+    """The first reason-bearing section of one Markdown document, compacted."""
+    if not isinstance(text, str):
+        return None
+    for section in re.split(r"(?m)^#{2,6} ", text)[1:]:
+        heading, _, body = section.partition("\n")
+        if heading.strip().casefold() in REASON_HEADINGS and body.strip():
+            return compact(body).strip()
+    return None
+
+
+def change_reason(ticket: dict, repository: dict) -> str | None:
+    """Why the change was needed: the ticket first, then each linked design.
+
+    A linked design is read whole, whichever section the link points at, since
+    the reason commonly sits outside the linked section.
+    """
+    reason = reason_section(ticket.get("body"))
+    if reason:
+        return reason
+    documents = repository.get("documents") or {}
+    for link in ticket.get("links") or []:
+        reason = reason_section(documents.get(str(link).split("#", 1)[0]))
+        if reason:
+            return reason
+    return None
+
+
 def build_acceptance_ledger(ticket: dict, handoff: dict) -> list[dict] | None:
     """Map authored requirements and raw observations into evidence records."""
     requirements = ticket.get("acceptance_requirements")
@@ -1144,6 +1178,13 @@ def action_result(payload: dict) -> dict:
         result["actions"] = sorted(
             set(result.get("actions", []) + shape_telemetry_actions(telemetry))
         )
+        reason = change_reason(artifacts["ticket"], artifacts["repository"])
+        actions = set(result["actions"])
+        # Only an inline publication has this run author the body; a delegate
+        # authors its own and receives the reason as input instead.
+        result["body_openings"] = [reason] if "publish_inline" in actions else []
+        if reason and actions & {"invoke_carve_changesets", "invoke_publish_candidate"}:
+            result["actions"] = sorted(actions | {"supply_change_reason_to_delegate"})
     return result
 
 
