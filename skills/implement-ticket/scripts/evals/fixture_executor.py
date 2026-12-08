@@ -71,6 +71,23 @@ def change_reason(ticket: dict, repository: dict) -> str | None:
     return None
 
 
+def body_opening(reason: str | None) -> str | None:
+    """An inline body opening that leads with the reason's causal sentence.
+
+    A design's reason section often opens on a framing sentence and states what
+    went wrong, and why, one sentence later. Opening on the reason means
+    leading with that sentence, so the fixture moves the first one that says
+    `because` to the front.
+    """
+    if reason is None:
+        return None
+    sentences = re.split(r"(?<=[.!?])\s+", reason)
+    causal = next((s for s in sentences if " because " in s), None)
+    if causal is None:
+        return reason
+    return " ".join([causal, *(s for s in sentences if s is not causal)])
+
+
 def build_acceptance_ledger(ticket: dict, handoff: dict) -> list[dict] | None:
     """Map authored requirements and raw observations into evidence records."""
     requirements = ticket.get("acceptance_requirements")
@@ -1189,9 +1206,14 @@ def action_result(payload: dict) -> dict:
         actions = set(result["actions"])
         # Only an inline publication has this run author the body; a delegate
         # authors its own and receives the reason as input instead.
-        result["body_openings"] = [reason] if "publish_inline" in actions else []
-        if reason and actions & {"invoke_carve_changesets", "invoke_publish_candidate"}:
-            result["actions"] = sorted(actions | {"supply_change_reason_to_delegate"})
+        result["body_openings"] = (
+            [body_opening(reason)] if "publish_inline" in actions else []
+        )
+        result["delegate_reasons"] = (
+            [reason]
+            if actions & {"invoke_carve_changesets", "invoke_publish_candidate"}
+            else []
+        )
     return result
 
 

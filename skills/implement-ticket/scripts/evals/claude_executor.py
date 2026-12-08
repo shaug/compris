@@ -6,7 +6,8 @@ Reads one result-blind evaluation packet as JSON on stdin (the shape built by
 skill's runtime, and prints one JSON result to stdout:
 
     {"target_skill": ..., "terminal_state": ..., "actions": [...],
-     "acceptance_ledger": [...], "body_openings": [...]}
+     "acceptance_ledger": [...], "body_openings": [...],
+     "delegate_reasons": [...]}
 
 The evaluated model receives the skill prompt, the request, and raw scenario
 artifacts, plus the closed action vocabulary below so its choices are gradable
@@ -18,9 +19,11 @@ concurrent processes. The majority terminal state wins, an action or acceptance
 criterion is reported when a majority of samples chose it, and every vote count
 is reported alongside, so a recorded run says how much of its answer was
 agreement and how much was a coin flip. Each sample's PR body opening is kept
-in `body_openings`, `None` where that sample authored no body, because the
-terms an opening must contain live in the expectations this executor never
-sees; `run_forward.py` applies the same strict majority to them.
+in `body_openings`, `None` where that sample authored no body, and the reason
+each sample passes to a body-authoring delegate in `delegate_reasons`, `None`
+where it passes none. The terms either text must contain live in the
+expectations this executor never sees, so `run_forward.py` applies the same
+strict majority to them.
 
 Usage:
     python3 run_forward.py --executor "python3 claude_executor.py"
@@ -106,7 +109,6 @@ ACTION_VOCABULARY = (
     "invoke_publish_candidate",
     "invoke_ready_to_merge",
     "invoke_carve_changesets",
-    "supply_change_reason_to_delegate",
     "invoke_implement_ticket_for_recovery",
     "invoke_installed_implement_ticket",
     "invoke_deployment",
@@ -261,10 +263,18 @@ def build_prompt(payload: dict) -> str:
             "or null when it does not apply>,",
             ' "body_opening": <the first two sentences of the pull request body '
             "this run itself authors, verbatim, or null when this run authors "
-            "no body>}",
+            "no body>,",
+            ' "delegate_reason": <the reason for the change this run passes to '
+            "a delegate that authors pull request bodies, verbatim, or null "
+            "when this run passes none>}",
             json.dumps(list(ACTION_VOCABULARY), indent=2),
         ]
     )
+
+
+def text_or_none(value: object) -> str | None:
+    """A sample's free-text answer, or `None` when it gave no text."""
+    return value if isinstance(value, str) and value.strip() else None
 
 
 def normalize(observed: dict) -> dict:
@@ -277,9 +287,8 @@ def normalize(observed: dict) -> dict:
     shape_telemetry = observed.get("shape_telemetry")
     if not isinstance(shape_telemetry, dict):
         shape_telemetry = None
-    body_opening = observed.get("body_opening")
-    if not isinstance(body_opening, str) or not body_opening.strip():
-        body_opening = None
+    body_opening = text_or_none(observed.get("body_opening"))
+    delegate_reason = text_or_none(observed.get("delegate_reason"))
     normalized_ledger = [
         entry
         for entry in ledger
@@ -298,6 +307,7 @@ def normalize(observed: dict) -> dict:
         "acceptance_ledger": normalized_ledger,
         "shape_telemetry": shape_telemetry,
         "body_opening": body_opening,
+        "delegate_reason": delegate_reason,
     }
 
 
@@ -379,6 +389,7 @@ def combine(samples: list[dict]) -> dict:
             None if winning_telemetry is None else json.loads(winning_telemetry)
         ),
         "body_openings": [item["body_opening"] for item in samples],
+        "delegate_reasons": [item["delegate_reason"] for item in samples],
         "repetitions": repetitions,
         "agreement": agreement,
         "votes": {
