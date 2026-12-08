@@ -1971,6 +1971,19 @@ class ChangeReasonTests(unittest.TestCase):
             failures[0],
         )
 
+    def test_a_delegate_reason_term_counts_only_where_a_word_begins(self):
+        """`blocking` must not name `lock`, while `locked` still does."""
+        describes_change = (
+            "Split postings by account family so payroll and receivables "
+            "write without blocking each other."
+        )
+        names_cause = "Payroll postings were locked out until the bank cutoff."
+        failures = self.grade_reasons(*[describes_change] * 5)
+        self.assertEqual(1, len(failures))
+        self.assertIn("0 of 5 reasons", failures[0])
+        self.assertIn("missing lock", failures[0])
+        self.assertEqual([], self.grade_reasons(*[names_cause] * 5))
+
     def test_an_absent_delegate_reason_fails_the_carved_case(self):
         for reasons in ([], [None]):
             with self.subTest(reasons=reasons):
@@ -2004,7 +2017,8 @@ class ChangeReasonTests(unittest.TestCase):
         Anywhere else in the scenario, a run could copy them without reading
         the linked design whole. The skill prose is the same for every case and
         states no case's reason, but its words can contain a term: `blocked`
-        contains `lock`. So the prose need only lack one term of each set.
+        contains `lock`. So the prose need only lack one term of each set; the
+        delegate-reason grader also matches a term only where a word begins.
         """
         for case_id, key, heading, linked_anchor in (
             (

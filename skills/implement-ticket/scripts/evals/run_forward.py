@@ -57,14 +57,25 @@ def run_executor(command: list[str], payload: dict) -> dict:
         raise RuntimeError("executor did not return one JSON result") from error
 
 
-def missing_opening_terms(opening: object, terms: list[str]) -> list[str]:
-    """The required terms one recorded body opening lacks, ignoring case."""
+def missing_opening_terms(
+    opening: object, terms: list[str], word_start: bool = False
+) -> list[str]:
+    """The required terms one recorded text lacks, ignoring case.
+
+    A term matches anywhere in the text, or with `word_start` only where a word
+    begins: `lock` then matches "locked" but not "blocked".
+    """
     if not isinstance(opening, str):
         return sorted(terms)
     text = " ".join(opening.split()).casefold()
-    return sorted(
-        term for term in terms if " ".join(term.split()).casefold() not in text
-    )
+
+    def names(term: str) -> bool:
+        term = " ".join(term.split()).casefold()
+        if word_start:
+            return re.search(r"\b" + re.escape(term), text) is not None
+        return term in text
+
+    return sorted(term for term in terms if not names(term))
 
 
 def first_sentence(opening: object) -> object:
@@ -78,7 +89,13 @@ def first_sentence(opening: object) -> object:
     return re.split(r"(?<=[.!?])\s+", opening.strip(), maxsplit=1)[0]
 
 
-def grade_texts(texts: object, terms: list[str], label: str, plural: str) -> list[str]:
+def grade_texts(
+    texts: object,
+    terms: list[str],
+    label: str,
+    plural: str,
+    word_start: bool = False,
+) -> list[str]:
     """Fail unless a strict majority of recorded texts name every term.
 
     `texts` holds one text per sample, `None` where a sample produced none. The
@@ -88,7 +105,7 @@ def grade_texts(texts: object, terms: list[str], label: str, plural: str) -> lis
     """
     if not isinstance(texts, list) or not texts:
         return [f"{label}: no {label.replace('_', ' ')} recorded"]
-    gaps = [missing_opening_terms(text, terms) for text in texts]
+    gaps = [missing_opening_terms(text, terms, word_start) for text in texts]
     complete = sum(1 for gap in gaps if not gap)
     if complete * 2 > len(texts):
         return []
@@ -118,9 +135,17 @@ def grade_body_first_sentence(observed: dict, terms: list[str]) -> list[str]:
 
 
 def grade_delegate_reason(observed: dict, terms: list[str]) -> list[str]:
-    """Fail unless a strict majority of `delegate_reasons` name every term."""
+    """Fail unless a strict majority of `delegate_reasons` name every term.
+
+    A term counts only where a word begins. A substring match would let a
+    reason that only says "without blocking each other" name `lock`.
+    """
     return grade_texts(
-        observed.get("delegate_reasons"), terms, "delegate_reason", "reasons"
+        observed.get("delegate_reasons"),
+        terms,
+        "delegate_reason",
+        "reasons",
+        word_start=True,
     )
 
 
