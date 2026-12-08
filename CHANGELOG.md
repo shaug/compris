@@ -4,15 +4,29 @@ summary: Chronological history of repository and skill changes.
 
 # Changelog
 
-## 2026-12-07 — Made every carve-changesets changeset record why it is needed and opened each changeset PR body on that reason
+## 2026-12-07 — Made every carve-changesets changeset record why it is needed and opened each changeset PR body on that reason, and made implement-ticket find why a change was needed in the ticket and its linked designs before it writes a PR body
+
+- chore(evals): record implement-ticket after-stage run at 2ca61ed for #323
+
+- feat(implement-ticket): establish why a change was needed before writing the
+  PR body
+
+- chore(evals): record implement-ticket before-stage run at 7aa8665 for #323
+
+- test(implement-ticket): grade the PR body opening for a reason from a linked
+  design
 
 - chore(evals): record carve-changesets after-stage run at 08fd069 for #309
+  (ca9d187aef1f29e0005b440ed6b655fda41f1f03)
 
 - feat(carve-changesets): open each changeset PR body on a required reason
+  (ca9d187aef1f29e0005b440ed6b655fda41f1f03)
 
 - chore(evals): record carve-changesets before-stage run at d98b3f6 for #309
+  (ca9d187aef1f29e0005b440ed6b655fda41f1f03)
 
 - test(evals): add record-changeset-reasons case to carve-changesets corpus
+  (ca9d187aef1f29e0005b440ed6b655fda41f1f03)
 
 ## 2026-12-05 — Stopped the carve-changesets oversized-guardrail-negotiation eval case from requiring a guardrail decision its prose never asks for, stated each carve-changesets capability gap once, formatted seven drifted carve-changesets files, and rewrote the recover-successor-suffix eval case around a state the prose allows
 
