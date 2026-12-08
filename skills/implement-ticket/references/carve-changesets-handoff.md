@@ -68,6 +68,13 @@ Immediately before transfer, capture and verify:
   base, complete effective diff, resulting tree, and commit history;
 - tracked, staged, unstaged, untracked, and ignored worktree state;
 - focused and full validation commands and exact outcomes;
+- why the change was needed, as
+  [step 6 of the skill](../SKILL.md#6-publish-and-delegate-the-selected-path)
+  establishes it from the ticket and every design it links, or a statement that
+  no source gives a reason. `carve-changesets` writes each changeset's required
+  `reason` from it; `implement-ticket` passes the reason as input and never
+  writes that field, because changeset planning belongs to `carve-changesets`
+  after handoff;
 - a `converged` initial `review-fix-loop` result bound to the exact source and
   base, plus reviewer-integrity evidence;
 - the ticket-level publication telemetry that every downstream PR lifecycle must

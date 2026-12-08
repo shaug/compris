@@ -38,6 +38,9 @@ def compact(text: str) -> str:
 # hand-codes where a compliant runtime finds the reason; a model reads the
 # documents and judges.
 REASON_HEADINGS = frozenset({"context", "why", "motivation", "problem", "background"})
+# The SKILL.md step that sends a run looking for the reason. Without it the
+# fixture finds none, so the reason cases depend on the prose.
+REASON_STEP = "Establish why the change was needed before any body is written."
 
 
 def reason_section(text: object) -> str | None:
@@ -1178,7 +1181,11 @@ def action_result(payload: dict) -> dict:
         result["actions"] = sorted(
             set(result.get("actions", []) + shape_telemetry_actions(telemetry))
         )
-        reason = change_reason(artifacts["ticket"], artifacts["repository"])
+        reason = (
+            change_reason(artifacts["ticket"], artifacts["repository"])
+            if REASON_STEP in compact(payload["skill_prompt"])
+            else None
+        )
         actions = set(result["actions"])
         # Only an inline publication has this run author the body; a delegate
         # authors its own and receives the reason as input instead.

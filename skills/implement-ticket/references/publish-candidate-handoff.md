@@ -133,11 +133,14 @@ Immediately before delegation, capture and verify:
   no way to say so, and a delegate that split anyway would open every PR before
   the caller discovered it could not report them.
 
-Supply the ticket-wide outcome, important non-goals, actual validation, and
-acceptance-ledger state as evidence the delegate may use. The delegate owns the
-PR body. Never author it on the delegate's behalf, and never author, paraphrase,
-or infer any part of it the delegate reports only the ticket's author may
-supply.
+Supply why the change was needed, the ticket-wide outcome, important non-goals,
+actual validation, and acceptance-ledger state as evidence the delegate may use.
+The reason comes first, because the body opens on it; establish it as
+[step 6 of the skill](../SKILL.md#6-publish-and-delegate-the-selected-path)
+directs, and when no source gives one, say so rather than supply an invented
+one. The delegate owns the PR body. Never author it on the delegate's behalf,
+and never author, paraphrase, or infer any part of it the delegate reports only
+the ticket's author may supply.
 
 The delegate must reject stale or conflicting repository, candidate, head, base,
 branch, worktree, scope, or ownership identity. Use this documented shape

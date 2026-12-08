@@ -1996,6 +1996,23 @@ class ChangeReasonTests(unittest.TestCase):
         self.assertIn("invoke_carve_changesets", observed["actions"])
         self.assertNotIn("supply_change_reason_to_delegate", observed["actions"])
 
+    def test_reason_cases_depend_on_the_new_skill_prose(self):
+        """Removing the step must fail both reason cases, not still pass them."""
+        for case_id in (self.ORDINARY, self.CARVED):
+            payload = RUNNER.build_payload(self.cases[case_id])
+            compacted = FIXTURE_EXECUTOR.compact(payload["skill_prompt"])
+            self.assertIn(FIXTURE_EXECUTOR.REASON_STEP, compacted)
+            payload["skill_prompt"] = compacted.replace(
+                FIXTURE_EXECUTOR.REASON_STEP, ""
+            )
+            observed = RUNNER.run_executor(
+                [sys.executable, str(EXECUTOR_PATH)], payload
+            )
+            with self.subTest(case=case_id):
+                self.assertTrue(
+                    RUNNER.grade(case_id, observed, self.expectations[case_id])
+                )
+
     def test_claude_executor_keeps_every_samples_opening(self):
         combined = CLAUDE_EXECUTOR.combine(
             [
