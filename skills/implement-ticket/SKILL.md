@@ -790,15 +790,27 @@ path through `publish-candidate`: `carve-changesets` already owns its own
 publication and its own per-changeset `babysit-pr` delegations.
 
 The ticket-wide outcome, important non-goals, actual validation, and
-acceptance-ledger state must reach the PR body in every path. **Before authoring
-the body, read [the cognitive prose contract](references/cognitive-prose.md).**
-It governs form and ordering without removing those content obligations.
+acceptance-ledger state must reach the PR body in every path.
 
-Author them directly when publishing inline; supply them as input to
-`carve-changesets` or `publish-candidate`, each of which owns the body of every
-PR it opens. Never author, paraphrase, or infer content a delegate reports only
-the ticket's author may supply — a delegate that says so returns
-`needs_author_input`, which
+**Establish why the change was needed before any body is written.** Look in the
+ticket first, then in every design, architecture, or contract document the
+ticket links, and read each document whole rather than only the linked section.
+A ticket often states only its outcome, and the linked section often describes
+what changes without saying why. The reason commonly sits elsewhere in the same
+document, under a heading such as Context or Motivation, and a run that reads
+only the linked section finds it by chance. Open the body on that reason. When
+no source states one, open the body as the prose contract directs: a missing
+reason never holds publication, and the ticket is never edited to add one.
+
+**Before authoring the body, read
+[the cognitive prose contract](references/cognitive-prose.md).** It governs form
+and ordering without removing those content obligations.
+
+Author them directly when publishing inline, opening on the reason; supply them
+and the reason as input to `carve-changesets` or `publish-candidate`, each of
+which owns the body of every PR it opens. Never author, paraphrase, or infer
+content a delegate reports only the ticket's author may supply — a delegate that
+says so returns `needs_author_input`, which
 [its handoff](references/publish-candidate-handoff.md#terminal-result-mapping)
 maps to `blocked` with the converged candidate preserved.
 
