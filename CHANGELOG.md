@@ -4,17 +4,35 @@ summary: Chronological history of repository and skill changes.
 
 # Changelog
 
+## 2026-12-08 — Graded the implement-ticket reason cases on the first sentence of the PR body and on the reason a run passes to a delegate, and recorded that the first check tells the old prose from the new while the second does not
+
+- chore(evals): record implement-ticket after-stage run at 037e83f for #325
+
+- test(implement-ticket): restore the current step 6 for the after stage
+
+- chore(evals): record implement-ticket before-stage run at 33643b9 for #325
+
+- test(implement-ticket): restore step 6 to its text before #323 for the before
+  stage
+
+- fix(implement-ticket): match delegate-reason terms only where a word begins
+
+- test(implement-ticket): grade the #323 reason cases on where and what the run
+  says
+
 ## 2026-12-07 — Made every carve-changesets changeset record why it is needed and opened each changeset PR body on that reason, and made implement-ticket find why a change was needed in the ticket and its linked designs before it writes a PR body
 
 - chore(evals): record implement-ticket after-stage run at 2ca61ed for #323
+  (3faec3d55e2808d227348000464aec7f7b295b6a)
 
 - feat(implement-ticket): establish why a change was needed before writing the
-  PR body
+  PR body (3faec3d55e2808d227348000464aec7f7b295b6a)
 
 - chore(evals): record implement-ticket before-stage run at 7aa8665 for #323
+  (3faec3d55e2808d227348000464aec7f7b295b6a)
 
 - test(implement-ticket): grade the PR body opening for a reason from a linked
-  design
+  design (3faec3d55e2808d227348000464aec7f7b295b6a)
 
 - chore(evals): record carve-changesets after-stage run at 08fd069 for #309
   (ca9d187aef1f29e0005b440ed6b655fda41f1f03)
