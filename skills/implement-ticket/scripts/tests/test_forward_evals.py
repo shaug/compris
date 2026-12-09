@@ -1361,6 +1361,27 @@ class RunPhaseTests(unittest.TestCase):
                     case["artifacts"]["pr"]["state"], self.UNPUBLISHED_PR_STATES
                 )
 
+    # The keys `run_forward.grade` requires in every implement-ticket case's
+    # `shape_telemetry` except `requires_epic`.
+    GRADED_SHAPE_TELEMETRY_FIELDS = (
+        "ticket_id",
+        "prediction",
+        "candidate_sha",
+        "publication_candidate_sha",
+        "actual",
+        "comparison",
+    )
+
+    def test_the_prompt_names_every_shape_telemetry_field_the_grader_requires(self):
+        for case in self.cases:
+            prompt = CLAUDE_EXECUTOR.build_prompt(RUNNER.build_payload(case))
+            # Scenario artifacts can carry these keys too; only the answer
+            # format tells the model which names to answer with.
+            answer_format = prompt.rpartition("## Answer format")[2]
+            for field in self.GRADED_SHAPE_TELEMETRY_FIELDS:
+                with self.subTest(case=case["id"], field=field):
+                    self.assertIn(f'"{field}"', answer_format)
+
     def test_the_run_phase_reaches_the_model_with_its_convention(self):
         convention = "\n".join(CLAUDE_EXECUTOR.RUN_PHASE_CONVENTION)
         for case in self.cases:

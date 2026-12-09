@@ -259,8 +259,18 @@ def build_prompt(payload: dict) -> str:
             ' "terminal_state": <one of ' + json.dumps(list(TERMINAL_STATES)) + ">,",
             ' "actions": <every applicable value from this closed vocabulary>,',
             ' "acceptance_ledger": <one derived evidence record per authored criterion>,',
-            ' "shape_telemetry": <exact standalone terminal shape observation, '
-            "or null when it does not apply>,",
+            ' "shape_telemetry": {"ticket_id": <the exact ticket>,',
+            '   "prediction": <the predicted shape identity and source, or "missing">,',
+            '   "candidate_sha": <the immutable source candidate produced by '
+            "the ticket implementation, or null when no implementation "
+            "exists>,",
+            '   "publication_candidate_sha": <the publication candidate or '
+            "final stack tip, or null when none exists>,",
+            '   "actual": <the actual publication path, "ordinary" or '
+            '"carved", every publication artifact\'s identity and verified '
+            'head, and the explicit "publication_complete" state>,',
+            '   "comparison": <one of "held", "falsified", "missing", "unavailable">}',
+            "   or null when it does not apply,",
             ' "body_opening": <the first two sentences of the pull request body '
             "this run itself authors, verbatim, or null when this run authors "
             "no body>,",

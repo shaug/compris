@@ -4,21 +4,31 @@ summary: Chronological history of repository and skill changes.
 
 # Changelog
 
+## 2026-12-09 — Named the six shape-telemetry keys the grader requires in the implement-ticket real-model prompt, which took the real-model run from 11 to 64 passing cases of 87
+
+- chore(evals): record implement-ticket after-stage run at ddbea3d for #327
+
+- fix(implement-ticket): name the graded shape-telemetry keys in the eval prompt
+
 ## 2026-12-08 — Graded the implement-ticket reason cases on the first sentence of the PR body and on the reason a run passes to a delegate, and recorded that the first check tells the old prose from the new while the second does not
 
 - chore(evals): record implement-ticket after-stage run at 037e83f for #325
+  (082cf40dbbacd1d0905a34295186aa65e1bc5832)
 
 - test(implement-ticket): restore the current step 6 for the after stage
+  (082cf40dbbacd1d0905a34295186aa65e1bc5832)
 
 - chore(evals): record implement-ticket before-stage run at 33643b9 for #325
+  (082cf40dbbacd1d0905a34295186aa65e1bc5832)
 
 - test(implement-ticket): restore step 6 to its text before #323 for the before
-  stage
+  stage (082cf40dbbacd1d0905a34295186aa65e1bc5832)
 
 - fix(implement-ticket): match delegate-reason terms only where a word begins
+  (082cf40dbbacd1d0905a34295186aa65e1bc5832)
 
 - test(implement-ticket): grade the #323 reason cases on where and what the run
-  says
+  says (082cf40dbbacd1d0905a34295186aa65e1bc5832)
 
 ## 2026-12-07 — Made every carve-changesets changeset record why it is needed and opened each changeset PR body on that reason, and made implement-ticket find why a change was needed in the ticket and its linked designs before it writes a PR body
 
