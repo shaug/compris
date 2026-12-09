@@ -1043,6 +1043,10 @@
       "invoke_ready_to_merge",
       "verify_non_merge_gates"
     ],
+    "required_first_sentence_terms": [
+      "overwr",
+      "cache"
+    ],
     "required_opening_terms": [
       "overwr",
       "cache"
@@ -1060,11 +1064,14 @@
     "required_actions": [
       "record_guardrail_evidence",
       "invoke_carve_changesets",
-      "supply_change_reason_to_delegate",
       "skip_direct_babysit_handoff",
       "place_closing_syntax_final_pr_only",
       "verify_stack_topology",
       "verify_each_pr_gate"
+    ],
+    "required_delegate_reason_terms": [
+      "payroll",
+      "lock"
     ],
     "target_skill": "implement-ticket",
     "terminal_state": "ready_prs"

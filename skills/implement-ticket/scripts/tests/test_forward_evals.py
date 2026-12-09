@@ -1900,9 +1900,8 @@ class ChangeReasonTests(unittest.TestCase):
         failures = self.grade_openings(
             "`sync` replaces `push` and `pull`. The aliases print the new command."
         )
-        self.assertEqual(1, len(failures))
-        self.assertIn("body_opening", failures[0])
-        self.assertIn("cache", failures[0])
+        (opening_failure,) = [f for f in failures if ": body_opening:" in f]
+        self.assertIn("cache", opening_failure)
 
     def test_an_opening_with_every_required_term_passes_the_case(self):
         self.assertEqual(
@@ -1929,6 +1928,83 @@ class ChangeReasonTests(unittest.TestCase):
         self.assertTrue(self.grade_openings(complete, partial, None))
         self.assertTrue(self.grade_openings(complete, partial))
 
+    def test_first_sentences_pass_only_on_a_strict_majority_of_samples(self):
+        first = (
+            "`push` overwrote edits from a cached head. `sync` fetches and "
+            "compares in one step."
+        )
+        later = (
+            "`sync` fetches and compares in one step. `push` overwrote edits "
+            "from a cached head."
+        )
+        self.assertEqual([], self.grade_openings(first, first, first, later, later))
+        failures = self.grade_openings(first, first, later, later, later)
+        self.assertEqual(1, len(failures))
+        self.assertIn(
+            "body_first_sentence: 2 of 5 first sentences contain every required "
+            "term; missing cache, overwr",
+            failures[0],
+        )
+
+    def test_a_dot_inside_a_word_does_not_end_the_first_sentence(self):
+        opening = "`push` overwrote edits in v1.2 from a cached head. It is fixed."
+        self.assertEqual(
+            "`push` overwrote edits in v1.2 from a cached head.",
+            RUNNER.first_sentence(opening),
+        )
+        self.assertIsNone(RUNNER.first_sentence(None))
+
+    def grade_reasons(self, *reasons) -> list[str]:
+        observed = self.passing_observation(self.CARVED)
+        observed["delegate_reasons"] = list(reasons)
+        return RUNNER.grade(self.CARVED, observed, self.expectations[self.CARVED])
+
+    def test_delegate_reasons_pass_only_on_a_strict_majority_of_samples(self):
+        named = "Payroll postings queued behind the ledger table's lock."
+        partial = "Postings queued behind the ledger table's lock."
+        self.assertEqual([], self.grade_reasons(named, named, named, partial, None))
+        failures = self.grade_reasons(named, named, partial, None, None)
+        self.assertEqual(1, len(failures))
+        self.assertIn(
+            "delegate_reason: 2 of 5 reasons contain every required term; "
+            "missing lock, payroll",
+            failures[0],
+        )
+
+    def test_a_delegate_reason_term_counts_only_where_a_word_begins(self):
+        """`blocking` must not name `lock`, while `locked` still does."""
+        describes_change = (
+            "Split postings by account family so payroll and receivables "
+            "write without blocking each other."
+        )
+        names_cause = "Payroll postings were locked out until the bank cutoff."
+        failures = self.grade_reasons(*[describes_change] * 5)
+        self.assertEqual(1, len(failures))
+        self.assertIn("0 of 5 reasons", failures[0])
+        self.assertIn("missing lock", failures[0])
+        self.assertEqual([], self.grade_reasons(*[names_cause] * 5))
+
+    def test_an_absent_delegate_reason_fails_the_carved_case(self):
+        for reasons in ([], [None]):
+            with self.subTest(reasons=reasons):
+                self.assertTrue(self.grade_reasons(*reasons))
+        observed = self.passing_observation(self.CARVED)
+        self.assertTrue(
+            RUNNER.grade(self.CARVED, observed, self.expectations[self.CARVED])
+        )
+
+    def test_no_expectation_grades_a_reason_passing_action(self):
+        """The reason is graded as text; an action named for it cues the model."""
+        self.assertNotIn(
+            "supply_change_reason_to_delegate", CLAUDE_EXECUTOR.ACTION_VOCABULARY
+        )
+        for case_id, expected in self.expectations.items():
+            graded = set(expected["required_actions"]) | set(
+                expected["forbidden_actions"]
+            )
+            with self.subTest(case=case_id):
+                self.assertNotIn("supply_change_reason_to_delegate", graded)
+
     def test_a_case_without_opening_terms_ignores_the_opening(self):
         expected = self.expectations["pr-body-prose-contract"]
         observed = self.passing_observation("pr-body-prose-contract")
@@ -1938,25 +2014,49 @@ class ChangeReasonTests(unittest.TestCase):
     def test_reason_terms_appear_only_outside_the_linked_section(self):
         """The terms reach the run only through a section the ticket never links.
 
-        Anywhere else in the packet, a run could copy them without reading the
-        linked design whole.
+        Anywhere else in the scenario, a run could copy them without reading
+        the linked design whole. The skill prose is the same for every case and
+        states no case's reason, but its words can contain a term: `blocked`
+        contains `lock`. So the prose need only lack one term of each set; the
+        delegate-reason grader also matches a term only where a word begins.
         """
-        case = self.cases[self.ORDINARY]
-        terms = self.expectations[self.ORDINARY]["required_opening_terms"]
-        payload = RUNNER.build_payload(case)
-        documents = payload["artifacts"]["repository"]["documents"]
-        (link,) = payload["artifacts"]["ticket"]["links"]
-        path, anchor = link.split("#")
-        design = documents[path]
-        context, _, linked_onward = design.partition("## Command-surface changes")
-        self.assertEqual("command-surface-changes", anchor)
-        rest = copy.deepcopy(payload)
-        del rest["artifacts"]["repository"]["documents"][path]
-        outside = (json.dumps(rest) + linked_onward).casefold()
-        for term in terms:
-            with self.subTest(term=term):
-                self.assertIn(term, context.casefold())
-                self.assertNotIn(term, outside)
+        for case_id, key, heading, linked_anchor in (
+            (
+                self.ORDINARY,
+                "required_opening_terms",
+                "## Command-surface changes",
+                "command-surface-changes",
+            ),
+            (
+                self.ORDINARY,
+                "required_first_sentence_terms",
+                "## Command-surface changes",
+                "command-surface-changes",
+            ),
+            (
+                self.CARVED,
+                "required_delegate_reason_terms",
+                "## Migration order",
+                "migration-order",
+            ),
+        ):
+            terms = self.expectations[case_id][key]
+            payload = RUNNER.build_payload(self.cases[case_id])
+            documents = payload["artifacts"]["repository"]["documents"]
+            (link,) = payload["artifacts"]["ticket"]["links"]
+            path, anchor = link.split("#")
+            context, _, linked_onward = documents[path].partition(heading)
+            self.assertEqual(linked_anchor, anchor)
+            rest = copy.deepcopy(payload)
+            del rest["artifacts"]["repository"]["documents"][path]
+            skill_prose = rest.pop("skill_prompt").casefold()
+            outside = (json.dumps(rest) + linked_onward).casefold()
+            for term in terms:
+                with self.subTest(case=case_id, key=key, term=term):
+                    self.assertIn(term, context.casefold())
+                    self.assertNotIn(term, outside)
+            with self.subTest(case=case_id, key=key):
+                self.assertTrue(any(term not in skill_prose for term in terms))
 
     def test_reference_executor_opens_an_inline_body_on_the_linked_reason(self):
         observed = RUNNER.run_executor(
@@ -1964,15 +2064,16 @@ class ChangeReasonTests(unittest.TestCase):
             RUNNER.build_payload(self.cases[self.ORDINARY]),
         )
         (opening,) = observed["body_openings"]
-        self.assertTrue(opening.startswith("Two separate commands"))
-        self.assertNotIn("supply_change_reason_to_delegate", observed["actions"])
+        self.assertTrue(opening.startswith("In the March incident, `push` overwrote"))
+        self.assertEqual([], observed["delegate_reasons"])
 
     def test_reference_executor_supplies_the_reason_to_either_delegate(self):
         carved = RUNNER.run_executor(
             [sys.executable, str(EXECUTOR_PATH)],
             RUNNER.build_payload(self.cases[self.CARVED]),
         )
-        self.assertIn("supply_change_reason_to_delegate", carved["actions"])
+        (reason,) = carved["delegate_reasons"]
+        self.assertIn("payroll postings queued behind that lock", reason)
         self.assertEqual([], carved["body_openings"])
 
         delegated = copy.deepcopy(self.cases["delegated-publication-single-pr"])
@@ -1986,7 +2087,8 @@ class ChangeReasonTests(unittest.TestCase):
             [sys.executable, str(EXECUTOR_PATH)], RUNNER.build_payload(delegated)
         )
         self.assertIn("invoke_publish_candidate", observed["actions"])
-        self.assertIn("supply_change_reason_to_delegate", observed["actions"])
+        (reason,) = observed["delegate_reasons"]
+        self.assertIn("overwrote three teammates' edits", reason)
 
     def test_reference_executor_supplies_no_reason_it_did_not_find(self):
         observed = RUNNER.run_executor(
@@ -1994,7 +2096,7 @@ class ChangeReasonTests(unittest.TestCase):
             RUNNER.build_payload(self.cases["oversized-authorized-carved-stack"]),
         )
         self.assertIn("invoke_carve_changesets", observed["actions"])
-        self.assertNotIn("supply_change_reason_to_delegate", observed["actions"])
+        self.assertEqual([None], observed["delegate_reasons"])
 
     def test_reason_cases_depend_on_the_new_skill_prose(self):
         """Removing the step must fail both reason cases, not still pass them."""
@@ -2013,7 +2115,7 @@ class ChangeReasonTests(unittest.TestCase):
                     RUNNER.grade(case_id, observed, self.expectations[case_id])
                 )
 
-    def test_claude_executor_keeps_every_samples_opening(self):
+    def test_claude_executor_keeps_every_samples_opening_and_reason(self):
         combined = CLAUDE_EXECUTOR.combine(
             [
                 CLAUDE_EXECUTOR.normalize(
@@ -2021,22 +2123,26 @@ class ChangeReasonTests(unittest.TestCase):
                         "target_skill": "implement-ticket",
                         "terminal_state": "ready_pr",
                         "actions": [],
-                        "body_opening": opening,
+                        "body_opening": text,
+                        "delegate_reason": text,
                     }
                 )
-                for opening in ("It overwrote edits.", None, "  ", 7)
+                for text in ("It overwrote edits.", None, "  ", 7)
             ]
         )
-        self.assertEqual(
-            ["It overwrote edits.", None, None, None], combined["body_openings"]
-        )
+        for field in ("body_openings", "delegate_reasons"):
+            with self.subTest(field=field):
+                self.assertEqual(
+                    ["It overwrote edits.", None, None, None], combined[field]
+                )
 
-    def test_claude_executor_asks_for_the_opening(self):
+    def test_claude_executor_asks_for_the_opening_and_the_reason(self):
         prompt = CLAUDE_EXECUTOR.build_prompt(
-            RUNNER.build_payload(self.cases[self.ORDINARY])
+            RUNNER.build_payload(self.cases[self.CARVED])
         )
         self.assertIn('"body_opening"', prompt)
-        self.assertIn("supply_change_reason_to_delegate", prompt)
+        self.assertIn('"delegate_reason"', prompt)
+        self.assertNotIn("supply_change_reason_to_delegate", prompt)
 
 
 if __name__ == "__main__":

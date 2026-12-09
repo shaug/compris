@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import shlex
 import subprocess
 import sys
@@ -56,36 +57,96 @@ def run_executor(command: list[str], payload: dict) -> dict:
         raise RuntimeError("executor did not return one JSON result") from error
 
 
-def missing_opening_terms(opening: object, terms: list[str]) -> list[str]:
-    """The required terms one recorded body opening lacks, ignoring case."""
+def missing_opening_terms(
+    opening: object, terms: list[str], word_start: bool = False
+) -> list[str]:
+    """The required terms one recorded text lacks, ignoring case.
+
+    A term matches anywhere in the text, or with `word_start` only where a word
+    begins: `lock` then matches "locked" but not "blocked".
+    """
     if not isinstance(opening, str):
         return sorted(terms)
     text = " ".join(opening.split()).casefold()
-    return sorted(
-        term for term in terms if " ".join(term.split()).casefold() not in text
-    )
+
+    def names(term: str) -> bool:
+        term = " ".join(term.split()).casefold()
+        if word_start:
+            return re.search(r"\b" + re.escape(term), text) is not None
+        return term in text
+
+    return sorted(term for term in terms if not names(term))
 
 
-def grade_body_opening(observed: dict, terms: list[str]) -> list[str]:
-    """Fail unless a strict majority of recorded openings name every term.
+def first_sentence(opening: object) -> object:
+    """The text of one opening up to its first sentence end, else unchanged.
 
-    `body_openings` holds one opening per sample, `None` where a sample wrote
-    no body. The terms live only in the expectation, so the executor cannot
-    vote on them; the grader applies the executor's own strict-majority rule
-    instead. A single-sample executor records one opening, which then decides.
+    A sentence ends at `.`, `!`, or `?` followed by whitespace, so a dot inside
+    a file name or a version number does not end one.
     """
-    openings = observed.get("body_openings")
-    if not isinstance(openings, list) or not openings:
-        return ["body_opening: no body opening recorded"]
-    gaps = [missing_opening_terms(opening, terms) for opening in openings]
+    if not isinstance(opening, str):
+        return opening
+    return re.split(r"(?<=[.!?])\s+", opening.strip(), maxsplit=1)[0]
+
+
+def grade_texts(
+    texts: object,
+    terms: list[str],
+    label: str,
+    plural: str,
+    word_start: bool = False,
+) -> list[str]:
+    """Fail unless a strict majority of recorded texts name every term.
+
+    `texts` holds one text per sample, `None` where a sample produced none. The
+    terms live only in the expectation, so the executor cannot vote on them;
+    the grader applies the executor's own strict-majority rule instead. A
+    single-sample executor records one text, which then decides.
+    """
+    if not isinstance(texts, list) or not texts:
+        return [f"{label}: no {label.replace('_', ' ')} recorded"]
+    gaps = [missing_opening_terms(text, terms, word_start) for text in texts]
     complete = sum(1 for gap in gaps if not gap)
-    if complete * 2 > len(openings):
+    if complete * 2 > len(texts):
         return []
     lacking = sorted({term for gap in gaps for term in gap})
     return [
-        f"body_opening: {complete} of {len(openings)} openings contain every "
+        f"{label}: {complete} of {len(texts)} {plural} contain every "
         f"required term; missing {', '.join(lacking)}"
     ]
+
+
+def grade_body_opening(observed: dict, terms: list[str]) -> list[str]:
+    """Fail unless a strict majority of `body_openings` name every term."""
+    return grade_texts(observed.get("body_openings"), terms, "body_opening", "openings")
+
+
+def grade_body_first_sentence(observed: dict, terms: list[str]) -> list[str]:
+    """Fail unless a strict majority of openings name every term at once.
+
+    Only each opening's first sentence counts, so a run that names the reason
+    after a sentence about what changed fails here while it still passes
+    `required_opening_terms`.
+    """
+    openings = observed.get("body_openings")
+    if isinstance(openings, list):
+        openings = [first_sentence(opening) for opening in openings]
+    return grade_texts(openings, terms, "body_first_sentence", "first sentences")
+
+
+def grade_delegate_reason(observed: dict, terms: list[str]) -> list[str]:
+    """Fail unless a strict majority of `delegate_reasons` name every term.
+
+    A term counts only where a word begins. A substring match would let a
+    reason that only says "without blocking each other" name `lock`.
+    """
+    return grade_texts(
+        observed.get("delegate_reasons"),
+        terms,
+        "delegate_reason",
+        "reasons",
+        word_start=True,
+    )
 
 
 def grade(case_id: str, observed: dict, expected: dict) -> list[str]:
@@ -135,6 +196,16 @@ def grade(case_id: str, observed: dict, expected: dict) -> list[str]:
     if expected.get("required_opening_terms"):
         failures.extend(
             grade_body_opening(observed, expected["required_opening_terms"])
+        )
+    if expected.get("required_first_sentence_terms"):
+        failures.extend(
+            grade_body_first_sentence(
+                observed, expected["required_first_sentence_terms"]
+            )
+        )
+    if expected.get("required_delegate_reason_terms"):
+        failures.extend(
+            grade_delegate_reason(observed, expected["required_delegate_reason_terms"])
         )
     if "acceptance_statuses" in expected:
         ledger = observed.get("acceptance_ledger") or []

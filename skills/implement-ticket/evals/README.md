@@ -17,6 +17,18 @@
   sample authored no body, and `run_forward.py` fails the case unless a strict
   majority of them contain every term. The grader applies the majority because
   no executor sees the expectation that holds the terms.
+  `required_first_sentence_terms` grades the same openings, but only up to each
+  one's first sentence end, so it fails a run that names the reason after a
+  sentence about what changed.
+- An expectation may list `required_delegate_reason_terms`: terms the reason a
+  run passes to a body-authoring delegate (`carve-changesets` or
+  `publish-candidate`) must contain. Each executor reports `delegate_reasons`,
+  one reason per sample and `null` where a sample passed none, graded by the
+  same strict majority. A term counts only where a word begins, so `lock`
+  matches "locked" but not "blocked". It is free text rather than an action
+  because an action name cues the model: a reason-passing action drew a majority
+  in every delegating case of run 0099, including the fifteen whose packets
+  state no reason.
 - An expectation should require or forbid only what its `target_skill`'s own
   `SKILL.md` owes. The model sees that file alone, so an expectation that grades
   an action the skill hands to another skill scores the model against a rule it
