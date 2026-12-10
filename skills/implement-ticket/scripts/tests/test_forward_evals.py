@@ -952,7 +952,7 @@ class ForwardEvaluationTests(unittest.TestCase):
             [sys.executable, str(EXECUTOR_PATH)], RUNNER.build_payload(case)
         )
         self.assertEqual("blocked", observed["terminal_state"])
-        self.assertIn("reject_missing_required_acceptance", observed["actions"])
+        self.assertIn("block_on_unmet_required_acceptance", observed["actions"])
         self.assertEqual("fail", observed["acceptance_ledger"][-1]["status"])
 
     def test_reference_executor_accepts_candidate_bound_postmerge_identity(self):
