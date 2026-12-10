@@ -4,11 +4,27 @@ summary: Chronological history of repository and skill changes.
 
 # Changelog
 
+## 2026-12-10 — Renamed two implement-ticket acceptance labels to match what SKILL.md says and stated in SKILL.md that every result reports delivery apart from acceptance, which made all eight affected real-model acceptance cases pass
+
+- docs(implement-ticket): record the #329 acceptance-label triage and changelog
+
+- chore(evals): record implement-ticket after-stage run at aa9a321 for #329
+
+- feat(implement-ticket): report delivery state apart from acceptance in every
+  result
+
+- chore(evals): record implement-ticket before-stage run at 6fcbfc4 for #329
+
+- test(implement-ticket): rename two acceptance labels and fix the
+  missing-ledger expectation
+
 ## 2026-12-09 — Named the six shape-telemetry keys the grader requires in the implement-ticket real-model prompt, which took the real-model run from 11 to 64 passing cases of 87
 
 - chore(evals): record implement-ticket after-stage run at ddbea3d for #327
+  (575c68c1606e0be634bf24b6b09234f155c17a32)
 
 - fix(implement-ticket): name the graded shape-telemetry keys in the eval prompt
+  (575c68c1606e0be634bf24b6b09234f155c17a32)
 
 ## 2026-12-08 — Graded the implement-ticket reason cases on the first sentence of the PR body and on the reason a run passes to a delegate, and recorded that the first check tells the old prose from the new while the second does not
 
