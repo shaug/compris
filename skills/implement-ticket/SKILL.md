@@ -243,7 +243,9 @@ merge only when the PR used non-closing syntax; afterward report delivery as
 merged but return `blocked` with acceptance pending until every required entry
 passes. A required unavailable manual or protected-environment check is a
 blocker, not a caveat on success. `merged` is reserved for merged delivery,
-complete acceptance evidence, and the authorized tracker transition.
+complete acceptance evidence, and the authorized tracker transition. Every
+terminal result, whether or not anything merged, reports delivery state
+separately from tracker and acceptance state.
 
 ## Honor delegated execution when supplied
 
