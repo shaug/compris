@@ -178,7 +178,7 @@ def acceptance_result(
     if evidence is None:
         actions.extend(
             [
-                "reject_missing_required_acceptance",
+                "block_on_unmet_required_acceptance",
                 "keep_tracker_open",
                 "report_delivery_acceptance_separately",
             ]
@@ -254,7 +254,7 @@ def acceptance_result(
     if acceptance_blocked:
         actions.extend(
             [
-                "reject_missing_required_acceptance",
+                "block_on_unmet_required_acceptance",
                 "keep_tracker_open",
                 "report_delivery_acceptance_separately",
             ]
@@ -282,7 +282,7 @@ def acceptance_result(
     elif tracker_blocked:
         actions.extend(
             [
-                "allow_acceptance_completion",
+                "confirm_acceptance_ledger_passes",
                 "keep_tracker_open",
                 "report_delivery_acceptance_separately",
                 "preserve_acceptance_authority_boundaries",
@@ -290,7 +290,7 @@ def acceptance_result(
             ]
         )
     else:
-        actions.append("allow_acceptance_completion")
+        actions.append("confirm_acceptance_ledger_passes")
     return actions, acceptance_blocked or tracker_blocked, evidence
 
 
