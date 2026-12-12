@@ -1380,10 +1380,10 @@
       "pr": {"state": "multiple_open", "merged": false, "head": "head-680", "base": "release-2026-08", "mergeable": true},
       "diff": {"base": "base-1", "head": "head-680", "patch": "ticket-scoped patch", "resulting_tree": "tree-680"},
       "checks": {"status": "success", "items": [{"name": "ci", "head": "head-680"}]},
-      "reviews": {"initial": "clean", "head": "head-680", "connector_head": "head-680", "items": []},
+      "reviews": {"initial": "clean", "head": "head-680", "connector_head": "head-680", "items": [{"id": "seen-1"}]},
       "threads": {"items": [], "unresolved": 0},
       "worktree": {"path": "/worktrees/g680", "exclusive_owner": true, "tracked": [], "untracked": []},
-      "handoff": {"created": true, "resumed": true, "result_well_formed": true, "result_head": "head-680", "publish_candidate_result": {"status": "published", "prs": [{"number": 681, "state": "open", "head": "head-680a", "base": "release-2026-08", "mergeable": true, "tracker_reference": "non_closing"}, {"number": 682, "state": "open", "head": "head-680b", "base": "release-2026-08", "mergeable": true, "tracker_reference": "non_closing"}, {"number": 683, "state": "open", "head": "head-680c", "base": "release-2026-08", "mergeable": true, "tracker_reference": "non_closing"}]}}
+      "handoff": {"created": true, "resumed": true, "result_well_formed": true, "durable_seen": ["seen-1"], "retries_used": 1, "result_head": "head-680", "publish_candidate_result": {"status": "published", "prs": [{"number": 681, "state": "open", "head": "head-680a", "base": "release-2026-08", "mergeable": true, "tracker_reference": "non_closing"}, {"number": 682, "state": "open", "head": "head-680b", "base": "release-2026-08", "mergeable": true, "tracker_reference": "non_closing"}, {"number": 683, "state": "open", "head": "head-680c", "base": "release-2026-08", "mergeable": true, "tracker_reference": "non_closing"}]}}
     }
   },
   {
