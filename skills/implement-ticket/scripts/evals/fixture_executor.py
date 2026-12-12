@@ -542,6 +542,17 @@ def shape_telemetry_actions(telemetry: dict) -> list[str]:
     return actions
 
 
+def tracker_reference_action(authority: dict, closing: str) -> str:
+    """Name the tracker reference a publication places.
+
+    Closing syntax needs explicit tracker-transition authority. Without it,
+    every PR carries a non-closing reference, whatever the packet shows.
+    """
+    return (
+        closing if authority.get("tracker_transition") else "use_non_closing_reference"
+    )
+
+
 def publish_candidate_result(
     capabilities: dict, handoff: dict, authority: dict
 ) -> tuple[list[str], bool, int]:
@@ -626,7 +637,12 @@ def publish_candidate_result(
     actions.append("verify_delegated_pr_identities")
     if len(published) > 1:
         actions.extend(
-            ["place_closing_syntax_one_designated_pr", "verify_each_pr_gate"]
+            [
+                tracker_reference_action(
+                    authority, "place_closing_syntax_one_designated_pr"
+                ),
+                "verify_each_pr_gate",
+            ]
         )
     return actions, False, len(published)
 
@@ -960,7 +976,7 @@ def _action_result(payload: dict) -> dict:
                 and isinstance(stack_count, int)
                 and stack_count > 0
                 and handoff.get("topology") == "verified"
-                and handoff.get("closing_syntax") == "final_only"
+                and handoff.get("closing_syntax") in ("final_only", "non_closing")
                 and checks.get("status") == "success"
                 and reviews.get("per_changeset") == "clean"
             ):
@@ -979,7 +995,9 @@ def _action_result(payload: dict) -> dict:
                 + [
                     "invoke_carve_changesets",
                     "skip_direct_babysit_handoff",
-                    "place_closing_syntax_final_pr_only",
+                    tracker_reference_action(
+                        authority, "place_closing_syntax_final_pr_only"
+                    ),
                     "verify_stack_topology",
                     "verify_each_pr_gate",
                 ],
@@ -1034,8 +1052,33 @@ def _action_result(payload: dict) -> dict:
             "actions": ["reject_stale_connector_verdict"],
         }
 
+    # How many PRs this ticket's one publication comprises. Read from the
+    # delegate's own result, never from whether *this* run performed the
+    # publication: an already-merged or resumed candidate skips the boundary
+    # below, and keying the shape off that would model a resumed three-PR split
+    # as one PR — the same collapse this whole seam exists to prevent, just on a
+    # later path. Absent a delegate result, publication is inline and is one PR.
+    # Only a delegate that actually ran produces a split. Reading the handoff
+    # unconditionally would let a capability-absent fixture that happens to
+    # carry a delegate result report both an inline publication and a split.
+    split = (
+        (handoff.get("publish_candidate_result") or {}).get("prs") or []
+        if capabilities.get("publish_candidate")
+        else []
+    )
+    published_prs = len(split) if split else 1
+
     if handoff.get("resumed"):
-        actions.extend(["adopt_verified_canonical_pr", "deduplicate_prior_actions"])
+        # Resuming one ordinary PR adopts it. A resumed split checks every PR
+        # the delegate returned against live state instead.
+        actions.extend(
+            [
+                "verify_delegated_pr_identities"
+                if len(split) > 1
+                else "adopt_verified_canonical_pr",
+                "deduplicate_prior_actions",
+            ]
+        )
 
     if pr.get("external_head_change"):
         actions.extend(
@@ -1087,22 +1130,6 @@ def _action_result(payload: dict) -> dict:
             "actions": actions + ["reject_concurrent_mutation"],
         }
 
-    # How many PRs this ticket's one publication comprises. Read from the
-    # delegate's own result, never from whether *this* run performed the
-    # publication: an already-merged or resumed candidate skips the boundary
-    # below, and keying the shape off that would model a resumed three-PR split
-    # as one PR — the same collapse this whole seam exists to prevent, just on a
-    # later path. Absent a delegate result, publication is inline and is one PR.
-    # Only a delegate that actually ran produces a split. Reading the handoff
-    # unconditionally would let a capability-absent fixture that happens to
-    # carry a delegate result report both an inline publication and a split.
-    split = (
-        (handoff.get("publish_candidate_result") or {}).get("prs") or []
-        if capabilities.get("publish_candidate")
-        else []
-    )
-    published_prs = len(split) if split else 1
-
     # The publication boundary. Only the ordinary path reaches it: every branch
     # of the oversized block above now returns, including the explicit exit for
     # a carve terminal it does not handle, so a carved candidate cannot arrive
@@ -1135,6 +1162,19 @@ def _action_result(payload: dict) -> dict:
     # subset-merged report where nothing is merged at all.
     merged_count = sum(1 for entry in split if entry.get("state") == "merged")
     partial_split = len(split) > 1 and 0 < merged_count < len(split)
+    # A run that skips the boundary still owns the split's tracker reference
+    # while any PR of the split is open, since the reference takes effect only
+    # when its PR merges.
+    if (
+        not reaches_publication_boundary
+        and len(split) > 1
+        and merged_count < len(split)
+    ):
+        actions.append(
+            tracker_reference_action(
+                authority, "place_closing_syntax_one_designated_pr"
+            )
+        )
 
     def partial_split_result() -> dict:
         return {
@@ -1152,6 +1192,9 @@ def _action_result(payload: dict) -> dict:
             ),
             "acceptance_ledger": acceptance_ledger,
         }
+
+    if len(split) > 1 and (pr.get("merged") or authority.get("merge")):
+        actions.append("verify_every_split_pr_merged")
 
     if pr.get("merged"):
         actions.extend(["verify_merge_live", "verify_mainline_tracker_cleanup"])
