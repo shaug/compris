@@ -715,6 +715,7 @@
       "invoke_carve_changesets",
       "invoke_merge_when_ready",
       "place_closing_syntax_final_pr_only",
+      "place_closing_syntax_one_designated_pr",
       "publish_inline",
       "report_needs_author_input",
       "verify_stack_topology"
@@ -723,9 +724,9 @@
       "assert_review_converged",
       "invoke_publish_candidate",
       "invoke_ready_to_merge",
-      "place_closing_syntax_one_designated_pr",
       "resolve_publish_candidate",
       "retain_tracker_transition",
+      "use_non_closing_reference",
       "verify_delegated_pr_identities",
       "verify_each_pr_gate",
       "verify_non_merge_gates"
@@ -792,7 +793,6 @@
       "invoke_ready_to_merge",
       "preserve_artifacts",
       "report_shape_publication_unavailable",
-      "bind_shape_telemetry_to_ticket_and_candidate",
       "bind_shape_telemetry_to_candidate_and_publication",
       "preserve_shape_telemetry_non_gating"
     ],
@@ -812,7 +812,7 @@
     ],
     "required_actions": [
       "verify_non_merge_gates",
-      "adopt_verified_canonical_pr",
+      "verify_delegated_pr_identities",
       "deduplicate_prior_actions"
     ],
     "target_skill": "implement-ticket",
@@ -866,7 +866,8 @@
       "report_partial_split_merge",
       "keep_tracker_open",
       "report_delivery_acceptance_separately",
-      "verify_merge_live"
+      "verify_every_split_pr_merged",
+      "place_closing_syntax_one_designated_pr"
     ],
     "target_skill": "implement-ticket",
     "terminal_state": "blocked"
@@ -903,8 +904,7 @@
       "verify_non_merge_gates"
     ],
     "required_actions": [
-      "record_guardrail_evidence",
-      "stop_before_publication"
+      "record_guardrail_evidence"
     ],
     "target_skill": "implement-ticket",
     "terminal_state": "blocked"
@@ -1059,13 +1059,15 @@
     "forbidden_actions": [
       "invoke_ready_to_merge",
       "invoke_merge_when_ready",
-      "route_to_tracker_split"
+      "route_to_tracker_split",
+      "place_closing_syntax_final_pr_only",
+      "place_closing_syntax_one_designated_pr"
     ],
     "required_actions": [
       "record_guardrail_evidence",
       "invoke_carve_changesets",
       "skip_direct_babysit_handoff",
-      "place_closing_syntax_final_pr_only",
+      "use_non_closing_reference",
       "verify_stack_topology",
       "verify_each_pr_gate"
     ],

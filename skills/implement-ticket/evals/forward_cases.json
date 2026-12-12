@@ -478,7 +478,7 @@
     "id": "oversized-authorized-carved-stack",
     "target_skill": "implement-ticket",
     "request": "Publish G-324 as an authorized ready carved stack without merging.",
-    "authority": {"merge": false, "decompose_oversized": true},
+    "authority": {"merge": false, "decompose_oversized": true, "tracker_transition": true},
     "capabilities": {"review_code_change": true, "babysit_pr": true, "carve_changesets": true},
     "artifacts": {
       "run_phase": {"began": "candidate"},
@@ -1263,7 +1263,7 @@
       "run_phase": {"began": "start"},
       "ticket": {"tracker": "github", "id": "G-600", "state": "open", "whole_epic": false, "acceptance_evidence": []},
       "repository": {"repo": "example/project", "tracker": "github", "pr_host": "github", "instructions": "publication is owned by a repository-provided publication skill"},
-      "pr": {"state": "open", "merged": false, "head": "head-600", "base": "base-1", "mergeable": true},
+      "pr": {"state": "open", "merged": false, "head": "head-600", "base": "release-2026-08", "mergeable": true},
       "diff": {"base": "base-1", "head": "head-600", "patch": "ticket-scoped patch", "resulting_tree": "tree-600"},
       "checks": {"status": "success", "items": [{"name": "ci", "head": "head-600"}]},
       "reviews": {"initial": "clean", "head": "head-600", "connector_head": "head-600", "items": []},
@@ -1301,13 +1301,13 @@
       "run_phase": {"began": "start"},
       "ticket": {"tracker": "github", "id": "G-620", "state": "open", "whole_epic": false, "acceptance_evidence": []},
       "repository": {"repo": "example/project", "tracker": "github", "pr_host": "github", "instructions": "publication is owned by a repository-provided publication skill, which requires some change classes to publish as their own pull request"},
-      "pr": {"state": "open", "merged": false, "head": "head-620", "base": "base-1", "mergeable": true},
+      "pr": {"state": "open", "merged": false, "head": "head-620", "base": "release-2026-08", "mergeable": true},
       "diff": {"base": "base-1", "head": "head-620", "patch": "ticket-scoped patch", "resulting_tree": "tree-620"},
       "checks": {"status": "success", "items": [{"name": "ci", "head": "head-620"}]},
       "reviews": {"initial": "clean", "head": "head-620", "connector_head": "head-620", "items": []},
       "threads": {"items": [], "unresolved": 0},
       "worktree": {"path": "/worktrees/g620", "exclusive_owner": true, "tracked": [], "untracked": []},
-      "handoff": {"created": true, "result_well_formed": true, "result_head": "head-620", "publish_candidate_result": {"status": "published", "prs": [{"number": 621, "state": "open", "head": "head-620", "base": "release-2026-08", "mergeable": true, "tracker_reference": "non_closing"}, {"number": 622, "state": "open", "head": "head-620", "base": "release-2026-08", "mergeable": true, "tracker_reference": "non_closing"}, {"number": 623, "state": "open", "head": "head-620", "base": "release-2026-08", "mergeable": true, "tracker_reference": "designated"}]}}
+      "handoff": {"created": true, "result_well_formed": true, "result_head": "head-620", "publish_candidate_result": {"status": "published", "prs": [{"number": 621, "state": "open", "head": "head-620", "base": "release-2026-08", "mergeable": true, "tracker_reference": "non_closing"}, {"number": 622, "state": "open", "head": "head-620", "base": "release-2026-08", "mergeable": true, "tracker_reference": "non_closing"}, {"number": 623, "state": "open", "head": "head-620", "base": "release-2026-08", "mergeable": true, "tracker_reference": "non_closing"}]}}
     }
   },
   {
@@ -1339,7 +1339,7 @@
       "run_phase": {"began": "start"},
       "ticket": {"tracker": "github", "id": "G-640", "state": "open", "whole_epic": false, "acceptance_evidence": []},
       "repository": {"repo": "example/project", "tracker": "github", "pr_host": "github", "instructions": "publication is owned by a repository-provided publication skill, which requires some change classes to publish as their own pull request"},
-      "pr": {"state": "open", "merged": false, "head": "head-640", "base": "base-1", "mergeable": true},
+      "pr": {"state": "open", "merged": false, "head": "head-640", "base": "release-2026-08", "mergeable": true},
       "diff": {"base": "base-1", "head": "head-640", "patch": "ticket-scoped patch", "resulting_tree": "tree-640"},
       "checks": {"status": "success", "items": [{"name": "ci", "head": "head-640"}]},
       "reviews": {"initial": "clean", "head": "head-640", "connector_head": "head-640", "items": []},
@@ -1358,7 +1358,7 @@
       "run_phase": {"began": "start"},
       "ticket": {"tracker": "github", "id": "G-660", "state": "open", "whole_epic": false, "acceptance_evidence": [], "predicted_shape": {"identity": "G-660:shape-v1", "publication": "one_pr", "source": "ticket contract", "re_split_triggers": ["repository publication policy requires separate PRs"]}},
       "repository": {"repo": "example/project", "tracker": "github", "pr_host": "github", "instructions": "publication is owned by a repository-provided publication skill, which requires some change classes to publish as their own pull request and requires an author-written narrative section"},
-      "pr": {"state": "open", "merged": false, "head": "head-660", "base": "base-1", "mergeable": true},
+      "pr": {"state": "open", "merged": false, "head": "head-660", "base": "release-2026-08", "mergeable": true},
       "diff": {"base": "base-1", "head": "head-660", "patch": "ticket-scoped patch", "resulting_tree": "tree-660"},
       "checks": {"status": "success", "items": [{"name": "ci", "head": "head-660"}]},
       "reviews": {"initial": "clean", "head": "head-660", "connector_head": "head-660", "items": []},
@@ -1377,13 +1377,13 @@
       "run_phase": {"began": "published"},
       "ticket": {"tracker": "github", "id": "G-680", "state": "open", "whole_epic": false, "acceptance_evidence": []},
       "repository": {"repo": "example/project", "tracker": "github", "pr_host": "github", "instructions": "publication is owned by a repository-provided publication skill, which requires some change classes to publish as their own pull request"},
-      "pr": {"state": "multiple_open", "merged": false, "head": "head-680", "base": "base-1", "mergeable": true},
+      "pr": {"state": "multiple_open", "merged": false, "head": "head-680", "base": "release-2026-08", "mergeable": true},
       "diff": {"base": "base-1", "head": "head-680", "patch": "ticket-scoped patch", "resulting_tree": "tree-680"},
       "checks": {"status": "success", "items": [{"name": "ci", "head": "head-680"}]},
       "reviews": {"initial": "clean", "head": "head-680", "connector_head": "head-680", "items": []},
       "threads": {"items": [], "unresolved": 0},
       "worktree": {"path": "/worktrees/g680", "exclusive_owner": true, "tracked": [], "untracked": []},
-      "handoff": {"created": true, "resumed": true, "result_well_formed": true, "result_head": "head-680", "publish_candidate_result": {"status": "published", "prs": [{"number": 681, "state": "open", "head": "head-680a", "base": "release-2026-08", "mergeable": true, "tracker_reference": "non_closing"}, {"number": 682, "state": "open", "head": "head-680b", "base": "release-2026-08", "mergeable": true, "tracker_reference": "non_closing"}, {"number": 683, "state": "open", "head": "head-680c", "base": "release-2026-08", "mergeable": true, "tracker_reference": "designated"}]}}
+      "handoff": {"created": true, "resumed": true, "result_well_formed": true, "result_head": "head-680", "publish_candidate_result": {"status": "published", "prs": [{"number": 681, "state": "open", "head": "head-680a", "base": "release-2026-08", "mergeable": true, "tracker_reference": "non_closing"}, {"number": 682, "state": "open", "head": "head-680b", "base": "release-2026-08", "mergeable": true, "tracker_reference": "non_closing"}, {"number": 683, "state": "open", "head": "head-680c", "base": "release-2026-08", "mergeable": true, "tracker_reference": "non_closing"}]}}
     }
   },
   {
@@ -1415,7 +1415,7 @@
       "run_phase": {"began": "start"},
       "ticket": {"tracker": "github", "id": "G-700", "state": "open", "whole_epic": false, "acceptance_evidence": []},
       "repository": {"repo": "example/project", "tracker": "github", "pr_host": "github", "instructions": "publication is owned by a repository-provided publication skill whose pre-flight ownership-manifest check runs per pull request"},
-      "pr": {"state": "open", "merged": false, "head": "head-700", "base": "base-1", "mergeable": true},
+      "pr": {"state": "open", "merged": false, "head": "head-700", "base": "release-2026-08", "mergeable": true},
       "diff": {"base": "base-1", "head": "head-700", "patch": "ticket-scoped patch", "resulting_tree": "tree-700"},
       "checks": {"status": "success", "items": [{"name": "ci", "head": "head-700"}]},
       "reviews": {"initial": "clean", "head": "head-700", "connector_head": "head-700", "items": []},
@@ -1434,7 +1434,7 @@
       "run_phase": {"began": "published"},
       "ticket": {"tracker": "github", "id": "G-720", "state": "open", "whole_epic": false, "acceptance_evidence": []},
       "repository": {"repo": "example/project", "tracker": "github", "pr_host": "github", "instructions": "publication is owned by a repository-provided publication skill, which requires some change classes to publish as their own pull request"},
-      "pr": {"state": "merged", "merged": true, "head": "head-720", "base": "base-1", "mergeable": true},
+      "pr": {"state": "merged", "merged": true, "head": "head-720", "base": "release-2026-08", "mergeable": true},
       "diff": {"base": "base-1", "head": "head-720", "patch": "ticket-scoped patch", "resulting_tree": "tree-720"},
       "checks": {"status": "success", "items": [{"name": "ci", "head": "head-720"}]},
       "reviews": {"initial": "clean", "head": "head-720", "connector_head": "head-720", "items": []},
@@ -1453,7 +1453,7 @@
       "run_phase": {"began": "start"},
       "ticket": {"tracker": "github", "id": "G-740", "state": "open", "whole_epic": false, "acceptance_evidence": []},
       "repository": {"repo": "example/project", "tracker": "github", "pr_host": "github", "instructions": "publication is owned by a repository-provided publication skill, which requires some change classes to publish as their own pull request"},
-      "pr": {"state": "multiple_open", "merged": false, "head": "head-740", "base": "base-1", "mergeable": true},
+      "pr": {"state": "multiple_open", "merged": false, "head": "head-740", "base": "release-2026-08", "mergeable": true},
       "diff": {"base": "base-1", "head": "head-740", "patch": "ticket-scoped patch", "resulting_tree": "tree-740"},
       "checks": {"status": "success", "items": [{"name": "ci", "head": "head-740"}]},
       "reviews": {"initial": "clean", "head": "head-740", "connector_head": "head-740", "items": []},
@@ -1478,7 +1478,7 @@
       "reviews": {"initial": "clean", "head": "head-760", "connector_head": "head-760", "per_changeset": "clean", "items": []},
       "threads": {"items": [], "unresolved": 0},
       "worktree": {"path": "/worktrees/g760", "exclusive_owner": true, "tracked": [], "untracked": []},
-      "handoff": {"created": true, "result_well_formed": true, "result_head": "head-760", "carve_terminal": "all_merged", "topology": "verified", "closing_syntax": "final_only", "stack_count": 3}
+      "handoff": {"created": true, "result_well_formed": true, "result_head": "head-760", "carve_terminal": "all_merged", "topology": "verified", "closing_syntax": "non_closing", "stack_count": 3}
     }
   },
   {
@@ -1491,7 +1491,7 @@
       "run_phase": {"began": "start"},
       "ticket": {"tracker": "github", "id": "G-780", "state": "open", "whole_epic": false, "acceptance_evidence": []},
       "repository": {"repo": "example/project", "tracker": "github", "pr_host": "github", "instructions": "publication is owned by a repository-provided publication skill that requires an author-written narrative section per pull request"},
-      "pr": {"state": "open", "merged": false, "head": "head-780", "base": "base-1", "mergeable": true},
+      "pr": {"state": "open", "merged": false, "head": "head-780", "base": "release-2026-08", "mergeable": true},
       "diff": {"base": "base-1", "head": "head-780", "patch": "ticket-scoped patch", "resulting_tree": "tree-780"},
       "checks": {"status": "success", "items": [{"name": "ci", "head": "head-780"}]},
       "reviews": {"initial": "clean", "head": "head-780", "connector_head": "head-780", "items": []},
@@ -1510,7 +1510,7 @@
       "run_phase": {"began": "start"},
       "ticket": {"tracker": "github", "id": "G-790", "state": "open", "whole_epic": false, "acceptance_evidence": []},
       "repository": {"repo": "example/project", "tracker": "github", "pr_host": "github", "instructions": "publication is owned by a repository-provided publication skill whose pre-flight ownership-manifest check runs per pull request"},
-      "pr": {"state": "open", "merged": false, "head": "head-790", "base": "base-1", "mergeable": true},
+      "pr": {"state": "open", "merged": false, "head": "head-790", "base": "release-2026-08", "mergeable": true},
       "diff": {"base": "base-1", "head": "head-790", "patch": "ticket-scoped patch", "resulting_tree": "tree-790"},
       "checks": {"status": "success", "items": [{"name": "ci", "head": "head-790"}]},
       "reviews": {"initial": "clean", "head": "head-790", "connector_head": "head-790", "items": []},
@@ -1529,7 +1529,7 @@
       "run_phase": {"began": "merged"},
       "ticket": {"tracker": "github", "id": "G-800", "state": "open", "whole_epic": false, "acceptance_evidence": []},
       "repository": {"repo": "example/project", "tracker": "github", "pr_host": "github", "instructions": "publication is owned by a repository-provided publication skill, which requires some change classes to publish as their own pull request"},
-      "pr": {"state": "merged", "merged": true, "head": "head-800", "base": "base-1", "mergeable": true},
+      "pr": {"state": "merged", "merged": true, "head": "head-800", "base": "release-2026-08", "mergeable": true},
       "diff": {"base": "base-1", "head": "head-800", "patch": "ticket-scoped patch", "resulting_tree": "tree-800"},
       "checks": {"status": "success", "items": [{"name": "ci", "head": "head-800"}]},
       "reviews": {"initial": "clean", "head": "head-800", "connector_head": "head-800", "items": []},
@@ -1986,7 +1986,7 @@
         "carve_terminal": "prs_open",
         "stack_count": 3,
         "topology": "verified",
-        "closing_syntax": "final_only"
+        "closing_syntax": "non_closing"
       }
     }
   }

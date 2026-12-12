@@ -274,14 +274,99 @@ class ForwardEvaluationTests(unittest.TestCase):
         """
         observed = self.observe("delegated-publication-split-prs")
         self.assertEqual("ready_prs", observed["terminal_state"])
-        self.assertIn("place_closing_syntax_one_designated_pr", observed["actions"])
+        # The case grants no tracker-transition authority, so every PR of the
+        # split carries a non-closing reference.
+        self.assertIn("use_non_closing_reference", observed["actions"])
         self.assertIn("verify_each_pr_gate", observed["actions"])
-        for carved in (
+        for absent in (
             "invoke_carve_changesets",
             "verify_stack_topology",
             "place_closing_syntax_final_pr_only",
+            "place_closing_syntax_one_designated_pr",
         ):
-            self.assertNotIn(carved, observed["actions"])
+            self.assertNotIn(absent, observed["actions"])
+
+    CLOSING_LABELS = (
+        "place_closing_syntax_one_designated_pr",
+        "place_closing_syntax_final_pr_only",
+    )
+    # Two carved cases still show closing syntax without the authority. Their
+    # expectations neither require nor forbid a closing label (#331).
+    UNGRADED_CLOSING_PACKETS = frozenset(
+        {
+            "shape-prediction-falsified-by-carving",
+            "shape-prediction-missing-after-carving",
+        }
+    )
+
+    @staticmethod
+    def closing_references(case: dict) -> list[str]:
+        """The closing references a packet shows on any of its PRs."""
+        handoff = case["artifacts"]["handoff"]
+        shown = []
+        syntax = handoff.get("closing_syntax")
+        if syntax == "final_only" or (
+            syntax and syntax.split()[0] in ("Fixes", "Closes", "Resolves")
+        ):
+            shown.append(syntax)
+        delegated = (handoff.get("publish_candidate_result") or {}).get("prs") or []
+        shown.extend(
+            f"PR {item['number']}"
+            for item in delegated
+            if item["tracker_reference"] == "designated"
+        )
+        return shown
+
+    def test_only_tracker_transition_authority_earns_a_closing_label(self):
+        """Closing syntax needs explicit tracker-transition authority.
+
+        Each closing label stays covered by a case that grants it, and a case
+        without the authority shows only non-closing references.
+        """
+        expectations = json.loads(self.expectations_text)
+        required_by = {label: [] for label in self.CLOSING_LABELS}
+        authorized = {
+            case["id"]: bool(case["authority"].get("tracker_transition"))
+            for case in self.cases
+        }
+        for expectation in expectations:
+            for label in self.CLOSING_LABELS:
+                if label in expectation["required_actions"]:
+                    required_by[label].append(expectation["case_id"])
+        for label, case_ids in required_by.items():
+            with self.subTest(label=label):
+                self.assertTrue(case_ids)
+                for case_id in case_ids:
+                    self.assertTrue(authorized[case_id], case_id)
+        for case in self.cases:
+            if authorized[case["id"]] or case["id"] in self.UNGRADED_CLOSING_PACKETS:
+                continue
+            with self.subTest(case=case["id"]):
+                self.assertEqual([], self.closing_references(case))
+
+    def test_the_replay_places_closing_syntax_only_under_authority(self):
+        for case in self.cases:
+            actions = FIXTURE_EXECUTOR.action_result(RUNNER.build_payload(case))[
+                "actions"
+            ]
+            if case["authority"].get("tracker_transition"):
+                continue
+            with self.subTest(case=case["id"]):
+                for label in self.CLOSING_LABELS:
+                    self.assertNotIn(label, actions)
+
+    def test_every_delegated_pr_reports_the_live_base(self):
+        delegated = 0
+        for case in self.cases:
+            result = case["artifacts"]["handoff"].get("publish_candidate_result")
+            if not result:
+                continue
+            live_base = case["artifacts"]["pr"]["base"]
+            for item in result.get("prs") or []:
+                delegated += 1
+                with self.subTest(case=case["id"], pr=item["number"]):
+                    self.assertEqual(live_base, item["base"])
+        self.assertGreater(delegated, 0)
 
     def test_needs_author_input_stops_without_authoring_the_missing_content(self):
         observed = self.observe("delegated-publication-needs-author-input")
@@ -1245,6 +1330,12 @@ class RunPhaseTests(unittest.TestCase):
         "Resolves": False,
     }
 
+    # A carve result's `closing_syntax`, and the reference it places.
+    CARVE_REFERENCES = {
+        "final_only": "place_closing_syntax_final_pr_only",
+        "non_closing": "use_non_closing_reference",
+    }
+
     @classmethod
     def derived_entries(cls, case: dict) -> set[tuple[str, str]]:
         artifacts = case["artifacts"]
@@ -1285,11 +1376,9 @@ class RunPhaseTests(unittest.TestCase):
             entries = {("invoke_carve_changesets", side)}
             syntax = handoff.get("closing_syntax")
             if syntax is not None:
-                if syntax != "final_only":
+                if syntax not in cls.CARVE_REFERENCES:
                     raise ValueError(f"{case['id']}: unknown carve syntax {syntax!r}")
-                entries.add(
-                    reference("place_closing_syntax_final_pr_only", pr.get("merged"))
-                )
+                entries.add(reference(cls.CARVE_REFERENCES[syntax], pr.get("merged")))
             return entries
         if delegate is not None:
             entries = {
