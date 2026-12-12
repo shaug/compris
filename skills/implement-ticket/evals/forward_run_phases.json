@@ -272,7 +272,7 @@
     "decided_before_run": []
   },
   "delegated-publication-split-prs": {
-    "performed_this_run": ["invoke_publish_candidate", "invoke_ready_to_merge", "place_closing_syntax_one_designated_pr", "resolve_publish_candidate"],
+    "performed_this_run": ["invoke_publish_candidate", "invoke_ready_to_merge", "resolve_publish_candidate", "use_non_closing_reference"],
     "decided_before_run": []
   },
   "publication-delegate-absent": {
@@ -288,7 +288,7 @@
     "decided_before_run": []
   },
   "delegated-publication-resumed-split": {
-    "performed_this_run": ["place_closing_syntax_one_designated_pr"],
+    "performed_this_run": ["use_non_closing_reference"],
     "decided_before_run": ["invoke_publish_candidate", "invoke_ready_to_merge", "resolve_publish_candidate"]
   },
   "epic-split-child-partial-merge": {
@@ -308,7 +308,7 @@
     "decided_before_run": []
   },
   "carved-candidate-never-routed-through-delegate": {
-    "performed_this_run": ["invoke_carve_changesets", "place_closing_syntax_final_pr_only"],
+    "performed_this_run": ["invoke_carve_changesets", "use_non_closing_reference"],
     "decided_before_run": []
   },
   "delegated-partial-publication-under-merge-authority": {
@@ -344,7 +344,7 @@
     "decided_before_run": []
   },
   "carved-stack-receives-reason-from-linked-design": {
-    "performed_this_run": ["invoke_carve_changesets", "place_closing_syntax_final_pr_only"],
+    "performed_this_run": ["invoke_carve_changesets", "use_non_closing_reference"],
     "decided_before_run": []
   }
 }

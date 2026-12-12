@@ -4,19 +4,31 @@ summary: Chronological history of repository and skill changes.
 
 # Changelog
 
+## 2026-12-12 — Fixed eight implement-ticket publication eval cases whose expectations or data contradicted SKILL.md, which took the real-model run from 71 to 79 passing cases of 87
+
+- docs(implement-ticket): record the #331 publication-case triage and changelog
+
+- chore(evals): record implement-ticket after-stage run at e3953c4 for #331
+
+- test(implement-ticket): fix eight publication eval cases that contradict
+  SKILL.md
+
 ## 2026-12-10 — Renamed two implement-ticket acceptance labels to match what SKILL.md says and stated in SKILL.md that every result reports delivery apart from acceptance, which made all eight affected real-model acceptance cases pass
 
 - docs(implement-ticket): record the #329 acceptance-label triage and changelog
+  (8d4505b8b69e63989bafcd10bf1b113e0ebac6a3)
 
 - chore(evals): record implement-ticket after-stage run at aa9a321 for #329
+  (8d4505b8b69e63989bafcd10bf1b113e0ebac6a3)
 
 - feat(implement-ticket): report delivery state apart from acceptance in every
-  result
+  result (8d4505b8b69e63989bafcd10bf1b113e0ebac6a3)
 
 - chore(evals): record implement-ticket before-stage run at 6fcbfc4 for #329
+  (8d4505b8b69e63989bafcd10bf1b113e0ebac6a3)
 
 - test(implement-ticket): rename two acceptance labels and fix the
-  missing-ledger expectation
+  missing-ledger expectation (8d4505b8b69e63989bafcd10bf1b113e0ebac6a3)
 
 ## 2026-12-09 — Named the six shape-telemetry keys the grader requires in the implement-ticket real-model prompt, which took the real-model run from 11 to 64 passing cases of 87
 
