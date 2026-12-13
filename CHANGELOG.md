@@ -4,14 +4,21 @@ summary: Chronological history of repository and skill changes.
 
 # Changelog
 
-## 2026-12-12 — Fixed eight implement-ticket publication eval cases whose expectations or data contradicted SKILL.md, which took the real-model run from 71 to 79 passing cases of 87
+## 2026-12-12 — Fixed eight implement-ticket publication eval cases whose expectations or data contradicted SKILL.md, which took the real-model run from 71 to 79 passing cases of 87, and gave the resumed-split case the earlier-run evidence its sibling case already shows, which made it pass with 5 of 5 votes for deduplicating earlier actions
+
+- chore(evals): record implement-ticket after-stage run at 9263e94 for #333
+
+- test(implement-ticket): show earlier-run evidence in the resumed-split eval
+  case
 
 - docs(implement-ticket): record the #331 publication-case triage and changelog
+  (b7063f5140452b397f1eeaf40e2f95f31d79ee59)
 
 - chore(evals): record implement-ticket after-stage run at e3953c4 for #331
+  (b7063f5140452b397f1eeaf40e2f95f31d79ee59)
 
 - test(implement-ticket): fix eight publication eval cases that contradict
-  SKILL.md
+  SKILL.md (b7063f5140452b397f1eeaf40e2f95f31d79ee59)
 
 ## 2026-12-10 — Renamed two implement-ticket acceptance labels to match what SKILL.md says and stated in SKILL.md that every result reports delivery apart from acceptance, which made all eight affected real-model acceptance cases pass
 
