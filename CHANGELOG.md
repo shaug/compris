@@ -4,7 +4,9 @@ summary: Chronological history of repository and skill changes.
 
 # Changelog
 
-## 2026-12-12 — Fixed eight implement-ticket publication eval cases whose expectations or data contradicted SKILL.md, which took the real-model run from 71 to 79 passing cases of 87, and gave the resumed-split case the earlier-run evidence its sibling case already shows
+## 2026-12-12 — Fixed eight implement-ticket publication eval cases whose expectations or data contradicted SKILL.md, which took the real-model run from 71 to 79 passing cases of 87, and gave the resumed-split case the earlier-run evidence its sibling case already shows, which made it pass with 5 of 5 votes for deduplicating earlier actions
+
+- chore(evals): record implement-ticket after-stage run at 9263e94 for #333
 
 - test(implement-ticket): show earlier-run evidence in the resumed-split eval
   case
