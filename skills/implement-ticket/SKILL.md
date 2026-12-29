@@ -414,9 +414,9 @@ whether that is one PR, a full carved stack, or every PR of a split — return
 `merged` without new implementation state only if the criterion-specific
 acceptance ledger is current and complete and the tracker transition is correct.
 A publication that opened several PRs of which only some are merged is not this
-case: report merged delivery with the unmerged identities named. Otherwise
-report merged delivery with acceptance pending and continue only within the
-available post-merge verification and tracker authority.
+case: report merged delivery with the unmerged identities named, and return
+`blocked`. Otherwise report merged delivery with acceptance pending and continue
+only within the available post-merge verification and tracker authority.
 
 When ticket editing is authorized, make an unclear ticket implementation-ready
 and re-read it. Otherwise stop with the missing decision rather than
