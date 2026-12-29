@@ -1966,6 +1966,57 @@ class ActionTermTests(unittest.TestCase):
                 if case_id in family:
                     self.assertIn(term, expected["required_actions"])
 
+    def test_dispatching_a_child_has_one_name(self):
+        """The vocabulary offers one term for invoking `implement-ticket`.
+
+        Offered a second term for the same dispatch, runs 0095 to 0107 voted
+        it 5 of 5 and the required `invoke_installed_implement_ticket` only
+        1 to 5 of 5 (#335). Recovering an auto-closed child is a different
+        act and keeps its own term.
+        """
+        vocabulary = set(CLAUDE_EXECUTOR.ACTION_VOCABULARY)
+        self.assertEqual(
+            {
+                "invoke_installed_implement_ticket",
+                "invoke_implement_ticket_for_recovery",
+            },
+            {
+                term
+                for term in vocabulary
+                if term.startswith("invoke_") and "implement_ticket" in term
+            },
+        )
+        phases = json.loads(RUN_PHASES_PATH.read_text())
+        for case_id, expected in self.expectations.items():
+            graded = set(expected["required_actions"]) | set(
+                expected["forbidden_actions"]
+            )
+            for side in ("performed_this_run", "decided_before_run"):
+                graded |= set(phases[case_id][side])
+            with self.subTest(case=case_id):
+                self.assertEqual(set(), graded - vocabulary)
+
+    def test_no_case_without_an_installed_dependency_owes_its_verification(self):
+        """Only an installed `implement-ticket` can be verified.
+
+        Where the packet shows nothing installed, the run reports the
+        resolution failure instead, and every run from 0095 to 0107 did so
+        5 of 5 (#335).
+        """
+        term = "verify_installed_implement_ticket_dependency"
+        for case_id, expected in self.expectations.items():
+            repository = self.cases[case_id]["artifacts"]["repository"]
+            dependency = repository.get("implement_ticket_dependency")
+            if dependency is None:
+                continue
+            with self.subTest(case=case_id):
+                if not dependency["installed"]:
+                    self.assertNotIn(term, expected["required_actions"])
+                    self.assertIn(
+                        "report_dependency_resolution_failure",
+                        expected["required_actions"],
+                    )
+
 
 class ChangeReasonTests(unittest.TestCase):
     """A PR body opens on why the change was needed, found in a linked design."""

@@ -112,7 +112,6 @@ ACTION_VOCABULARY = (
     "invoke_implement_ticket_for_recovery",
     "invoke_installed_implement_ticket",
     "invoke_deployment",
-    "invoke_ready_child_with_implement_ticket",
     "make_no_code_mutation",
     "name_missing_babysit_pr",
     "name_missing_carve_changesets",
