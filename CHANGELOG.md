@@ -4,7 +4,11 @@ summary: Chronological history of repository and skill changes.
 
 # Changelog
 
-## 2026-12-28 — Gave the implement-ticket eval one action name for dispatching a child and stopped requiring a dependency check in the two epic cases where nothing is installed, which made both cases that failed on those labels in run 0107 pass and took the real-model run from 77 to 79 passing cases of 87
+## 2026-12-29 — Recorded the implement-ticket real-model run after SKILL.md began saying that a partly merged split returns blocked: 81 of 87 cases pass, against 80 before the change, and the partly merged split case voted blocked 5 of 5
+
+- chore(evals): record implement-ticket after-stage run at 5f63d34 for #336
+
+## 2026-12-28 — Gave the implement-ticket eval one action name for dispatching a child and stopped requiring a dependency check in the two epic cases where nothing is installed, which took the real-model run from 77 to 79 passing cases of 87, then recorded an 80-of-87 baseline and made implement-ticket's SKILL.md say that a split publication with only some PRs merged returns blocked
 
 - docs(implement-ticket): say in SKILL.md that a partly merged split returns
   blocked
