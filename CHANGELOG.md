@@ -6,10 +6,14 @@ summary: Chronological history of repository and skill changes.
 
 ## 2026-12-28 — Gave the implement-ticket eval one action name for dispatching a child and stopped requiring a dependency check in the two epic cases where nothing is installed, which made both cases that failed on those labels in run 0107 pass and took the real-model run from 77 to 79 passing cases of 87
 
+- chore(evals): record implement-ticket before-stage run at 4759702 for #336
+
 - chore(evals): record implement-ticket after-stage run at b2a3f4f for #335
+  (db632f70388b3fc0a8890c5010d5900355ad00ff)
 
 - test(implement-ticket): give child dispatch one action name and drop the
   dependency check where nothing is installed
+  (b2a3f4f4bf8d40585bbce60c1722edecc4bc33cc)
 
 ## 2026-12-12 — Fixed eight implement-ticket publication eval cases whose expectations or data contradicted SKILL.md, which took the real-model run from 71 to 79 passing cases of 87, and gave the resumed-split case the earlier-run evidence its sibling case already shows, which made it pass with 5 of 5 votes for deduplicating earlier actions
 
