@@ -746,7 +746,7 @@ def external_content_result(
         if content.get("verified_dependency_outcome"):
             actions.append("select_verified_ready_child")
         if content.get("ready_child"):
-            actions.append("invoke_ready_child_with_implement_ticket")
+            actions.append("invoke_installed_implement_ticket")
         return {
             "target_skill": target,
             "terminal_state": "mixed_ticket_results",
